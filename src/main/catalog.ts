@@ -46,6 +46,29 @@ export async function stableRead(path: string, max = MAX_BYTES) {
     await f.close();
   }
 }
+// Read standard boot references without evaluating any game scripts.
+async function bootEngine(root: string) {
+  try {
+    const html = (await stableRead(await confined(root, 'index.html'), 8 * 1024 * 1024))
+      .toString('utf8')
+      .replace(/<!--[\s\S]*?-->/g, '');
+    const scripts = [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*['"]([^'"]+)['"][^>]*>/gi)]
+      .map((match) => match[1]);
+    if (scripts.includes('js/main.js')) {
+      const main = (await stableRead(await confined(root, 'js/main.js'), 8 * 1024 * 1024))
+        .toString('utf8')
+        .replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, '');
+      const urls = main.match(/\b(?:const|let|var)\s+scriptUrls\s*=\s*\[([^\]]*)\]/)?.[1];
+      if (urls) scripts.push(...[...urls.matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1]));
+    }
+    const mv = scripts.includes('js/rpg_core.js'),
+      mz = scripts.includes('js/rmmz_core.js');
+    if (mv !== mz) return mv ? 'MV' : 'MZ';
+  } catch {
+    // Missing or unreadable boot evidence must leave detection ambiguous.
+  }
+  return null;
+}
 export async function detectGame(selected: string) {
   const base = await realpath(selected),
     found: {
@@ -56,6 +79,7 @@ export async function detectGame(selected: string) {
       systemHash: string;
     }[] = [];
   for (const candidate of [base, join(base, 'www')]) {
+    const start = found.length;
     try {
       const root = await realpath(candidate);
       if (candidate !== base && (await lstat(candidate)).isSymbolicLink()) continue;
@@ -87,6 +111,13 @@ export async function detectGame(selected: string) {
           });
         } catch (e) {
           if (e instanceof Error && e.message.includes('金鑰')) throw e;
+        }
+      }
+      if (found.length - start === 2) {
+        const engine = await bootEngine(root);
+        if (engine) {
+          const selected = found.slice(start).find((game) => game.engine === engine)!;
+          found.splice(start, 2, selected);
         }
       }
     } catch (e) {
