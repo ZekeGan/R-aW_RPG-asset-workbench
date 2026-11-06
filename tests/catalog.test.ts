@@ -67,6 +67,41 @@ describe('read-only catalog and immutable baseline', () => {
     await writeFile(join(f.game, a.path), 'external change');
     expect((await f.catalog.preview(a.id)).sha256).toBe(a.hash);
   });
+  it.each(['MV', 'MZ'] as const)('uses the %s entry point when both cores remain', async (engine) => {
+    const f = await fixture(engine);
+    const other = engine === 'MV' ? 'MZ' : 'MV';
+    await writeFile(
+      join(f.game, 'js', other === 'MV' ? 'rpg_core.js' : 'rmmz_core.js'),
+      `Utils.RPGMAKER_NAME = '${other}';`,
+    );
+    await writeFile(
+      join(f.game, 'index.html'),
+      engine === 'MV'
+        ? '<script src="js/rpg_core.js"></script><script src="js/main.js"></script>'
+        : '<script type="text/javascript" src="js/main.js"></script>',
+    );
+    await writeFile(
+      join(f.game, 'js/main.js'),
+      engine === 'MZ'
+        ? 'const scriptUrls = ["js/rmmz_core.js", "js/plugins.js"]; throw Error("never execute");'
+        : 'throw Error("never execute");',
+    );
+    expect((await detectGame(f.selected)).engine).toBe(engine);
+    const p = await f.catalog.create(f.selected, '', true);
+    expect(p.status).toBe('ready');
+    expect(f.catalog.assets(p.id)).toHaveLength(2);
+    await expect(f.catalog.validateGame(p.id)).resolves.toBeUndefined();
+  });
+  it('keeps rejecting ambiguous cores without a unique entry point', async () => {
+    const f = await fixture();
+    await writeFile(join(f.game, 'js/rmmz_core.js'), 'Utils.RPGMAKER_NAME = "MZ";');
+    await expect(detectGame(f.selected)).rejects.toThrow('多個引擎');
+    await writeFile(
+      join(f.game, 'index.html'),
+      '<script src="js/rpg_core.js"></script><script src="js/rmmz_core.js"></script>',
+    );
+    await expect(detectGame(f.selected)).rejects.toThrow('多個引擎');
+  });
   it('records invalid PNG individually while preserving good assets', async () => {
     const f = await fixture();
     await writeFile(join(f.game, 'img/pictures/bad.png'), 'broken');
