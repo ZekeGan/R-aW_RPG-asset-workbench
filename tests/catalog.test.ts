@@ -3,8 +3,9 @@ import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { Store } from '../src/main/store';
-import { Catalog, confined, detectGame } from '../src/main/catalog';
+import { Store } from '../src/main/infra/store';
+import { Catalog, detectGame } from '../src/main/core/catalog';
+import { confined } from '../src/main/infra/fs';
 const dirs: string[] = [];
 const stores: Store[] = [];
 afterEach(async () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { detectGame } from './catalog';
-import type { ProjectDraft } from '../shared/contracts';
+import type { ProjectDraft } from '../../shared/contracts';
 
 /** Only paths selected by the native dialog can become creation candidates. */
 export class ProjectDrafts {

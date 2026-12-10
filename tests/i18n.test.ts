@@ -37,7 +37,7 @@ it('all static translation calls in the shipped UI and IPC have dictionary entri
   const files = readdirSync('src/renderer')
     .filter((f) => f.endsWith('.tsx'))
     .map((f) => 'src/renderer/' + f)
-    .concat('src/main/index.ts');
+    .concat('src/main/index.ts', 'src/main/ipc/handlers.ts', 'src/main/ipc/dialogs.ts');
   const missing = new Set<string>();
   for (const file of files) {
     const code = readFileSync(file, 'utf8');

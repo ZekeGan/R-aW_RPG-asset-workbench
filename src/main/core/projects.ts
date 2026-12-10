@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { lstat, readdir, realpath, rm, open, readFile, unlink } from 'node:fs/promises';
-import { join, relative, isAbsolute, sep, resolve } from 'node:path';
-import { Store } from './store';
-import { Catalog, confined } from './catalog';
+import { lstat, readdir, realpath, rm, readFile, unlink } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { Store } from '../infra/store';
+import { Catalog } from './catalog';
+import { confined, overlaps, writeNew } from '../infra/fs';
 import { Versions } from './versions';
 import { Operations } from './operations';
-import { Groups } from './groups';
-import { decodePng } from './png';
+import { decodePng } from '../infra/png';
 
 // Files belong to one project; deletion never traverses a game or a shared database.
 export class Projects {
@@ -18,12 +18,7 @@ export class Projects {
     private operations: Operations,
     private root: string,
     private fault?: (stage: 'files' | 'metadata') => void,
-  ) {
-    new Groups(store, catalog);
-    store.db.exec(
-      'CREATE TABLE IF NOT EXISTS project_profiles(project_id TEXT PRIMARY KEY REFERENCES projects(id),cover TEXT)',
-    );
-  }
+  ) {}
   private project(id: string) {
     const p = this.catalog.list().find((p) => p.id === id);
     if (!p || !/^[a-f0-9-]{36}$/.test(id)) throw Error('專案不存在');
@@ -64,13 +59,7 @@ export class Projects {
         const dir = await confined(await realpath(this.root), `projects/${id}`);
         file = `cover-${randomUUID()}.png`;
         created = join(dir, file);
-        const handle = await open(created, 'wx');
-        try {
-          await handle.writeFile(cover);
-          await handle.sync();
-        } finally {
-          await handle.close();
-        }
+        await writeNew(created, cover);
         if ((await decodePng(await readFile(created), file)).sha256 !== checked.sha256)
           throw Error('封面保存驗證失敗');
       }
@@ -127,13 +116,9 @@ export class Projects {
       };
       if (target) await inspect(target);
       if (target) {
-        const contains = (parent: string, child: string) => {
-          const delta = relative(parent, child);
-          return !isAbsolute(delta) && delta !== '..' && !delta.startsWith('..' + sep);
-        };
         for (const p of this.catalog.list()) {
           const game = await realpath(p.root).catch(() => resolve(p.root));
-          if (contains(target, game) || contains(game, target))
+          if (overlaps(target, game))
             throw Error('清理範圍與遊戲位置重疊，禁止刪除');
         }
       }

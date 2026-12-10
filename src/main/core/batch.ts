@@ -1,11 +1,12 @@
 import { readdir, realpath } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { pngPath } from './codec';
-import { Catalog, confined, stableRead } from './catalog';
+import { pngPath } from '../infra/codec';
+import { Catalog } from './catalog';
+import { confined, stableRead } from '../infra/fs';
 import { Versions } from './versions';
-import { decodePng } from './png';
-import type { BatchFile } from '../shared/contracts';
+import { decodePng } from '../infra/png';
+import type { BatchFile } from '../../shared/contracts';
 export class BatchImports {
   private files = new Map<
     string,
@@ -36,16 +37,7 @@ export class BatchImports {
         if (!e.isFile()) continue;
         if (!/\.(png|jpe?g|webp|gif|apng)$/i.test(e.name)) continue;
         if (files.length >= 2000) throw Error('單批最多 2000 張，請分批匯入');
-        let largeAccepted = false,
-          hash: string | null = null,
-          error: string | null = null;
-        try {
-          const bytes = await stableRead(await confined(root, path));
-          largeAccepted = await this.consent(bytes, e.name);
-          hash = (await decodePng(bytes, e.name, largeAccepted)).sha256;
-        } catch (err) {
-          error = String(err);
-        }
+        const { largeAccepted, hash, error } = await this.precheck(root, path, e.name);
         const matches = this.matches(assets, path);
         const token = randomUUID();
         this.files.set(token, { projectId, root, path, hash, largeAccepted });
@@ -61,6 +53,20 @@ export class BatchImports {
     };
     await walk('');
     return files;
+  }
+  /** Read, ask about large images and decode once; failures become a per-file error. */
+  private async precheck(root: string, path: string, name: string) {
+    let largeAccepted = false,
+      hash: string | null = null,
+      error: string | null = null;
+    try {
+      const bytes = await stableRead(await confined(root, path));
+      largeAccepted = await this.consent(bytes, name);
+      hash = (await decodePng(bytes, name, largeAccepted)).sha256;
+    } catch (e) {
+      error = String(e);
+    }
+    return { largeAccepted, hash, error };
   }
   private matches(assets: ReturnType<Catalog['assets']>, path: string) {
     const normalize = (p: string) => p.replaceAll('\\', '/').normalize('NFC').toLowerCase();
@@ -85,16 +91,7 @@ export class BatchImports {
       const resolved = await realpath(selected),
         root = dirname(resolved),
         path = basename(resolved);
-      let largeAccepted = false,
-        hash: string | null = null,
-        error: string | null = null;
-      try {
-        const bytes = await stableRead(await confined(root, path));
-        largeAccepted = await this.consent(bytes, path);
-        hash = (await decodePng(bytes, path, largeAccepted)).sha256;
-      } catch (e) {
-        error = String(e);
-      }
+      const { largeAccepted, hash, error } = await this.precheck(root, path, path);
       const normalized = resolved.replaceAll('\\', '/');
       const img = normalized.toLowerCase().lastIndexOf('/img/');
       const matches = this.matches(assets, img < 0 ? path : normalized.slice(img + 1)),

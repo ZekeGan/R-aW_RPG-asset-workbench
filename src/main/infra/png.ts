@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
-import type { Preview } from '../shared/contracts';
+import type { Preview } from '../../shared/contracts';
 export const MAX_BYTES = 32 * 1024 * 1024;
 export const MAX_PIXELS = 16_777_216;
 // Above the regular limit, imports require explicit consent; never decode without a hard cap.

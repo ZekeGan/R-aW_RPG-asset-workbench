@@ -1,24 +1,19 @@
-import { randomUUID, createHash } from 'node:crypto';
-import { mkdir, open, readFile, unlink, realpath } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, unlink, realpath } from 'node:fs/promises';
 import { join, basename } from 'node:path';
-import { pngPath } from './codec';
-import { Store } from './store';
-import { Catalog, confined, stableRead } from './catalog';
-import { decodePng } from './png';
-import type { Asset, Preview, Version, VersionState } from '../shared/contracts';
-const digest = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+import { pngPath } from '../infra/codec';
+import { Store } from '../infra/store';
+import { Catalog } from './catalog';
+import { confined, stableRead, sha256, writeNew } from '../infra/fs';
+import { decodePng } from '../infra/png';
+import type { Asset, Preview, Version, VersionState } from '../../shared/contracts';
 export class Versions {
   private busy = false;
   constructor(
     private store: Store,
     private catalog: Catalog,
     private root: string,
-  ) {
-    store.db
-      .exec(`CREATE TABLE IF NOT EXISTS versions(id TEXT PRIMARY KEY,asset_id TEXT NOT NULL REFERENCES assets(id),number INTEGER NOT NULL,hash TEXT NOT NULL,width INTEGER NOT NULL,height INTEGER NOT NULL,alpha INTEGER NOT NULL,name TEXT NOT NULL,created TEXT NOT NULL,differences TEXT NOT NULL,UNIQUE(asset_id,number));
-   CREATE TABLE IF NOT EXISTS version_deletions(id TEXT PRIMARY KEY,asset_id TEXT NOT NULL);
-   CREATE TABLE IF NOT EXISTS selections(asset_id TEXT PRIMARY KEY REFERENCES assets(id),active TEXT,deployed TEXT,next_number INTEGER NOT NULL DEFAULT 1);`);
-  }
+  ) {}
   asset(id: unknown) {
     if (typeof id !== 'string') throw Error('素材 ID 無效');
     const a = this.store.db
@@ -91,15 +86,8 @@ export class Versions {
           'projects/' + asset.projectId + '/versions',
         );
         const path = join(dir, id + '.png');
-        const f = await open(path, 'wx');
-        created.push(path);
-        try {
-          await f.writeFile(i.bytes);
-          await f.sync();
-        } finally {
-          await f.close();
-        }
-        if (digest(await readFile(path)) !== checked.preview.sha256)
+        await writeNew(path, i.bytes, () => created.push(path));
+        if (sha256(await stableRead(path)) !== checked.preview.sha256)
           throw Error('版本檔案驗證失敗');
         staged.push({ asset, ...checked, id, name: basename(i.name) });
       }
@@ -149,7 +137,7 @@ export class Versions {
       rel = `projects/${a.projectId}/versions/${v.id}.png`;
     }
     const b = await stableRead(await confined(await realpath(this.root), rel));
-    if (digest(b) !== hash) throw Error('圖片備份損壞，禁止使用');
+    if (sha256(b) !== hash) throw Error('圖片備份損壞，禁止使用');
     return versionId === null ? this.catalog.decode(a.projectId, a.path, b) : b;
   }
   async gameBytes(id: string, versionId: string | null) {
@@ -159,7 +147,7 @@ export class Versions {
     const raw = await stableRead(
       await confined(await realpath(this.root), `projects/${a.projectId}/originals/${a.id}.png`),
     );
-    if (digest(raw) !== a.hash) throw Error('原始備份損壞');
+    if (sha256(raw) !== a.hash) throw Error('原始備份損壞');
     return raw;
   }
   async preview(id: string, versionId: string | null) {

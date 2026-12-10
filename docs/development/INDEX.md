@@ -1,6 +1,6 @@
 # 開發與 AI 接手入口
 
-使用者操作見 [README（預設英文）](../../README.md)，繁中／簡中／日文由該頁互連，位於 docs/user。這裡是工程文件入口；目前程式版號 0.5.14，正在準備發行，尚未發布 1.0。各版摘要見 [版本索引](../CHANGELOG.md)。
+使用者操作見 [README（預設英文）](../../README.md)，繁中／簡中／日文由該頁互連，位於 docs/user。這裡是工程文件入口；目前程式版號 0.5.15，正在準備發行，尚未發布 1.0。各版摘要見 [版本索引](../CHANGELOG.md)。
 
 ## 快速路徑（一般開發）
 
@@ -15,7 +15,7 @@
 3. 歷史交接基準：依序 [HANDOFF](../handoff-2026-10-23/HANDOFF.md)、[DECISIONS](../handoff-2026-10-23/DECISIONS.md)、[BACKLOG](../handoff-2026-10-23/BACKLOG.md)、[OPEN_ITEMS](../handoff-2026-10-23/OPEN_ITEMS.md)、[MOCKUP_MAP](../handoff-2026-10-23/MOCKUP_MAP.md)、[STATUS_AND_TESTS](../handoff-2026-10-23/STATUS_AND_TESTS.md)、[ACCEPTANCE_CHECKLIST](../handoff-2026-10-23/ACCEPTANCE_CHECKLIST.md)。做對應 UI 時實際開啟 Mockup；歷史未授權或未決狀態以後續決策修正。
 4. [原規格 AGENTS](../../spec-v1.0.0/AGENTS.md)，再依序閱讀其 PRD、ARCHITECTURE、TEST_PLAN、SPEC_REVIEW、design/INDEX。路徑相對 spec-v1.0.0；保留 FR／SCREEN／DEC 與 H-B／H-D 識別，不因整理文件重編號。
 5. [實作紀錄](../IMPLEMENTATION.md)、[技術基準](../TECHNICAL_BASELINE.md)、[0.4.0 更新](../UPDATE_0.4.0.md)，再依序看 [0.5 核心變更](../DEVELOPMENT_0.5.md)、[專案管理變更](../DEVELOPMENT_NEXT.md)、[四語變更](../DEVELOPMENT_LANGUAGES.md)、[0.5.1 更新](../UPDATE_0.5.1.md)，理解後續決策如何補充原規格。
-6. 最後檢查相關程式與本機 Git 差異，不覆蓋使用者修改。主要路徑：`src/main` 檔案／資料庫與安全檢核、`src/preload` IPC 橋接、`src/shared` 合約／翻譯、`src/renderer` UI、`tests` 驗證。
+6. 最後檢查相關程式與本機 Git 差異，不覆蓋使用者修改。程式分層與規則見 [程式架構](ARCHITECTURE.md)：`src/main`（`ipc`／`core`／`infra`）檔案／資料庫與安全檢核、`src/preload` IPC 橋接、`src/shared` 合約／翻譯、`src/renderer` UI、`tests` 驗證。
 
 ## 不變的產品規則
 

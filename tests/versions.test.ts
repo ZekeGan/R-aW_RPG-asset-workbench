@@ -3,13 +3,13 @@ import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { Store } from '../src/main/store';
-import { Catalog } from '../src/main/catalog';
-import { Versions } from '../src/main/versions';
-import { Exporter } from '../src/main/exporter';
-import { Operations } from '../src/main/operations';
-import { Projects } from '../src/main/projects';
-import { Groups } from '../src/main/groups';
+import { Store } from '../src/main/infra/store';
+import { Catalog } from '../src/main/core/catalog';
+import { Versions } from '../src/main/core/versions';
+import { Exporter } from '../src/main/core/exporter';
+import { Operations } from '../src/main/core/operations';
+import { Projects } from '../src/main/core/projects';
+import { Groups } from '../src/main/core/groups';
 const roots: string[] = [],
   stores: Store[] = [];
 afterEach(async () => {

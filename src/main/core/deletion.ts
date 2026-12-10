@@ -1,7 +1,8 @@
 import { lstat, readdir, unlink, rmdir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Store } from './store';
-import { Catalog, confined } from './catalog';
+import { Store } from '../infra/store';
+import { Catalog } from './catalog';
+import { confined } from '../infra/fs';
 export class ProjectDeletion {
   busy = false;
   constructor(
@@ -9,11 +10,7 @@ export class ProjectDeletion {
     private catalog: Catalog,
     private root: string,
     private fault?: (path: string) => void,
-  ) {
-    store.db.exec(
-      'CREATE TABLE IF NOT EXISTS deletion_jobs(project_id TEXT PRIMARY KEY,name TEXT NOT NULL,status TEXT NOT NULL,error TEXT)',
-    );
-  }
+  ) {}
   risk(projectId: string) {
     const p = this.catalog.list().find((p) => p.id === projectId);
     if (!p) throw Error('專案不存在');
