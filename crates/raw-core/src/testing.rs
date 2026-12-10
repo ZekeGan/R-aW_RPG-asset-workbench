@@ -92,3 +92,146 @@ impl Fixture {
 pub(crate) fn read(path: &Path) -> Vec<u8> {
     fs::read(path).unwrap()
 }
+
+/// 8×6 without alpha: same size as [`PNG`], so only the transparency differs.
+pub(crate) const EDIT: &[u8] = include_bytes!("../tests/fixtures/parity/rgb.png");
+/// 8×6 grayscale, a third distinct image of the same size.
+pub(crate) const NEXT: &[u8] = include_bytes!("../tests/fixtures/parity/gray.png");
+pub(crate) const KEY: &str = "0123456789abcdef0123456789abcdef";
+
+/// Standard container encoding written independently of `codec`, as the TS tests do.
+pub(crate) fn fixture_encode(png: &[u8]) -> Vec<u8> {
+    let mut out = vec![0x52, 0x50, 0x47, 0x4d, 0x56, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0];
+    out.extend_from_slice(png);
+    for i in 0..16 {
+        out[16 + i] ^= u8::from_str_radix(&KEY[i * 2..i * 2 + 2], 16).unwrap();
+    }
+    out
+}
+
+/// Options for [`Workspace::game`].
+pub(crate) struct GameSpec<'s> {
+    pub engine: crate::model::Engine,
+    pub wrapped: bool,
+    pub encrypted: bool,
+    /// Relative image paths (without extension when encrypted) and their PNG bytes.
+    pub images: &'s [(&'s str, &'s [u8])],
+}
+
+impl Default for GameSpec<'_> {
+    fn default() -> Self {
+        GameSpec {
+            engine: crate::model::Engine::MZ,
+            wrapped: false,
+            encrypted: false,
+            images: &[("img/pictures/a.png", PNG), ("img/pictures/b.png", PNG)],
+        }
+    }
+}
+
+/// A temp root holding a tool data folder and any number of real game folders.
+pub(crate) struct Workspace {
+    pub store: Store,
+    pub data: PathBuf,
+    pub scan: crate::scan::ScanState,
+    pub dir: TempDir,
+}
+
+impl Workspace {
+    pub(crate) fn new() -> Self {
+        let dir = TempDir::new();
+        let data = dir.0.join("tool");
+        fs::create_dir_all(&data).unwrap();
+        let store = Store::open(&data.join("catalog.sqlite")).unwrap();
+        let scan = crate::scan::ScanState::open(&store.conn).unwrap();
+        Workspace { store, data, scan, dir }
+    }
+
+    /// Reopen an existing workspace root (used by a crashing child process, which exits
+    /// before `TempDir` could delete anything).
+    pub(crate) fn open(root: PathBuf) -> Self {
+        let data = root.join("tool");
+        let store = Store::open(&data.join("catalog.sqlite")).unwrap();
+        let scan = crate::scan::ScanState::open(&store.conn).unwrap();
+        Workspace { store, data, scan, dir: TempDir(root) }
+    }
+
+    /// Write a game folder named `folder`; returns the folder to select.
+    pub(crate) fn game(&self, folder: &str, spec: &GameSpec) -> PathBuf {
+        use crate::model::Engine;
+        let selected = self.dir.0.join(folder);
+        let root = if spec.wrapped { selected.join("www") } else { selected.clone() };
+        for d in ["js", "data", "img/pictures", "img/faces"] {
+            fs::create_dir_all(root.join(d)).unwrap();
+        }
+        let (core, name) = match spec.engine {
+            Engine::MV => ("rpg_core.js", "MV"),
+            Engine::MZ => ("rmmz_core.js", "MZ"),
+        };
+        fs::write(root.join("js").join(core), format!("Utils.RPGMAKER_NAME = '{name}';\nthrow Error('must never execute');")).unwrap();
+        let system = if spec.encrypted {
+            format!(r#"{{"gameTitle":"測試遊戲","hasEncryptedImages":true,"encryptionKey":"{KEY}"}}"#)
+        } else {
+            r#"{"gameTitle":"測試遊戲","hasEncryptedImages":false}"#.to_string()
+        };
+        fs::write(root.join("data/System.json"), system).unwrap();
+        for (path, png) in spec.images {
+            let (path, bytes) = if spec.encrypted {
+                let ext = spec.engine.encrypted_extension();
+                (format!("{}{ext}", path.trim_end_matches(".png")), fixture_encode(png))
+            } else {
+                (path.to_string(), png.to_vec())
+            };
+            fs::write(root.join(path), bytes).unwrap();
+        }
+        selected
+    }
+
+    pub(crate) fn scanner(&mut self) -> crate::scan::Scanner<'_> {
+        crate::scan::Scanner::new(&self.store, &self.data, &mut self.scan)
+    }
+
+    pub(crate) fn versions(&self) -> crate::versions::Versions<'_> {
+        crate::versions::Versions::new(&self.store, &self.data)
+    }
+
+    pub(crate) fn operations(&self) -> crate::operations::Operations<'_> {
+        crate::operations::Operations::new(&self.store, &self.data)
+    }
+
+    pub(crate) fn assets(&self, project: &str) -> Vec<crate::model::Asset> {
+        crate::catalog::assets(&self.store.conn, project).unwrap()
+    }
+
+    /// Scan a default game and return (project id, game root).
+    pub(crate) fn ready(&mut self, folder: &str) -> (String, PathBuf) {
+        let selected = self.game(folder, &GameSpec::default());
+        let p = self.scanner().create(&selected, "test", true).unwrap();
+        (p.id, selected)
+    }
+
+    pub(crate) fn original_path(&self, project: &str, asset: &str) -> PathBuf {
+        self.data.join("projects").join(project).join("originals").join(format!("{asset}.png"))
+    }
+}
+
+/// Make a junction (no admin rights needed on Windows).
+#[cfg(windows)]
+pub(crate) fn junction(link: &Path, target: &Path) {
+    let out = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(link).arg(target).output().unwrap();
+    assert!(out.status.success(), "mklink /J failed");
+}
+
+/// Copy a directory tree (like `fs.cp(..., { recursive: true })`).
+pub(crate) fn copy_dir(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap() {
+        let entry = entry.unwrap();
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy_dir(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}

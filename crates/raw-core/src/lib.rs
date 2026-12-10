@@ -13,6 +13,7 @@
 
 pub mod catalog;
 pub mod codec;
+pub mod detect;
 pub mod error;
 pub mod fs;
 pub mod groups;
@@ -20,7 +21,10 @@ pub mod model;
 pub mod operations;
 pub mod png;
 pub mod projects;
+pub mod scan;
 pub mod store;
+pub mod time;
+pub mod versions;
 
 #[cfg(test)]
 mod testing;
