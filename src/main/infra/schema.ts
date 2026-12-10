@@ -23,6 +23,7 @@ const TABLES = [
   'CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY,project_id TEXT NOT NULL,kind TEXT NOT NULL,status TEXT NOT NULL,items TEXT NOT NULL,error TEXT)',
   'CREATE TABLE IF NOT EXISTS groups(id TEXT PRIMARY KEY,project_id TEXT NOT NULL REFERENCES projects(id),name TEXT NOT NULL,UNIQUE(project_id,name))',
   'CREATE TABLE IF NOT EXISTS group_members(group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,asset_id TEXT NOT NULL REFERENCES assets(id),PRIMARY KEY(group_id,asset_id))',
+  // Legacy: written only by the removed ProjectDeletion service; kept for older databases.
   'CREATE TABLE IF NOT EXISTS deletion_jobs(project_id TEXT PRIMARY KEY,name TEXT NOT NULL,status TEXT NOT NULL,error TEXT)',
   'CREATE TABLE IF NOT EXISTS storage_probe(id INTEGER PRIMARY KEY,value TEXT)',
 ];

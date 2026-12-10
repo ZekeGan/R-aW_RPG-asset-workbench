@@ -324,49 +324,7 @@ it('validation errors do not falsely mark storage failed', async () => {
   guard.record(new Error('wrong png'));
   expect(guard.status().blocked).toBe(false);
 });
-import { ProjectDeletion } from '../src/main/core/deletion';
 import { Operations } from '../src/main/core/operations';
-it('deletes only project-owned data after confirmation and preserves another project and game', async () => {
-  const f = await fixture(),
-    g = await fixture();
-  new Operations(f.store, f.catalog, f.versions, f.data);
-  const other = await f.catalog.create(g.game, 'other', true),
-    deletion = new ProjectDeletion(f.store, f.catalog, f.data);
-  await expect(deletion.remove(f.p.id, false, false)).rejects.toThrow('確認');
-  await deletion.remove(f.p.id, true, false);
-  expect(f.catalog.list().map((p) => p.id)).toEqual([other.id]);
-  expect(await readFile(join(f.game, f.assets[0].path))).toEqual(f.bytes);
-  expect(f.catalog.assets(other.id)).toHaveLength(2);
-});
-it('allows explicit abandonment of deployed results and preserves game bytes', async () => {
-  const f = await fixture(),
-    ops = new Operations(f.store, f.catalog, f.versions, f.data),
-    a = f.assets[0],
-    edit = await sharp(f.bytes).negate().png().toBuffer();
-  await f.versions.importBatch([{ assetId: a.id, bytes: edit, name: 'edit.png', accepted: true }]);
-  await ops.execute(f.p.id, 'apply');
-  const deletion = new ProjectDeletion(f.store, f.catalog, f.data);
-  await expect(deletion.remove(f.p.id, true, false)).rejects.toThrow('再次確認');
-  await deletion.remove(f.p.id, true, true);
-  expect(await readFile(join(f.game, a.path))).toEqual(edit);
-  expect(f.catalog.list()).toHaveLength(0);
-});
-it('retains a failed deletion job and resumes only the same owned project', async () => {
-  const f = await fixture();
-  new Operations(f.store, f.catalog, f.versions, f.data);
-  let n = 0;
-  const deletion = new ProjectDeletion(f.store, f.catalog, f.data, () => {
-    if (++n === 2) throw Error('injected cleanup failure');
-  });
-  await expect(deletion.remove(f.p.id, true, false)).rejects.toThrow('injected');
-  expect(
-    (f.store.db.prepare('SELECT status FROM deletion_jobs').get() as { status: string }).status,
-  ).toBe('failed');
-  expect(f.catalog.list()).toHaveLength(1);
-  await new ProjectDeletion(f.store, f.catalog, f.data).remove(f.p.id, true, false);
-  expect(f.catalog.list()).toHaveLength(0);
-  expect(await readFile(join(f.game, f.assets[0].path))).toEqual(f.bytes);
-});
 
 import { ProjectDrafts } from '../src/main/core/project-drafts';
 it('creation preview exposes no key, is single-use, and rejects changed game settings', async () => {
