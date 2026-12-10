@@ -13,6 +13,12 @@ crates/raw-core/           純 Rust，不依賴任何 UI
   src/png.rs               ← src/main/infra/png.ts（validatePng）
   src/fs.rs                ← src/main/infra/fs.ts
   src/store.rs             ← src/main/infra/store.ts + schema.ts
+  src/model.rs             ← src/shared/contracts.ts 的 Project／Asset／Group（serde camelCase）
+  src/catalog.rs           ← catalog.ts 的查詢部分（掃描在第 3 階段）
+  src/operations.rs        ← operations.ts 的 assertEditable／未完成檢查（套用在第 3 階段）
+  src/groups.rs            ← src/main/core/groups.ts
+  src/projects.rs          ← src/main/core/projects.ts
+  src/testing.rs           測試用暫存目錄與專案 fixture（只在 cargo test 編譯）
   tests/parity.rs          跨語言一致性
   tests/fixtures/parity/   共用測試圖片與 expected.tsv
 ```
@@ -22,7 +28,7 @@ crates/raw-core/           純 Rust，不依賴任何 UI
 | 階段 | 內容 | 狀態 |
 | --- | --- | --- |
 | 1 | `codec`、`png`、`fs`、`store`／schema、跨語言一致性測試 | 完成（0.6.0-rust.1） |
-| 2 | `projects`、`groups`：資料表讀寫、`serde` 結構 | 未開始 |
+| 2 | `projects`、`groups`：資料表讀寫、`serde` 結構 | 完成（0.6.0-rust.2） |
 | 3 | `catalog`、`versions`、`operations`：掃描、版本、套用／還原與中斷恢復 | 未開始 |
 | 4 | `write-guard`、`batch`、`exporter` | 未開始 |
 | 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖、打包 | 未開始 |
@@ -48,6 +54,11 @@ npx vitest run tests/rust-parity.test.ts
 - `write_new` 寫入失敗時自行刪除剛建立的半成品檔案，呼叫端不必追蹤。
 - 解碼失敗訊息為 `圖片解碼失敗：<原因>`；接上介面前需把 `圖片解碼失敗：` 加入 `src/shared/error-messages.ts`。
 - 尚未移植縮圖產生（`decodePng` 的 `dataUrl`），留到 Tauri 階段；屆時若需要新 crate 須先取得同意。
+- 服務內的 `busy` 旗標不移植：Tauri 外殼會把核心放在單一鎖後面，兩個寫入不可能交錯，改由型別系統保證。長時間掃描期間的「刪除／儲存須等掃描結束」檢查在第 3 階段隨掃描一併處理。
+- 專案狀態與引擎改為列舉；資料庫出現未知值時讀取即失敗，而不是當字串繼續流動。
+- `Projects::cover` 回傳封面來源（自訂圖片位元組，或代表素材的 ID），縮圖由外殼產生；`save` 的封面參數改為 `CoverChange::Keep／Reset／Set`，取代 `undefined／null／Buffer`。
+- 名稱長度與去空白依 JavaScript 規則（UTF-16 長度、`trim` 含 U+FEFF），與介面一致。
+- Rust 測試以 SQL 直接建立專案與素材列，不經掃描；TypeScript 測試以真實掃描建立。
 
 ## 依賴（使用者 2026-12-11 同意）
 

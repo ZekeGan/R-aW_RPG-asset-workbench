@@ -149,23 +149,9 @@ pub fn list_game_images_with(
 }
 
 #[cfg(test)]
-pub(crate) mod tests {
+mod tests {
     use super::*;
-
-    /// A fresh temporary directory removed when the guard is dropped (RAII).
-    pub(crate) struct TempDir(pub PathBuf);
-    impl TempDir {
-        pub(crate) fn new() -> Self {
-            let dir = std::env::temp_dir().join(format!("raw-core-{}", uuid::Uuid::new_v4()));
-            fs::create_dir_all(&dir).unwrap();
-            TempDir(fs::canonicalize(dir).unwrap())
-        }
-    }
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
+    use crate::testing::TempDir;
 
     #[test]
     fn sha256_matches_node() {

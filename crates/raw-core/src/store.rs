@@ -73,7 +73,7 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fs::tests::TempDir;
+    use crate::testing::TempDir;
 
     fn tables(store: &Store) -> Vec<String> {
         let mut stmt = store
