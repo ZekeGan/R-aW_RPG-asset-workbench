@@ -19,6 +19,10 @@ crates/raw-core/           純 Rust，不依賴任何 UI
   src/scan.rs              ← catalog.ts 的首次掃描、確認續掃、重新連結與掃描進度
   src/versions.rs          ← src/main/core/versions.ts
   src/time.rs              與 JavaScript toISOString 相同格式的時間字串
+  src/write_guard.rs       ← src/main/core/write-guard.ts（儲存故障鎖）
+  src/drafts.rs            ← src/main/core/project-drafts.ts（建立專案候選）
+  src/batch.rs             ← src/main/core/batch.ts（批量配對匯入）
+  src/exporter.rs          ← src/main/core/exporter.ts
   src/operations.rs        ← src/main/core/operations.ts（套用、還原、中斷恢復）
   src/groups.rs            ← src/main/core/groups.ts
   src/projects.rs          ← src/main/core/projects.ts
@@ -34,7 +38,7 @@ crates/raw-core/           純 Rust，不依賴任何 UI
 | 1 | `codec`、`png`、`fs`、`store`／schema、跨語言一致性測試 | 完成（0.6.0-rust.1） |
 | 2 | `projects`、`groups`：資料表讀寫、`serde` 結構 | 完成（0.6.0-rust.2） |
 | 3 | `catalog`、`versions`、`operations`：掃描、版本、套用／還原與中斷恢復 | 完成（0.6.0-rust.3） |
-| 4 | `write-guard`、`batch`、`exporter` | 未開始 |
+| 4 | `write-guard`、`project-drafts`、`batch`、`exporter` | 完成（0.6.0-rust.4） |
 | 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖、打包 | 未開始 |
 
 每階段都以對應的 vitest 測試為標準答案改寫成 `cargo test`，並盡量用共用 fixture 讓兩邊對答案。
@@ -68,6 +72,9 @@ npx vitest run tests/rust-parity.test.ts
 - 掃描進度與取消改用 `ScanControl`（原子變數），外殼可在掃描進行時從其他執行緒讀取進度與要求取消；`running` 由 RAII guard 在任何結束路徑重設。
 - `preview` 改為 `catalog::original`，回傳驗證過的 PNG 位元組與圖片資訊，縮圖留給外殼。
 - 操作紀錄的 `items` JSON 欄位名稱與順序和 TypeScript 相同，任一實作開始的操作都可由另一實作恢復。
+- 儲存故障判斷改用 `io::ErrorKind`（StorageFull、PermissionDenied、ReadOnlyFilesystem 等）與 SQLite 錯誤碼，不比對 Node 錯誤碼字串，Windows 錯誤號也適用；`WriteGuard::guarded` 包住寫入並自動記錄。
+- 批量配對比對路徑時不做 Unicode NFC 正規化（TypeScript 有），避免新增依賴；Windows 檔名實務上已是 NFC。資料夾內依檔名排序，結果順序固定。
+- 批量的大圖同意改為同步回呼 `Box<dyn Fn(&[u8], &str) -> bool>`；`preview` 回傳圖片資訊，完整預覽改為 `bytes` 回傳位元組，data URL 由外殼產生。逐檔錯誤訊息不帶 `Error: ` 前綴。
 - 中斷測試由測試執行檔以環境變數重新啟動自己，在指定檢查點 `process::exit(77)`，對應 TypeScript 的 crash-worker。
 
 ## 依賴（使用者 2026-12-11 同意）

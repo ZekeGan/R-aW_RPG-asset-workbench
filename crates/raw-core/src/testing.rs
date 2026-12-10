@@ -109,6 +109,20 @@ pub(crate) fn fixture_encode(png: &[u8]) -> Vec<u8> {
     out
 }
 
+/// A 4097×4096 PNG: one pixel row over the regular limit, so it needs large-image consent.
+/// 1-bit grayscale keeps it small and quick to encode in debug builds.
+pub(crate) fn large_png() -> Vec<u8> {
+    let (w, h) = (4097u32, 4096u32);
+    let mut out = vec![];
+    let mut enc = png::Encoder::new(&mut out, w, h);
+    enc.set_color(png::ColorType::Grayscale);
+    enc.set_depth(png::BitDepth::One);
+    let mut writer = enc.write_header().unwrap();
+    writer.write_image_data(&vec![0u8; w.div_ceil(8) as usize * h as usize]).unwrap();
+    writer.finish().unwrap();
+    out
+}
+
 /// Options for [`Workspace::game`].
 pub(crate) struct GameSpec<'s> {
     pub engine: crate::model::Engine,
