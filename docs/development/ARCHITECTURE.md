@@ -18,7 +18,7 @@ src/
       versions.ts      版本匯入、選用、刪除
       operations.ts    套用／還原到遊戲、中斷恢復
       projects.ts      專案名稱、封面、永久刪除
-      groups.ts batch.ts exporter.ts project-drafts.ts write-guard.ts deletion.ts
+      groups.ts batch.ts exporter.ts project-drafts.ts write-guard.ts
     infra/             與領域無關的基礎設施
       store.ts         SQLite 連線與 PRAGMA 驗證
       schema.ts        資料表定義與 user_version（唯一來源）
@@ -38,7 +38,7 @@ src/
 - **IPC 參數以宣告方式驗證。** 每個通道在 `handle()` 的 `args` 宣告參數守衛；會改變狀態的通道標 `mutation: true`，由外層統一處理寫入鎖、儲存故障阻擋與故障記錄。新增通道時不要在處理函式內手寫 `typeof`。
 - **檔案寫入走 `infra/fs.ts`。** 新檔一律 `writeNew`（獨佔建立＋sync）；需要讀回驗證時用 `writeNewVerified`。路徑一律經 `confined`。
 - 錯誤以繁中原文拋出，於 IPC 邊界用 `t()` 翻譯；新訊息須加入 `shared/error-messages.ts`。
-- `core/deletion.ts`（`ProjectDeletion`）目前只有測試使用，應用程式的刪除走 `Projects.remove`。
+- 專案永久刪除只有 `Projects.remove` 一條路徑。0.5.17 移除了只有測試在用的 `ProjectDeletion`；它建立的 `deletion_jobs` 資料表為相容舊資料庫保留在 schema，但已無程式讀寫。
 
 ## 與 Rust 重寫的對應
 
