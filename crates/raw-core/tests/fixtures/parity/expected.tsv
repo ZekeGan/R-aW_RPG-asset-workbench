@@ -1,0 +1,19 @@
+validate	rgba.png	rgba.png	0	ok	8	6	1	63a8b262578adaf43dc30d0fa6a1aafd5b51043c4470025b815740fa8adb66ef
+validate	rgb.png	rgb.png	0	ok	8	6	0	315f0c296ffd794bd5cfd97fddf15c6d11267def6fad6eb2be85f48857981fd7
+validate	gray.png	gray.png	0	ok	8	6	0	e07d10849b64c39f4a11f1401d42e2ad9f85a15008b1e10c79e39460ca3f7d1b
+validate	palette-trns.png	palette-trns.png	0	ok	8	6	1	c39efdd20c06b3c6cd31efb4ca31242cb022b50ed2e46423694fb5cca4b6887e
+validate	interlaced.png	interlaced.png	0	ok	33	17	1	8ec527c3fe020b1f9f00e9b23495af91803846db3bfaa5d77c9f3883adb5bc42
+validate	rgb16.png	rgb16.png	0	ok	8	6	0	4dad08c124ea205d435851feb1bece57ca7e73423e3b76799241012902df7d74
+validate	noise.png	noise.png	0	ok	64	48	0	5d31e33fe2b92a9071808321aa67b91321b1435cd1d6c11bcdbda1854f27fd03
+validate	rgba.png	wrong.jpg	0	err	只接受 .png 圖片，其他格式不能匯入
+validate	large.png	large.png	0	err	圖片 4100 × 4100 超過一般上限 16777216 像素，需確認大圖處理
+validate	large.png	large.png	1	ok	4100	4100	0	9134fbfda0d083496c353a60519264da951b632c3528bb0bc5208b3984ad3b4c
+validate	huge.png	huge.png	1	err	圖片 5800 × 5800 超過安全上限 33554432 像素
+validate	bad-idat.png	bad-idat.png	0	err	decode
+validate	truncated.png	truncated.png	0	err	PNG 區塊截斷
+validate	bad-crc.png	bad-crc.png	0	err	PNG CRC 損毀
+validate	apng.png	apng.png	0	err	不支援 APNG 動態圖片
+validate	jpeg.png	jpeg.png	0	err	只能使用靜態 PNG，檔案內容不是 PNG
+encode	rgba.png	img/a.rpgmvp	0123456789abcdef0123456789abcdef	6a4df7138c1cf92bd0b83e9caf3a8b7f27267d668b1d50905d495445ba5f2b93
+encode	noise.png	img/b.png_	0123456789abcdef0123456789abcdef	2b718f3987fdc4aa8cdb4fdc19e937d344d0eed6273a65e1c665c3b57b22bff8
+encode	rgb.png	img/c.png	0123456789abcdef0123456789abcdef	315f0c296ffd794bd5cfd97fddf15c6d11267def6fad6eb2be85f48857981fd7
