@@ -14,6 +14,25 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// A path as Node's `realpath` would print it. On Windows `canonicalize` returns verbatim
+/// paths (`\\?\C:\Game`, `\\?\UNC\server\share`); the database and the UI use the plain form,
+/// so Rust and TypeScript store identical project roots.
+pub fn display_path(path: &Path) -> String {
+    let s = path.to_string_lossy();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{rest}")
+    } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        s.into_owned()
+    }
+}
+
+/// `realpath` as a display string.
+pub fn real_path(path: &Path) -> Result<String> {
+    Ok(display_path(&fs::canonicalize(path)?))
+}
+
 /// Comparable path components. `canonicalize` on Windows returns `\\?\C:\...` while other
 /// APIs return `C:\...`; both map to the same key here. Windows paths compare
 /// case-insensitively, like Node's `path.relative` on win32.

@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.6.0-rust.3 | 2026-12-11 | （rust-rewrite 分支）Rust 第三階段：遊戲辨識、首次掃描／確認續掃／重新連結、版本匯入與選用、套用／還原與中斷恢復 | [UPDATE_0.6.0-rust.3](UPDATE_0.6.0-rust.3.md) |
 | 0.6.0-rust.2 | 2026-12-11 | （rust-rewrite 分支）Rust 第二階段：model、目錄查詢、groups、projects（改名、封面、永久刪除） | [UPDATE_0.6.0-rust.2](UPDATE_0.6.0-rust.2.md) |
 | 0.6.0-rust.1 | 2026-12-11 | （rust-rewrite 分支）Rust 重寫第一階段：raw-core 移植 codec／png／fs／store，資料表共用 SQL，跨語言一致性測試 | [UPDATE_0.6.0-rust.1](UPDATE_0.6.0-rust.1.md) |
 | 0.5.17 | 2026-12-11 | 移除未使用的 ProjectDeletion、已完成計畫文件與舊驗收腳本（無功能變更） | [UPDATE_0.5.17](UPDATE_0.5.17.md) |
