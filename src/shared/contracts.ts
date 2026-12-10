@@ -1,10 +1,4 @@
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
-export interface Snapshot {
-  note: string;
-  updatedAt: string | null;
-  database: string;
-  settings: { journal: string; synchronous: number; foreignKeys: number };
-}
 export interface Preview {
   name: string;
   width: number;
@@ -12,11 +6,6 @@ export interface Preview {
   hasAlpha: boolean;
   sha256: string;
   dataUrl: string;
-}
-export interface Bridge {
-  load: () => Promise<Result<Snapshot>>;
-  save: (note: string) => Promise<Result<Snapshot>>;
-  choosePng: () => Promise<Result<Preview | null>>;
 }
 
 export interface Project {

@@ -1,14 +1,11 @@
-import { lstat, mkdir, realpath, open, rename, unlink, readFile, link } from 'node:fs/promises';
-import { join, relative, isAbsolute, sep, dirname } from 'node:path';
+import { lstat, mkdir, realpath, rename, unlink, readFile, link } from 'node:fs/promises';
+import { join, isAbsolute, dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { pngPath } from './codec';
+import { pngPath } from '../infra/codec';
+import { overlaps, writeNew } from '../infra/fs';
 import { Versions } from './versions';
 import { Catalog } from './catalog';
-import type { ExportResult } from '../shared/contracts';
-const inside = (a: string, b: string) => {
-  const d = relative(a, b);
-  return !d || (!d.startsWith('..' + sep) && d !== '..' && !isAbsolute(d));
-};
+import type { ExportResult } from '../../shared/contracts';
 async function exists(p: string) {
   try {
     return await lstat(p);
@@ -57,7 +54,7 @@ export class Exporter {
     const root = await realpath(selected),
       protectedRoots = [await realpath(this.dataRoot), ...this.catalog.list().map((p) => p.root)];
     for (const p of protectedRoots)
-      if (inside(p, root) || inside(root, p)) throw Error('匯出位置不可與遊戲或工具資料重疊');
+      if (overlaps(p, root)) throw Error('匯出位置不可與遊戲或工具資料重疊');
     const items = ids.map((id) => {
       const a = this.versions.asset(id);
       return {
@@ -95,13 +92,7 @@ export class Exporter {
         if (existing && !plan.conflicts.includes(i.path))
           throw Error('預檢後出現同名檔案，未授權覆蓋');
         temp = join(dirname(target), '.rpg-export-' + randomUUID());
-        const f = await open(temp, 'wx');
-        try {
-          await f.writeFile(bytes);
-          await f.sync();
-        } finally {
-          await f.close();
-        }
+        await writeNew(temp, bytes);
         await destination(plan.root, i.path);
         if (existing) {
           await rename(temp, target);

@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import sharp from 'sharp';
 import { performance } from 'node:perf_hooks';
-import { decodePng, imageSize, MAX_PIXELS, MAX_LARGE_PIXELS, crc32 } from '../src/main/png';
+import { decodePng, imageSize, MAX_PIXELS, MAX_LARGE_PIXELS, crc32 } from '../src/main/infra/png';
 
 it('requires consent above regular limit, retains exact dimensions and keeps previews bounded', async () => {
   const bytes = await sharp({

@@ -1,61 +1,33 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { lstat, realpath, readdir, open, mkdir, readFile } from 'node:fs/promises';
-import { join, relative, isAbsolute, basename, dirname, sep } from 'node:path';
-import { Store } from './store';
-import { decodePng, MAX_BYTES } from './png';
-import { decodeGame, encodeGame, pngPath, validateKey, encryptedPath } from './codec';
-import type { Asset, Project, ScanProgress, ScanPlan } from '../shared/contracts';
-const hash = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+import { randomUUID } from 'node:crypto';
+import { lstat, realpath, readdir, mkdir } from 'node:fs/promises';
+import { join, basename } from 'node:path';
+import { Store } from '../infra/store';
+import { decodePng } from '../infra/png';
+import { decodeGame, encodeGame, pngPath, validateKey, encryptedPath } from '../infra/codec';
+import {
+  confined,
+  stableRead,
+  sha256,
+  overlaps,
+  writeNewVerified,
+  isGameImage,
+  listGameImages,
+} from '../infra/fs';
+import type { Asset, Project, ScanProgress, ScanPlan } from '../../shared/contracts';
 const key = (s: string) => (process.platform === 'win32' ? s.toLowerCase() : s);
-export async function confined(root: string, rel: string) {
-  if (!rel || isAbsolute(rel) || rel.split(/[\\/]/).some((p) => p === '..' || p === ''))
-    throw Error('不合法的相對路徑');
-  let p = root;
-  for (const part of rel.split(/[\\/]/)) {
-    p = join(p, part);
-    if ((await lstat(p)).isSymbolicLink()) throw Error('不讀取連結或接合點');
-  }
-  const resolved = await realpath(p),
-    delta = relative(root, resolved);
-  if (delta.startsWith('..' + sep) || delta === '..' || isAbsolute(delta))
-    throw Error('路徑超出專案範圍');
-  return resolved;
-}
-export async function stableRead(path: string, max = MAX_BYTES) {
-  const f = await open(path, 'r');
-  try {
-    const before = await f.stat();
-    if (!before.isFile() || before.size > max) throw Error('檔案非一般檔案，或超過大小限制');
-    const b = Buffer.alloc(before.size + 1);
-    let n = 0;
-    while (n < b.length) {
-      const r = await f.read(b, n, b.length - n, n);
-      if (!r.bytesRead) break;
-      n += r.bytesRead;
-    }
-    const after = await f.stat();
-    if (
-      n !== before.size ||
-      before.size !== after.size ||
-      before.mtimeMs !== after.mtimeMs ||
-      before.ctimeMs !== after.ctimeMs
-    )
-      throw Error('讀取期間檔案變更，請關閉其他修改程式');
-    return b.subarray(0, n);
-  } finally {
-    await f.close();
-  }
-}
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const BOOT_LIMIT = 8 * 1024 * 1024;
 // Read standard boot references without evaluating any game scripts.
 async function bootEngine(root: string) {
   try {
-    const html = (await stableRead(await confined(root, 'index.html'), 8 * 1024 * 1024))
+    const html = (await stableRead(await confined(root, 'index.html'), BOOT_LIMIT))
       .toString('utf8')
       .replace(/<!--[\s\S]*?-->/g, '');
-    const scripts = [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*['"]([^'"]+)['"][^>]*>/gi)]
-      .map((match) => match[1]);
+    const scripts = [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*['"]([^'"]+)['"][^>]*>/gi)].map(
+      (match) => match[1],
+    );
     if (scripts.includes('js/main.js')) {
-      const main = (await stableRead(await confined(root, 'js/main.js'), 8 * 1024 * 1024))
+      const main = (await stableRead(await confined(root, 'js/main.js'), BOOT_LIMIT))
         .toString('utf8')
         .replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, '');
       const urls = main.match(/\b(?:const|let|var)\s+scriptUrls\s*=\s*\[([^\]]*)\]/)?.[1];
@@ -83,10 +55,7 @@ export async function detectGame(selected: string) {
     try {
       const root = await realpath(candidate);
       if (candidate !== base && (await lstat(candidate)).isSymbolicLink()) continue;
-      const systemBytes = await stableRead(
-        await confined(root, 'data/System.json'),
-        8 * 1024 * 1024,
-      );
+      const systemBytes = await stableRead(await confined(root, 'data/System.json'), BOOT_LIMIT);
       const system = JSON.parse(systemBytes.toString('utf8'));
       if (!system || typeof system !== 'object') continue;
       for (const [engine, file] of [
@@ -94,10 +63,10 @@ export async function detectGame(selected: string) {
         ['MZ', 'rmmz_core.js'],
       ] as const) {
         try {
-          const code = (
-            await stableRead(await confined(root, 'js/' + file), 8 * 1024 * 1024)
-          ).toString('utf8');
-          if (!new RegExp('Utils\\.RPGMAKER_NAME\\s*=\\s*[\'\"]' + engine + '[\'\"]').test(code))
+          const code = (await stableRead(await confined(root, 'js/' + file), BOOT_LIMIT)).toString(
+            'utf8',
+          );
+          if (!new RegExp('Utils\\.RPGMAKER_NAME\\s*=\\s*[\'"]' + engine + '[\'"]').test(code))
             continue;
           if (!(await lstat(await confined(root, 'img'))).isDirectory()) continue;
           const encryptionKey =
@@ -106,7 +75,7 @@ export async function detectGame(selected: string) {
             root,
             engine,
             encryptionKey,
-            systemHash: hash(systemBytes),
+            systemHash: sha256(systemBytes),
             name: typeof system.gameTitle === 'string' ? system.gameTitle : basename(base),
           });
         } catch (e) {
@@ -145,12 +114,6 @@ export class Catalog {
     private store: Store,
     private dataRoot: string,
   ) {
-    store.db
-      .exec(`CREATE TABLE IF NOT EXISTS projects(id TEXT PRIMARY KEY,name TEXT NOT NULL,root TEXT NOT NULL,root_key TEXT UNIQUE NOT NULL,engine TEXT NOT NULL,status TEXT NOT NULL,created TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS assets(id TEXT PRIMARY KEY,project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,path TEXT NOT NULL,hash TEXT,width INTEGER,height INTEGER,alpha INTEGER,error TEXT,UNIQUE(project_id,path));`);
-    store.db.exec(
-      'CREATE TABLE IF NOT EXISTS project_codecs(project_id TEXT PRIMARY KEY REFERENCES projects(id),encryption_key TEXT,system_hash TEXT NOT NULL)',
-    );
     store.db.prepare("UPDATE projects SET status='interrupted' WHERE status='scanning'").run();
   }
   list() {
@@ -175,6 +138,47 @@ export class Catalog {
   cancel() {
     this.aborted = true;
   }
+  private async assertSeparate(root: string, failure: string) {
+    if (overlaps(await realpath(this.dataRoot), root)) throw Error(failure);
+  }
+  private recordError(projectId: string, path: string, error: string) {
+    this.store.db
+      .prepare('INSERT INTO assets(id,project_id,path,error) VALUES(?,?,?,?)')
+      .run(randomUUID(), projectId, path, error);
+    this.progress.errors++;
+  }
+  /** Validate one game image (extension, container, PNG) without storing anything. */
+  private inspectImage(path: string, engine: string, codecKey: string | null, bytes: Buffer) {
+    if (encryptedPath(path) && !path.toLowerCase().endsWith(engine === 'MV' ? '.rpgmvp' : '.png_'))
+      throw Error('加密副檔名與引擎不符');
+    return decodePng(decodeGame(bytes, path, codecKey), pngPath(basename(path)));
+  }
+  /** Keep verified game bytes as the fixed original and register the asset. */
+  private async storeOriginal(
+    projectId: string,
+    folder: string,
+    path: string,
+    bytes: Buffer,
+    preview: { width: number; height: number; hasAlpha: boolean },
+  ) {
+    // Storage failures abort the scan instead of being disguised as invalid images.
+    const assetId = randomUUID();
+    await writeNewVerified(join(folder, assetId + '.png'), bytes, '原始備份驗證失敗');
+    this.store.db
+      .prepare(
+        'INSERT INTO assets(id,project_id,path,hash,width,height,alpha) VALUES(?,?,?,?,?,?,?)',
+      )
+      .run(
+        assetId,
+        projectId,
+        path,
+        sha256(bytes),
+        preview.width,
+        preview.height,
+        Number(preview.hasAlpha),
+      );
+    this.progress.processed++;
+  }
   async create(selected: string, name: string, confirmed: boolean) {
     if (this.busy) throw Error('已有掃描正在執行');
     if (confirmed !== true) throw Error('請先確認來源為未修改的測試副本');
@@ -185,15 +189,7 @@ export class Catalog {
     let id: string | undefined;
     try {
       const game = await detectGame(selected);
-      const managed = await realpath(this.dataRoot);
-      for (const [a, b] of [
-        [managed, game.root],
-        [game.root, managed],
-      ]) {
-        const rel = relative(a, b);
-        if (!rel || (!rel.startsWith('..' + sep) && rel !== '..' && !isAbsolute(rel)))
-          throw Error('遊戲位置與工具資料目錄不可重疊');
-      }
+      await this.assertSeparate(game.root, '遊戲位置與工具資料目錄不可重疊');
       if (this.store.db.prepare('SELECT id FROM projects WHERE root_key=?').get(key(game.root)))
         throw Error('這個遊戲位置已有專案，請開啟原專案');
       id = randomUUID();
@@ -214,19 +210,14 @@ export class Catalog {
       this.store.db
         .prepare('INSERT INTO project_codecs VALUES(?,?,?)')
         .run(id, game.encryptionKey, game.systemHash);
-      const recordError = (path: string, error: string) => {
-        this.store.db
-          .prepare('INSERT INTO assets(id,project_id,path,error) VALUES(?,?,?,?)')
-          .run(randomUUID(), projectId, path, error);
-        this.progress.errors++;
-      };
+      // The first scan records unreadable folders and links as asset errors and keeps going.
       const visit = async (rel: string): Promise<void> => {
         if (this.aborted) return;
         let entries;
         try {
           entries = await readdir(await confined(game.root, rel), { withFileTypes: true });
         } catch (e) {
-          recordError(rel, String(e));
+          this.recordError(projectId, rel, String(e));
           return;
         }
         for (const entry of entries) {
@@ -234,60 +225,26 @@ export class Catalog {
           const path = rel + '/' + entry.name;
           this.progress.current = path;
           if (entry.isSymbolicLink()) {
-            recordError(path, '跳過符號連結／接合點');
+            this.recordError(projectId, path, '跳過符號連結／接合點');
             continue;
           }
           if (entry.isDirectory()) {
             await visit(path);
             continue;
           }
-          if (!/\.(png|rpgmvp|png_)$/i.test(path)) continue;
-          const assetId = randomUUID();
-          let bytes: Buffer;
-          let preview;
+          if (!isGameImage(path)) continue;
+          let bytes: Buffer, preview;
           try {
-            if (
-              encryptedPath(path) &&
-              !path.toLowerCase().endsWith(game.engine === 'MV' ? '.rpgmvp' : '.png_')
-            )
-              throw Error('加密副檔名與引擎不符');
-            const source = await confined(game.root, path);
-            bytes = await stableRead(source);
-            preview = await decodePng(
-              decodeGame(bytes, path, game.encryptionKey),
-              pngPath(entry.name),
-            );
+            bytes = await stableRead(await confined(game.root, path));
+            preview = await this.inspectImage(path, game.engine, game.encryptionKey, bytes);
             const current = await stableRead(await confined(game.root, path));
-            if (hash(current) !== hash(bytes)) throw Error('掃描時來源變更，未建立基準');
+            if (sha256(current) !== sha256(bytes)) throw Error('掃描時來源變更，未建立基準');
           } catch (e) {
-            recordError(path, e instanceof Error ? e.message : String(e));
+            this.recordError(projectId, path, message(e));
             this.progress.processed++;
             continue;
           }
-          // Storage failures abort the scan instead of being disguised as invalid images.
-          const target = join(folder, assetId + '.png'),
-            f = await open(target, 'wx');
-          try {
-            await f.writeFile(bytes);
-            await f.sync();
-          } finally {
-            await f.close();
-          }
-          if (hash(await readFile(target)) !== hash(bytes)) throw Error('原始備份驗證失敗');
-          this.store.db
-            .prepare(
-              'INSERT INTO assets(id,project_id,path,hash,width,height,alpha) VALUES(?,?,?,?,?,?,?)',
-            )
-            .run(
-              assetId,
-              projectId,
-              path,
-              hash(bytes),
-              preview.width,
-              preview.height,
-              Number(preview.hasAlpha),
-            );
-          this.progress.processed++;
+          await this.storeOriginal(projectId, folder, path, bytes, preview);
         }
       };
       await visit('img');
@@ -325,7 +282,7 @@ export class Catalog {
       throw Error('遊戲引擎或加密設定與原專案不一致');
     if (
       codec &&
-      hash(await stableRead(await confined(project.root, 'data/System.json'), 8 * 1024 * 1024)) !==
+      sha256(await stableRead(await confined(project.root, 'data/System.json'), BOOT_LIMIT)) !==
         codec.systemHash
     )
       throw Error('遊戲設定自建立後已變更，禁止寫入');
@@ -341,59 +298,38 @@ export class Catalog {
       };
     }
   }
-  private async imagePaths(root: string) {
-    const paths: string[] = [];
-    const visit = async (rel: string): Promise<void> => {
-      for (const e of await readdir(await confined(root, rel), { withFileTypes: true })) {
-        if (e.isSymbolicLink()) throw Error('來源含連結：' + rel + '/' + e.name);
-        const path = rel + '/' + e.name;
-        if (e.isDirectory()) await visit(path);
-        else if (e.isFile() && /\.(png|rpgmvp|png_)$/i.test(path)) paths.push(path);
-      }
-    };
-    await visit('img');
-    return paths.sort();
-  }
+  /** Hash the game file is expected to have now: the original, or the deployed version. */
   private async expectedHash(a: Asset) {
     if (!a.hash || a.error) throw Error('素材沒有可驗證基準：' + a.path);
+    const managed = await realpath(this.dataRoot);
     const original = await stableRead(
-      await confined(
-        await realpath(this.dataRoot),
-        `projects/${a.projectId}/originals/${a.id}.png`,
-      ),
+      await confined(managed, `projects/${a.projectId}/originals/${a.id}.png`),
     );
-    if (hash(original) !== a.hash) throw Error('原始備份損壞：' + a.path);
-    const hasSelections = this.store.db
-      .prepare("SELECT name FROM sqlite_master WHERE name='selections'")
-      .get();
-    const state = hasSelections
-      ? (this.store.db.prepare('SELECT deployed FROM selections WHERE asset_id=?').get(a.id) as
-          { deployed: string | null } | undefined)
-      : undefined;
+    if (sha256(original) !== a.hash) throw Error('原始備份損壞：' + a.path);
+    const state = this.store.db.prepare('SELECT deployed FROM selections WHERE asset_id=?').get(a.id) as
+      | { deployed: string | null }
+      | undefined;
     if (!state?.deployed) return a.hash;
     const version = this.store.db
       .prepare('SELECT hash FROM versions WHERE id=? AND asset_id=?')
       .get(state.deployed, a.id) as { hash: string } | undefined;
     if (!version) throw Error('部署紀錄不完整');
     const bytes = await stableRead(
-      await confined(
-        await realpath(this.dataRoot),
-        `projects/${a.projectId}/versions/${state.deployed}.png`,
-      ),
+      await confined(managed, `projects/${a.projectId}/versions/${state.deployed}.png`),
     );
-    if (hash(bytes) !== version.hash) throw Error('版本備份損壞');
-    return hash(this.encode(a.projectId, a.path, bytes));
+    if (sha256(bytes) !== version.hash) throw Error('版本備份損壞');
+    return sha256(this.encode(a.projectId, a.path, bytes));
   }
   async scanPlan(id: string): Promise<ScanPlan> {
     if (this.busy) throw Error('掃描中');
     await this.validateGame(id);
     const project = this.project(id),
       assets = this.assets(id),
-      paths = await this.imagePaths(project.root);
+      paths = await listGameImages(project.root);
     const plan: ScanPlan = { token: randomUUID(), added: [], changed: [], missing: [] };
     const hashes = new Map<string, string>();
     for (const path of paths) {
-      const current = hash(await stableRead(await confined(project.root, path)));
+      const current = sha256(await stableRead(await confined(project.root, path)));
       hashes.set(path, current);
       const asset = assets.find((a) => a.path === path);
       if (!asset) plan.added.push(path);
@@ -420,62 +356,33 @@ export class Catalog {
     this.progress = { running: true, processed: 0, errors: 0, current: '核對來源…' };
     try {
       await this.validateGame(id);
-      const paths = await this.imagePaths(draft.root);
+      const paths = await listGameImages(draft.root);
       for (const asset of this.assets(id).filter((a) => a.hash && !a.error))
         await this.expectedHash(asset);
       if (paths.length !== draft.hashes.size || paths.some((p) => !draft.hashes.has(p)))
         throw Error('來源清單已變更，請重新掃描確認');
       for (const path of paths) {
-        if (hash(await stableRead(await confined(draft.root, path))) !== draft.hashes.get(path))
+        if (sha256(await stableRead(await confined(draft.root, path))) !== draft.hashes.get(path))
           throw Error('來源已變更，請重新確認：' + path);
       }
       if (resume) this.store.db.prepare("UPDATE projects SET status='scanning' WHERE id=?").run(id);
-      const dir = await confined(await realpath(this.dataRoot), `projects/${id}/originals`);
+      const folder = await confined(await realpath(this.dataRoot), `projects/${id}/originals`);
+      const engine = this.project(id).engine,
+        codecKey = this.codec(id)?.key ?? null;
       for (const path of draft.plan.added) {
         if (this.aborted) break;
         this.progress.current = path;
         const bytes = await stableRead(await confined(draft.root, path));
-        if (hash(bytes) !== draft.hashes.get(path)) throw Error('新增來源已變更：' + path);
+        if (sha256(bytes) !== draft.hashes.get(path)) throw Error('新增來源已變更：' + path);
         let preview;
         try {
-          if (
-            encryptedPath(path) &&
-            !path.toLowerCase().endsWith(this.project(id).engine === 'MV' ? '.rpgmvp' : '.png_')
-          )
-            throw Error('加密副檔名與引擎不符');
-          preview = await decodePng(this.decode(id, path, bytes), pngPath(basename(path)));
+          preview = await this.inspectImage(path, engine, codecKey, bytes);
         } catch (e) {
-          this.store.db
-            .prepare('INSERT INTO assets(id,project_id,path,error) VALUES(?,?,?,?)')
-            .run(randomUUID(), id, path, String(e));
-          this.progress.errors++;
+          this.recordError(id, path, message(e));
           this.progress.processed++;
           continue;
         }
-        const assetId = randomUUID(),
-          target = join(dir, assetId + '.png'),
-          file = await open(target, 'wx');
-        try {
-          await file.writeFile(bytes);
-          await file.sync();
-        } finally {
-          await file.close();
-        }
-        if (hash(await stableRead(target)) !== hash(bytes)) throw Error('原始備份驗證失敗');
-        this.store.db
-          .prepare(
-            'INSERT INTO assets(id,project_id,path,hash,width,height,alpha) VALUES(?,?,?,?,?,?,?)',
-          )
-          .run(
-            assetId,
-            id,
-            path,
-            hash(bytes),
-            preview.width,
-            preview.height,
-            Number(preview.hasAlpha),
-          );
-        this.progress.processed++;
+        await this.storeOriginal(id, folder, path, bytes, preview);
       }
       const status =
         resume && this.aborted
@@ -502,30 +409,15 @@ export class Catalog {
     const codec = this.codec(id);
     if (codec && (codec.key !== game.encryptionKey || codec.systemHash !== game.systemHash))
       throw Error('遊戲設定與原專案不一致');
-    const managed = await realpath(this.dataRoot);
-    for (const [a, b] of [
-      [managed, game.root],
-      [game.root, managed],
-    ]) {
-      const r = relative(a, b);
-      if (!r || (!r.startsWith('..' + sep) && r !== '..' && !isAbsolute(r)))
-        throw Error('不可連結到工具資料位置');
-    }
+    await this.assertSeparate(game.root, '不可連結到工具資料位置');
     const existing = this.list().find((p) => key(p.root) === key(game.root) && p.id !== id);
     if (existing) throw Error('此位置已有其他專案');
     const assets = this.assets(id);
     if (!assets.length || assets.some((a) => a.error || !a.hash))
       throw Error('專案掃描不完整，無法安全重新連結');
-    const found: string[] = [];
-    const visit = async (rel: string): Promise<void> => {
-      for (const e of await readdir(await confined(game.root, rel), { withFileTypes: true })) {
-        if (e.isSymbolicLink()) throw Error('新位置含連結');
-        const path = rel + '/' + e.name;
-        if (e.isDirectory()) await visit(path);
-        else if (/\.(png|rpgmvp|png_)$/i.test(path)) found.push(path);
-      }
-    };
-    await visit('img');
+    const found = await listGameImages(game.root, () => {
+      throw Error('新位置含連結');
+    });
     const missing = assets.filter((a) => !found.includes(a.path)).map((a) => a.path);
     const added = found.filter((path) => !assets.some((a) => a.path === path));
     if (missing.length)
@@ -537,7 +429,7 @@ export class Catalog {
       );
     for (const a of assets) {
       const expected = await this.expectedHash(a);
-      if (hash(await stableRead(await confined(game.root, a.path))) !== expected)
+      if (sha256(await stableRead(await confined(game.root, a.path))) !== expected)
         throw Error('素材內容不一致：' + a.path);
     }
     this.store.db
@@ -561,7 +453,7 @@ export class Catalog {
       'projects/' + asset.projectId + '/originals/' + asset.id + '.png',
     );
     const bytes = await stableRead(path);
-    if (hash(bytes) !== asset.hash) throw Error('原始備份損壞，禁止使用');
+    if (sha256(bytes) !== asset.hash) throw Error('原始備份損壞，禁止使用');
     return decodePng(
       this.decode(asset.projectId, asset.path, bytes),
       pngPath(basename(asset.path)),

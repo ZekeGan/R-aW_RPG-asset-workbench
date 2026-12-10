@@ -1,16 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { Store } from './store';
+import { Store } from '../infra/store';
 import { Catalog } from './catalog';
-import type { Group } from '../shared/contracts';
+import type { Group } from '../../shared/contracts';
 export class Groups {
   constructor(
     private store: Store,
     private catalog: Catalog,
-  ) {
-    store.db.exec(
-      `CREATE TABLE IF NOT EXISTS groups(id TEXT PRIMARY KEY,project_id TEXT NOT NULL REFERENCES projects(id),name TEXT NOT NULL,UNIQUE(project_id,name));CREATE TABLE IF NOT EXISTS group_members(group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,asset_id TEXT NOT NULL REFERENCES assets(id),PRIMARY KEY(group_id,asset_id));`,
-    );
-  }
+  ) {}
   list(projectId: string): Group[] {
     this.catalog.assets(projectId);
     return (

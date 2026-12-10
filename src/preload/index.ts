@@ -1,11 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import type { Bridge, CatalogBridge } from '../shared/contracts';
-const api: Bridge = {
-  load: () => ipcRenderer.invoke('poc:load'),
-  save: (note) => ipcRenderer.invoke('poc:save', note),
-  choosePng: () => ipcRenderer.invoke('poc:png'),
-};
-contextBridge.exposeInMainWorld('poc', Object.freeze(api));
+import type { CatalogBridge } from '../shared/contracts';
 
 const catalog: CatalogBridge = {
   availability: (id) => ipcRenderer.invoke('catalog:availability', id),

@@ -3,8 +3,10 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { Store } from '../src/main/store';
-import { checkStructure, decodePng, crc32 } from '../src/main/png';
+import Database from 'better-sqlite3';
+import { Store } from '../src/main/infra/store';
+import { SCHEMA_VERSION } from '../src/main/infra/schema';
+import { checkStructure, decodePng, crc32 } from '../src/main/infra/png';
 function chunk(type: string, data: Buffer) {
   const b = Buffer.alloc(data.length + 12);
   b.writeUInt32BE(data.length);
@@ -19,17 +21,28 @@ const png = () =>
   })
     .png()
     .toBuffer();
-describe('POC-03 SQLite persistence', () => {
-  it('persists Unicode after closing and opening a fresh connection', () => {
-    const root = mkdtempSync(join(tmpdir(), 'poc-db-'));
+const tables = (s: Store) =>
+  (
+    s.db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all() as {
+      name: string;
+    }[]
+  ).map((t) => t.name);
+describe('SQLite store and schema', () => {
+  it('creates the full schema and persists Unicode across connections', () => {
+    const root = mkdtempSync(join(tmpdir(), 'raw-db-'));
     try {
       let s = new Store(join(root, 'test.sqlite'));
-      expect(s.load().note).toBe('');
-      s.save('重新啟動測試 ✓');
+      expect(s.db.pragma('user_version', { simple: true })).toBe(SCHEMA_VERSION);
+      expect(tables(s)).toEqual(
+        expect.arrayContaining(['projects', 'assets', 'versions', 'selections', 'operations']),
+      );
+      s.db
+        .prepare('INSERT INTO projects VALUES(?,?,?,?,?,?,?)')
+        .run('p', '重新啟動測試 ✓', 'r', 'r', 'MV', 'ready', 'now');
       s.close();
       s = new Store(join(root, 'test.sqlite'));
       try {
-        expect(s.load().note).toBe('重新啟動測試 ✓');
+        expect(s.db.prepare('SELECT name FROM projects').get()).toEqual({ name: '重新啟動測試 ✓' });
         expect(s.settings()).toEqual({ journal: 'wal', synchronous: 2, foreignKeys: 1 });
       } finally {
         s.close();
@@ -38,17 +51,34 @@ describe('POC-03 SQLite persistence', () => {
       rmSync(root, { recursive: true });
     }
   });
-  it('rejects invalid input and surfaces write failure without overwriting last saved state', () => {
-    const root = mkdtempSync(join(tmpdir(), 'poc-db-'));
-    const s = new Store(join(root, 'test.sqlite'));
+  it('upgrades a legacy version-1 file that lacks lazily created tables', () => {
+    const root = mkdtempSync(join(tmpdir(), 'raw-db-'));
     try {
-      s.save('saved');
-      expect(() => s.save('a'.repeat(2001))).toThrow();
-      s.db.pragma('query_only = ON');
-      expect(() => s.save('not saved')).toThrow();
-      expect(s.load().note).toBe('saved');
+      const path = join(root, 'legacy.sqlite');
+      const legacy = new Database(path);
+      legacy.exec(
+        'CREATE TABLE poc_note(id INTEGER PRIMARY KEY CHECK(id=1), note TEXT NOT NULL, updated_at TEXT NOT NULL); PRAGMA user_version=1',
+      );
+      legacy.close();
+      const s = new Store(path);
+      try {
+        expect(tables(s)).toEqual(expect.arrayContaining(['poc_note', 'groups', 'storage_probe']));
+      } finally {
+        s.close();
+      }
     } finally {
-      s.close();
+      rmSync(root, { recursive: true });
+    }
+  });
+  it('refuses a database written by a newer schema', () => {
+    const root = mkdtempSync(join(tmpdir(), 'raw-db-'));
+    try {
+      const path = join(root, 'newer.sqlite');
+      const newer = new Database(path);
+      newer.pragma(`user_version = ${SCHEMA_VERSION + 1}`);
+      newer.close();
+      expect(() => new Store(path)).toThrow('資料庫版本較新');
+    } finally {
       rmSync(root, { recursive: true });
     }
   });

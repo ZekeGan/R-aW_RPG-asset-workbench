@@ -3,11 +3,11 @@ import { mkdtemp, mkdir, writeFile, readFile, rm, cp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { Store } from '../src/main/store';
-import { Catalog } from '../src/main/catalog';
-import { Versions } from '../src/main/versions';
-import { Groups } from '../src/main/groups';
-import { BatchImports } from '../src/main/batch';
+import { Store } from '../src/main/infra/store';
+import { Catalog } from '../src/main/core/catalog';
+import { Versions } from '../src/main/core/versions';
+import { Groups } from '../src/main/core/groups';
+import { BatchImports } from '../src/main/core/batch';
 const dirs: string[] = [],
   stores: Store[] = [];
 afterEach(async () => {
@@ -306,7 +306,7 @@ it('relink verifies existing content, leaves extra assets for confirmed scan and
   await f.catalog.create(f.game, 'another', true);
   await expect(f.catalog.relink(f.p.id, f.game)).rejects.toThrow('其他專案');
 });
-import { WriteGuard } from '../src/main/write-guard';
+import { WriteGuard } from '../src/main/core/write-guard';
 it('storage failure blocks writes across restart until a real DB and disk probe succeeds', async () => {
   const f = await fixture(),
     guard = new WriteGuard(f.data);
@@ -324,8 +324,8 @@ it('validation errors do not falsely mark storage failed', async () => {
   guard.record(new Error('wrong png'));
   expect(guard.status().blocked).toBe(false);
 });
-import { ProjectDeletion } from '../src/main/deletion';
-import { Operations } from '../src/main/operations';
+import { ProjectDeletion } from '../src/main/core/deletion';
+import { Operations } from '../src/main/core/operations';
 it('deletes only project-owned data after confirmation and preserves another project and game', async () => {
   const f = await fixture(),
     g = await fixture();
@@ -368,7 +368,7 @@ it('retains a failed deletion job and resumes only the same owned project', asyn
   expect(await readFile(join(f.game, f.assets[0].path))).toEqual(f.bytes);
 });
 
-import { ProjectDrafts } from '../src/main/project-drafts';
+import { ProjectDrafts } from '../src/main/core/project-drafts';
 it('creation preview exposes no key, is single-use, and rejects changed game settings', async () => {
   const f = await fixture(),
     drafts = new ProjectDrafts();

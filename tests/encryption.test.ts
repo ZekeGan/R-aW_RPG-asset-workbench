@@ -3,13 +3,13 @@ import { mkdtemp, mkdir, writeFile, readFile, rm, cp } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import sharp from 'sharp';
-import { Store } from '../src/main/store';
-import { Catalog } from '../src/main/catalog';
-import { Versions } from '../src/main/versions';
-import { Operations } from '../src/main/operations';
-import { Exporter } from '../src/main/exporter';
-import { BatchImports } from '../src/main/batch';
-import { decodeGame } from '../src/main/codec';
+import { Store } from '../src/main/infra/store';
+import { Catalog } from '../src/main/core/catalog';
+import { Versions } from '../src/main/core/versions';
+import { Operations } from '../src/main/core/operations';
+import { Exporter } from '../src/main/core/exporter';
+import { BatchImports } from '../src/main/core/batch';
+import { decodeGame } from '../src/main/infra/codec';
 const key = '0123456789abcdef0123456789abcdef';
 // Fixture encoding is independent of the production codec, following the standard engine header/XOR layout.
 function fixtureEncode(png: Buffer) {

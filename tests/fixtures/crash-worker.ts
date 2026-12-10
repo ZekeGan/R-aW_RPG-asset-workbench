@@ -1,8 +1,8 @@
 import { join } from 'node:path';
-import { Store } from '../../src/main/store';
-import { Catalog } from '../../src/main/catalog';
-import { Versions } from '../../src/main/versions';
-import { Operations } from '../../src/main/operations';
+import { Store } from '../../src/main/infra/store';
+import { Catalog } from '../../src/main/core/catalog';
+import { Versions } from '../../src/main/core/versions';
+import { Operations } from '../../src/main/core/operations';
 const [data, id, point] = process.argv.slice(2),
   store = new Store(join(data, 'catalog.sqlite')),
   catalog = new Catalog(store, data),

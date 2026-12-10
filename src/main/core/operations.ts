@@ -1,10 +1,10 @@
-import { randomUUID, createHash } from 'node:crypto';
-import { mkdir, open, rename, unlink, realpath } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { mkdir, rename, unlink, realpath } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
-import { Store } from './store';
-import { Catalog, confined, stableRead } from './catalog';
+import { Store } from '../infra/store';
+import { Catalog } from './catalog';
+import { confined, stableRead, sha256, writeNewVerified } from '../infra/fs';
 import { Versions } from './versions';
-const hash = (b: Buffer) => createHash('sha256').update(b).digest('hex');
 interface Item {
   assetId: string;
   path: string;
@@ -30,11 +30,7 @@ export class Operations {
     private versions: Versions,
     private dataRoot: string,
     private fault?: (point: string, index: number) => void,
-  ) {
-    store.db.exec(
-      'CREATE TABLE IF NOT EXISTS operations(id TEXT PRIMARY KEY,project_id TEXT NOT NULL,kind TEXT NOT NULL,status TEXT NOT NULL,items TEXT NOT NULL,error TEXT)',
-    );
-  }
+  ) {}
   list(projectId: string) {
     return (
       this.store.db
@@ -68,28 +64,21 @@ export class Operations {
       .prepare('UPDATE operations SET status=?,error=? WHERE id=?')
       .run(status, error, id);
   }
-  private async persist(path: string, bytes: Buffer) {
-    const f = await open(path, 'wx');
-    try {
-      await f.writeFile(bytes);
-      await f.sync();
-    } finally {
-      await f.close();
-    }
-    if (hash(await stableRead(path)) !== hash(bytes)) throw Error('備份寫入驗證失敗');
+  private persist(path: string, bytes: Buffer) {
+    return writeNewVerified(path, bytes, '備份寫入驗證失敗');
   }
   private async replace(root: string, path: string, expected: string, bytes: Buffer) {
     let temp: string | undefined;
     try {
       const target = await confined(root, path);
-      if (hash(await stableRead(target)) !== expected) throw Error('偵測外部變更，禁止覆蓋');
+      if (sha256(await stableRead(target)) !== expected) throw Error('偵測外部變更，禁止覆蓋');
       temp = join(dirname(target), '.rpg-tool-' + randomUUID());
       await this.persist(temp, bytes);
       const checked = await confined(root, path);
-      if (hash(await stableRead(checked)) !== expected) throw Error('寫入前偵測外部變更');
+      if (sha256(await stableRead(checked)) !== expected) throw Error('寫入前偵測外部變更');
       await rename(temp, checked);
       temp = undefined;
-      if (hash(await stableRead(await confined(root, path))) !== hash(bytes))
+      if (sha256(await stableRead(await confined(root, path))) !== sha256(bytes))
         throw Error('寫入後驗證失敗');
     } finally {
       if (temp) await unlink(temp).catch(() => {});
@@ -120,13 +109,13 @@ export class Operations {
         const before = await this.versions.gameBytes(id, previous),
           after = await this.versions.gameBytes(id, next);
         const current = await stableRead(await confined(project.root, a.path));
-        if (hash(current) !== hash(before)) throw Error('遊戲檔案已被外部修改：' + a.path);
+        if (sha256(current) !== sha256(before)) throw Error('遊戲檔案已被外部修改：' + a.path);
         staged.push({
           item: {
             assetId: id,
             path: a.path,
-            before: hash(before),
-            after: hash(after),
+            before: sha256(before),
+            after: sha256(after),
             previous,
             next,
           },
@@ -231,14 +220,14 @@ export class Operations {
           `projects/${op.projectId}/operations/${op.id}/${i}.before`,
         ),
       );
-      if (hash(b) !== item.before) throw Error('操作前備份損壞');
-      const current = hash(await stableRead(await confined(project.root, item.path)));
+      if (sha256(b) !== item.before) throw Error('操作前備份損壞');
+      const current = sha256(await stableRead(await confined(project.root, item.path)));
       if (current !== item.before && current !== item.after)
         throw Error('恢復遭外部變更阻擋：' + item.path);
       restore.push(b);
     }
     for (const [i, item] of op.items.entries()) {
-      const current = hash(await stableRead(await confined(project.root, item.path)));
+      const current = sha256(await stableRead(await confined(project.root, item.path)));
       if (current !== item.before)
         await this.replace(project.root, item.path, item.after, restore[i]);
       this.fault?.('recovery-write', i);

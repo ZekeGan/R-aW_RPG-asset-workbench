@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
-import { open, unlink } from 'node:fs/promises';
+import { unlink } from 'node:fs/promises';
+import { writeNew } from '../infra/fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { Store } from './store';
+import { Store } from '../infra/store';
 export interface StorageHealth {
   blocked: boolean;
   error: string | null;
@@ -47,7 +48,6 @@ export class WriteGuard {
     try {
       if (store.db.pragma('quick_check', { simple: true }) !== 'ok')
         throw Error('資料庫完整性檢查失敗');
-      store.db.exec('CREATE TABLE IF NOT EXISTS storage_probe(id INTEGER PRIMARY KEY,value TEXT)');
       store.db.transaction(() =>
         store.db
           .prepare(
@@ -55,13 +55,7 @@ export class WriteGuard {
           )
           .run(randomUUID()),
       )();
-      const f = await open(path, 'wx');
-      try {
-        await f.writeFile('probe');
-        await f.sync();
-      } finally {
-        await f.close();
-      }
+      await writeNew(path, 'probe');
       await unlink(path);
       if (existsSync(this.marker)) unlinkSync(this.marker);
       this.failure = null;
