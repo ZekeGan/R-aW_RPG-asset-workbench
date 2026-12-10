@@ -6,3 +6,6 @@ release/
 !.env.example
 *.log
 docs/evidence/**/*.png
+
+# Rust build output
+target/
