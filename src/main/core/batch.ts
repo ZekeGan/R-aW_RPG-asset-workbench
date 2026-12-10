@@ -5,7 +5,7 @@ import { pngPath } from '../infra/codec';
 import { Catalog } from './catalog';
 import { confined, stableRead } from '../infra/fs';
 import { Versions } from './versions';
-import { decodePng } from '../infra/png';
+import { decodePng, validatePng } from '../infra/png';
 import type { BatchFile } from '../../shared/contracts';
 export class BatchImports {
   private files = new Map<
@@ -62,7 +62,7 @@ export class BatchImports {
     try {
       const bytes = await stableRead(await confined(root, path));
       largeAccepted = await this.consent(bytes, name);
-      hash = (await decodePng(bytes, name, largeAccepted)).sha256;
+      hash = (await validatePng(bytes, name, largeAccepted)).sha256;
     } catch (e) {
       error = String(e);
     }

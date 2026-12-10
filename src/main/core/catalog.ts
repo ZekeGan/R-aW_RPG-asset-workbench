@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { lstat, realpath, readdir, mkdir } from 'node:fs/promises';
 import { join, basename } from 'node:path';
 import { Store } from '../infra/store';
-import { decodePng } from '../infra/png';
+import { decodePng, validatePng } from '../infra/png';
 import { decodeGame, encodeGame, pngPath, validateKey, encryptedPath } from '../infra/codec';
 import {
   confined,
@@ -131,7 +131,9 @@ export class Catalog {
   }
   private project(id: unknown) {
     if (typeof id !== 'string') throw Error('專案 ID 無效');
-    const p = this.list().find((p) => p.id === id);
+    const p = this.store.db
+      .prepare('SELECT id,name,root,engine,status,created FROM projects WHERE id=?')
+      .get(id) as Project | undefined;
     if (!p) throw Error('找不到專案');
     return p;
   }
@@ -151,7 +153,7 @@ export class Catalog {
   private inspectImage(path: string, engine: string, codecKey: string | null, bytes: Buffer) {
     if (encryptedPath(path) && !path.toLowerCase().endsWith(engine === 'MV' ? '.rpgmvp' : '.png_'))
       throw Error('加密副檔名與引擎不符');
-    return decodePng(decodeGame(bytes, path, codecKey), pngPath(basename(path)));
+    return validatePng(decodeGame(bytes, path, codecKey), pngPath(basename(path)));
   }
   /** Keep verified game bytes as the fixed original and register the asset. */
   private async storeOriginal(
@@ -327,16 +329,17 @@ export class Catalog {
       assets = this.assets(id),
       paths = await listGameImages(project.root);
     const plan: ScanPlan = { token: randomUUID(), added: [], changed: [], missing: [] };
-    const hashes = new Map<string, string>();
+    const hashes = new Map<string, string>(),
+      byPath = new Map(assets.map((a) => [a.path, a]));
     for (const path of paths) {
       const current = sha256(await stableRead(await confined(project.root, path)));
       hashes.set(path, current);
-      const asset = assets.find((a) => a.path === path);
+      const asset = byPath.get(path);
       if (!asset) plan.added.push(path);
       else if (asset.error || !asset.hash || current !== (await this.expectedHash(asset)))
         plan.changed.push(path);
     }
-    plan.missing = assets.filter((a) => !paths.includes(a.path)).map((a) => a.path);
+    plan.missing = assets.filter((a) => !hashes.has(a.path)).map((a) => a.path);
     this.scanDrafts.clear();
     this.scanDrafts.set(plan.token, { id, root: project.root, hashes, plan });
     return plan;
@@ -418,8 +421,10 @@ export class Catalog {
     const found = await listGameImages(game.root, () => {
       throw Error('新位置含連結');
     });
-    const missing = assets.filter((a) => !found.includes(a.path)).map((a) => a.path);
-    const added = found.filter((path) => !assets.some((a) => a.path === path));
+    const foundSet = new Set(found),
+      known = new Set(assets.map((a) => a.path));
+    const missing = assets.filter((a) => !foundSet.has(a.path)).map((a) => a.path);
+    const added = found.filter((path) => !known.has(path));
     if (missing.length)
       throw Error(
         '素材路徑清單與原專案不一致。缺少：' +

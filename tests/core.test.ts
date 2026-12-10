@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import Database from 'better-sqlite3';
 import { Store } from '../src/main/infra/store';
 import { SCHEMA_VERSION } from '../src/main/infra/schema';
-import { checkStructure, decodePng, crc32 } from '../src/main/infra/png';
+import { checkStructure, decodePng, validatePng, crc32 } from '../src/main/infra/png';
 function chunk(type: string, data: Buffer) {
   const b = Buffer.alloc(data.length + 12);
   b.writeUInt32BE(data.length);
@@ -122,15 +122,31 @@ describe('POC-03 PNG decoder — FR-008 partial', () => {
     ]);
     await expect(decodePng(animated, 'animated.png')).rejects.toThrow('APNG');
   });
-  it('rejects invalid compressed pixel data even with correct CRC and metadata', async () => {
+  it.each([
+    ['decodePng', decodePng],
+    ['validatePng', validatePng],
+  ] as const)(
+    '%s rejects invalid compressed pixel data even with correct CRC and metadata',
+    async (_name, decode) => {
+      const b = await png();
+      const parts = [b.subarray(0, 8)];
+      for (let p = 8; p < b.length; ) {
+        const n = b.readUInt32BE(p),
+          t = b.toString('ascii', p + 4, p + 8);
+        parts.push(t === 'IDAT' ? chunk(t, Buffer.from([1, 2, 3, 4])) : b.subarray(p, p + n + 12));
+        p += n + 12;
+      }
+      await expect(decode(Buffer.concat(parts), 'bad.png')).rejects.toThrow();
+    },
+  );
+  it('validatePng reports the same metadata as decodePng without a thumbnail', async () => {
     const b = await png();
-    const parts = [b.subarray(0, 8)];
-    for (let p = 8; p < b.length;) {
-      const n = b.readUInt32BE(p),
-        t = b.toString('ascii', p + 4, p + 8);
-      parts.push(t === 'IDAT' ? chunk(t, Buffer.from([1, 2, 3, 4])) : b.subarray(p, p + n + 12));
-      p += n + 12;
-    }
-    await expect(decodePng(Buffer.concat(parts), 'bad.png')).rejects.toThrow();
+    const { dataUrl, ...full } = await decodePng(b, 'sample.png');
+    expect(dataUrl).toBeTruthy();
+    expect(await validatePng(b, 'sample.png')).toEqual(full);
+    await expect(validatePng(b, 'x.jpg')).rejects.toThrow('只接受');
+  });
+  it('native CRC matches the PNG reference value', () => {
+    expect(crc32(Buffer.from('IEND'))).toBe(0xae426082);
   });
 });
