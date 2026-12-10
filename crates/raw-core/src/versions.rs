@@ -75,6 +75,10 @@ impl<'a> Versions<'a> {
         Ok(fs::canonicalize(self.data_root)?)
     }
 
+    pub(crate) fn conn(&self) -> &rusqlite::Connection {
+        &self.store.conn
+    }
+
     /// An asset with a verified original; versions build only on those.
     pub fn asset(&self, id: &str) -> Result<Asset> {
         usable_asset(&self.store.conn, id)

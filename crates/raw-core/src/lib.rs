@@ -11,10 +11,13 @@
 //! - [`fs`]: confined paths, stable reads, exclusive verified writes, image listing.
 //! - [`store`]: SQLite connection settings and the shared schema.
 
+pub mod batch;
 pub mod catalog;
 pub mod codec;
 pub mod detect;
+pub mod drafts;
 pub mod error;
+pub mod exporter;
 pub mod fs;
 pub mod groups;
 pub mod model;
@@ -25,6 +28,7 @@ pub mod scan;
 pub mod store;
 pub mod time;
 pub mod versions;
+pub mod write_guard;
 
 #[cfg(test)]
 mod testing;
