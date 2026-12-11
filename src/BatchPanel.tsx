@@ -27,6 +27,7 @@ export function BatchPanel({
   const [large, setLarge] = useState<Preview | null>(null),
     [files, setFiles] = useState<BatchFile[]>([]),
     [checks, setChecks] = useState<Record<string, ImportDraft>>({}),
+    [checkErrors, setCheckErrors] = useState<Record<string, string>>({}),
     [accepted, setAccepted] = useState<Record<string, boolean>>({}),
     [tab, setTab] = useState<Tab>('needs'),
     [scope, setScope] = useState(''),
@@ -44,6 +45,7 @@ export function BatchPanel({
   async function acceptRows(rows: BatchFile[]) {
     setFiles(rows);
     setChecks({});
+    setCheckErrors({});
     setAccepted({});
     setTab('needs');
     for (const f of rows) if (f.assetId && !f.error) await inspect(f, f.assetId);
@@ -55,12 +57,19 @@ export function BatchPanel({
       delete next[f.token];
       return next;
     });
+    setCheckErrors((c) => {
+      const next = { ...c };
+      delete next[f.token];
+      return next;
+    });
     if (!id) return;
     try {
+      // The check waits its turn for the core in the shell, so "busy" never reaches here.
       const c = value(await window.manager.inspectBatch(f.token, id));
       setChecks((x) => ({ ...x, [f.token]: c }));
     } catch (e) {
-      setError(t(String(e)));
+      // The row says why it cannot be checked; picking its target again checks it again.
+      setCheckErrors((x) => ({ ...x, [f.token]: e instanceof Error ? e.message : t('操作失敗') }));
     }
   }
   async function load() {
@@ -84,6 +93,7 @@ export function BatchPanel({
     if (f.error) return t(f.error);
     if (!f.assetId) return f.candidates.length > 1 ? t('多個候選，請選擇') : t('找不到對應素材');
     if ((counts.get(f.assetId) ?? 0) > 1) return t('同一素材被配對多次');
+    if (checkErrors[f.token]) return checkErrors[f.token];
     const c = checks[f.token];
     if (!c) return t('檢查中…');
     if (c.differences.length && !accepted[f.token]) return t('規格不同，需要接受');

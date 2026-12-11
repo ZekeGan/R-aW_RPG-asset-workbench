@@ -522,12 +522,21 @@ pub async fn manager_batch_drop(app: App<'_>, id: String, paths: Vec<String>) ->
 
 #[tauri::command]
 pub async fn manager_batch_inspect(app: App<'_>, token: String, id: String) -> Reply<ImportDraft> {
-    write(&app, move |_, c| {
-        let inspection = c.batch.inspect(&c.versions(), &token, &id)?;
-        let bytes = c.batch.bytes(&token)?;
-        let preview = thumbnail(inspection.checked.info, &bytes)?;
-        Ok(ImportDraft { token, preview, differences: inspection.checked.differences })
-    })
+    // A read, not a write: it changes nothing, so it waits for the core like the thumbnails that load
+    // next to it, instead of failing with "busy" when one of them holds the lock. The thumbnail is
+    // made after the lock is released.
+    read_then(
+        &app,
+        move |_, c| {
+            let inspection = c.batch.inspect(&c.versions(), &token, &id)?;
+            let bytes = c.batch.bytes(&token)?;
+            Ok((token, inspection, bytes))
+        },
+        |(token, inspection, bytes)| {
+            let preview = thumbnail(inspection.checked.info, &bytes)?;
+            Ok(ImportDraft { token, preview, differences: inspection.checked.differences })
+        },
+    )
     .await
 }
 
