@@ -7,7 +7,7 @@
 ```
 src/                    React 介面（在 WebView2 中執行）
   src.tsx index.html    進入點：先安裝 bridge 再繪製
-  tauri-bridge.ts       window.catalog／versions／operations／manager → Tauri 指令；翻譯錯誤；拖放轉譯
+  tauri-bridge.ts       匯出 `api`（api.catalog／versions／operations／manager／shell）→ Tauri 指令；翻譯錯誤；拖放轉譯
   contracts.ts          前端與 Rust 之間的資料型別（Rust 以 serde 對應）
   Workbench.tsx 等      畫面元件；preview-cache.ts 縮圖快取
   i18n/                 四語翻譯：index.ts（t、語言）、messages.ts、error-messages.ts

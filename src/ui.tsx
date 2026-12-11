@@ -1,25 +1,11 @@
 import { t } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type {
-  ManagerBridge,
-  OperationBridge,
-  Preview,
-  Result,
-  VersionBridge,
-  WindowBridge,
-} from './contracts';
+import type { Preview, Result } from './contracts';
 import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache';
 import s from './workbench.module.css';
 import l from './layout.module.css';
-declare global {
-  interface Window {
-    manager: ManagerBridge;
-    versions: VersionBridge;
-    operations: OperationBridge;
-    shell: WindowBridge;
-  }
-}
 export function value<T>(r: Result<T>): T {
   if (!r.ok) throw Error(r.error);
   return r.value;
@@ -286,7 +272,7 @@ export function usePreview(assetId: string | null, version: string | null) {
     if (!assetId) return setSrc('');
     setSrc(peekPreview(key) ?? '');
     void cachedPreview(key, () =>
-      window.versions
+      api.versions
         .preview(assetId, version)
         .then((r): PreviewResult => (r.ok ? { ok: true, url: r.value.dataUrl } : r)),
     ).then((r) => {

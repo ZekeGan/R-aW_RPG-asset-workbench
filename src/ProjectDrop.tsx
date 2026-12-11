@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useRef, useState } from 'react';
 import type { DropCheck, ProjectDraft } from './contracts';
 import { Icon, value } from './ui';
@@ -51,7 +52,7 @@ export function ProjectDrop({
         () => s.key === key && !s.result && setShown({ kind: 'checking' }),
         300,
       );
-      void window.catalog.checkDrop(files).then((r) => {
+      void api.catalog.checkDrop(files).then((r) => {
         if (s.key !== key) return;
         const result: DropCheck = r.ok ? r.value : { kind: 'unreadable', error: r.error };
         s.result = result;
@@ -77,7 +78,7 @@ export function ProjectDrop({
       if (blocked || !result) return;
       if (result.kind === 'existing') act.current.open(result.id);
       else if (result.kind === 'game')
-        void window.catalog
+        void api.catalog
           .chooseDropped(files)
           .then((r) => act.current.chosen(value(r)))
           .catch((e) => act.current.failed(e));

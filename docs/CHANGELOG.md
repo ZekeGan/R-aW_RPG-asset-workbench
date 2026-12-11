@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.7.19 | 2026-12-12 | 前端呼叫後端改用 import { api }，不再掛在全域 window；只改寫法，行為不變 | [UPDATE](updates/UPDATE_0.7.19.md) |
 | 0.7.18 | 2026-12-12 | 新增 oxlint（React hooks 規則）：rules-of-hooks 違反會擋提交，其餘 18 條警告留待拆分 Workbench；只改工具設定 | [UPDATE](updates/UPDATE_0.7.18.md) |
 | 0.7.17 | 2026-12-12 | 全專案統一排版：Prettier（TS／CSS／JSON）與 rustfmt（Rust）跑過一次，提交前 hook 開始檢查排版；只改排版，行為不變 | [UPDATE](updates/UPDATE_0.7.17.md) |
 | 0.7.16 | 2026-12-12 | 修正批量匯入除第一列外都停在「檢查中…」：配對檢查改為排隊等候，不再與縮圖讀取搶鎖而失敗；檢查失敗時顯示在該列 | [UPDATE](updates/UPDATE_0.7.16.md) |

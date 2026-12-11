@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Asset, BatchFile, ImportDraft, Preview } from './contracts';
 import { Icon, value, ImageViewer, Modal, usePreview } from './ui';
@@ -65,7 +66,7 @@ export function BatchPanel({
     if (!id) return;
     try {
       // The check waits its turn for the core in the shell, so "busy" never reaches here.
-      const c = value(await window.manager.inspectBatch(f.token, id));
+      const c = value(await api.manager.inspectBatch(f.token, id));
       setChecks((x) => ({ ...x, [f.token]: c }));
     } catch (e) {
       // The row says why it cannot be checked; picking its target again checks it again.
@@ -76,7 +77,7 @@ export function BatchPanel({
     setBusy(true);
     setError('');
     try {
-      const rows = value(await window.manager.chooseBatch(projectId));
+      const rows = value(await api.manager.chooseBatch(projectId));
       if (rows) await acceptRows(rows);
     } catch (e) {
       setError(t(String(e)));
@@ -121,7 +122,7 @@ export function BatchPanel({
         const dropped = Array.from(e.dataTransfer.files);
         setBusy(true);
         setError('');
-        void window.manager
+        void api.manager
           .dropBatch(projectId, dropped)
           .then((r) => acceptRows(value(r)))
           .catch((e) => setError(t(String(e))))
@@ -234,7 +235,7 @@ export function BatchPanel({
         <button
           disabled={busy}
           onClick={() => {
-            void window.manager.discardBatch();
+            void api.manager.discardBatch();
             close();
           }}
         >
@@ -246,7 +247,7 @@ export function BatchPanel({
           onClick={() => {
             setBusy(true);
             setError('');
-            void window.manager
+            void api.manager
               .commitBatch(
                 projectId,
                 ready.map((f) => ({
@@ -445,7 +446,7 @@ function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => vo
       (entries) => {
         if (started || !entries.some((e) => e.isIntersecting)) return;
         started = true;
-        void window.manager
+        void api.manager
           .previewBatch(file.token)
           .then((r) => {
             if (alive && r.ok) setPreview(r.value);
@@ -469,7 +470,7 @@ function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => vo
           aria-label={t('放大匯入圖片 ') + file.name}
           onClick={() => {
             setBusy(true);
-            void window.manager
+            void api.manager
               .previewBatch(file.token, true)
               .then((r) => open(value(r)))
               .catch(() => {})

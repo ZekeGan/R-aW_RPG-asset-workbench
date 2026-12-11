@@ -1,9 +1,9 @@
 import { t, getLocale } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useRef, useState } from 'react';
 import type {
   Asset,
   BatchFile,
-  CatalogBridge,
   Group,
   Project,
   ProjectDraft,
@@ -27,17 +27,12 @@ import { Sidebar } from './Sidebar';
 import { TitleBar } from './TitleBar';
 import { Inspector, type Background } from './Inspector';
 import { ApplySheet, unfinished } from './ApplySheet';
-declare global {
-  interface Window {
-    catalog: CatalogBridge;
-  }
-}
 function ProjectCover({ project }: { project: Project }) {
   const [src, setSrc] = useState('');
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const preview = value(await window.manager.cover(project.id));
+      const preview = value(await api.manager.cover(project.id));
       if (alive) setSrc(preview?.dataUrl || '');
     })().catch(() => {});
     return () => {
@@ -135,7 +130,7 @@ export default function Workbench() {
   useEffect(() => {
     let alive = true;
     const check = () =>
-      void window.manager
+      void api.manager
         .storage()
         .then((r) => {
           if (alive && r.ok) setStorage(r.value);
@@ -171,7 +166,7 @@ export default function Workbench() {
     if (!project) return;
     let alive = true;
     const check = () =>
-      void window.catalog
+      void api.catalog
         .availability(project.id)
         .then((r) => {
           if (alive && r.ok) setAvailability(r.value);
@@ -243,19 +238,19 @@ export default function Workbench() {
       batchInMenu: width < 700,
     };
   async function refresh() {
-    const [p, tr] = await Promise.all([window.catalog.projects(), window.manager.trashed()]);
+    const [p, tr] = await Promise.all([api.catalog.projects(), api.manager.trashed()]);
     setProjects(value(p));
     setTrashed(value(tr));
   }
   /** Delete = move to "Recently deleted", undoable from the toast. */
   async function trash(p: Project) {
     try {
-      value(await window.manager.trashProject(p.id));
+      value(await api.manager.trashProject(p.id));
       await refresh();
       setToast({
         text: t('已將「{0}」移到最近刪除', [p.name]),
         undo: async () => {
-          value(await window.manager.restoreProject(p.id));
+          value(await api.manager.restoreProject(p.id));
           await refresh();
         },
       });
@@ -265,7 +260,7 @@ export default function Workbench() {
   }
   async function restore(id: string) {
     try {
-      value(await window.manager.restoreProject(id));
+      value(await api.manager.restoreProject(id));
       await refresh();
     } catch (e) {
       showError(e);
@@ -274,10 +269,10 @@ export default function Workbench() {
   async function refreshData(id = project?.id) {
     if (!id) return;
     const [a, g, v, o] = await Promise.all([
-      window.catalog.assets(id),
-      window.manager.groups(id),
-      window.manager.states(id),
-      window.operations.list(id),
+      api.catalog.assets(id),
+      api.manager.groups(id),
+      api.manager.states(id),
+      api.operations.list(id),
     ]);
     setAssets(value(a));
     setGroups(value(g));
@@ -293,7 +288,7 @@ export default function Workbench() {
   useEffect(() => {
     if (!busy) return;
     const timer = setInterval(() => {
-      void window.catalog.progress().then((r) => {
+      void api.catalog.progress().then((r) => {
         if (r.ok) setProgress(r.value);
       });
     }, 400);
@@ -323,7 +318,7 @@ export default function Workbench() {
     try {
       await refreshData(p.id);
       if (n === request.current) {
-        const records = value(await window.operations.list(p.id));
+        const records = value(await api.operations.list(p.id));
         if (unfinished(records).length) {
           setSheet({ kind: 'apply', ids: [] });
           setMessage(t('發現未完成操作，請確認恢復'));
@@ -340,7 +335,7 @@ export default function Workbench() {
     setBusy(true);
     setMessage('');
     try {
-      const p = value(await window.catalog.create(candidate.token, name, true));
+      const p = value(await api.catalog.create(candidate.token, name, true));
       await refresh();
       if (p) {
         setCreating(false);
@@ -422,7 +417,7 @@ export default function Workbench() {
   async function openImage(asset: Asset, version: string | null) {
     setBusy(true);
     try {
-      const p = value(await window.manager.fullPreview(asset.id, version));
+      const p = value(await api.manager.fullPreview(asset.id, version));
       const state = states[asset.id],
         v = state?.versions.find((v) => v.id === version);
       setLarge({
@@ -443,7 +438,7 @@ export default function Workbench() {
     if (locked || asset.error) return;
     setCurrent(asset.id);
     setBusy(true);
-    void window.versions
+    void api.versions
       .drop(asset.id, files)
       .then((r) => setUpload({ asset, draft: value(r) }))
       .catch((e) => showError(e))
@@ -453,7 +448,7 @@ export default function Workbench() {
     if (!project) return;
     setBusy(true);
     try {
-      setScanPlan(value(await window.catalog.scanPlan(project.id)));
+      setScanPlan(value(await api.catalog.scanPlan(project.id)));
     } catch (e) {
       showError(e);
     } finally {
@@ -465,13 +460,13 @@ export default function Workbench() {
     setBusy(true);
     try {
       if (groupAction === 'create') {
-        setGroups(value(await window.manager.createGroup(project.id, groupName)));
+        setGroups(value(await api.manager.createGroup(project.id, groupName)));
       } else if (groupAction === 'rename') {
-        setGroups(value(await window.manager.renameGroup(project.id, group, groupName)));
+        setGroups(value(await api.manager.renameGroup(project.id, group, groupName)));
       } else {
         const id = groupAction === 'add' ? targetGroup : group;
         if (!id) throw Error(t('請選擇群組'));
-        setGroups(value(await window.manager.changeGroup(project.id, id, groupAction!, selected)));
+        setGroups(value(await api.manager.changeGroup(project.id, id, groupAction!, selected)));
         if (groupAction === 'delete') setGroup('');
       }
       setGroupAction(null);
@@ -490,12 +485,12 @@ export default function Workbench() {
       projectId = project.id;
     setBusy(true);
     try {
-      setGroups(value(await window.manager.changeGroup(projectId, id, 'remove', ids)));
+      setGroups(value(await api.manager.changeGroup(projectId, id, 'remove', ids)));
       setSelected([]);
       notify({
         text: t('已從「{0}」移除 {1} 張', [currentGroup.name, ids.length]),
         undo: async () => {
-          setGroups(value(await window.manager.changeGroup(projectId, id, 'add', ids)));
+          setGroups(value(await api.manager.changeGroup(projectId, id, 'add', ids)));
         },
       });
     } catch (e) {
@@ -578,7 +573,7 @@ export default function Workbench() {
           return;
         }
         setBusy(true);
-        void window.manager
+        void api.manager
           .dropBatch(project.id, files)
           .then((r) => {
             setBatchFiles(value(r));
@@ -722,7 +717,7 @@ export default function Workbench() {
               void (async () => {
                 setBusy(true);
                 try {
-                  setStorage(value(await window.manager.retryStorage()));
+                  setStorage(value(await api.manager.retryStorage()));
                   setMessage(t('儲存檢查已通過'));
                 } catch (e) {
                   showError(e);
@@ -777,7 +772,7 @@ export default function Workbench() {
                       setBusy(true);
                       setCandidate(null);
                       try {
-                        const result = value(await window.catalog.choose());
+                        const result = value(await api.catalog.choose());
                         setCandidate(result);
                         setMessage(result ? t('遊戲辨識完成') : t('已取消選擇資料夾'));
                       } catch (e) {
@@ -805,7 +800,7 @@ export default function Workbench() {
               {busy && progress?.running && <ScanMeter progress={progress} />}
               <div className={s.modalActions}>
                 {busy && progress?.running ? (
-                  <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
+                  <button onClick={() => void api.catalog.cancel()}>{t('取消掃描')}</button>
                 ) : (
                   <button disabled={busy} onClick={() => setCreating(false)}>
                     {t('取消')}
@@ -1282,7 +1277,7 @@ export default function Workbench() {
                 created ? `V${created.number}` : t('原圖'),
               ]),
               undo: async () => {
-                value(await window.versions.select(asset.id, previous));
+                value(await api.versions.select(asset.id, previous));
                 await refreshData();
               },
             });
@@ -1324,7 +1319,7 @@ export default function Workbench() {
           )}
           <div className={s.modalActions}>
             {busy && progress?.running ? (
-              <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
+              <button onClick={() => void api.catalog.cancel()}>{t('取消掃描')}</button>
             ) : (
               <button disabled={busy} onClick={() => setScanPlan(null)}>
                 {t('取消')}
@@ -1337,7 +1332,7 @@ export default function Workbench() {
                 if (busy) return;
                 setProgress(null);
                 setBusy(true);
-                void window.catalog
+                void api.catalog
                   .scanCommit(project.id, scanPlan.token)
                   .then(async (r) => {
                     const updated = value(r);
@@ -1400,7 +1395,7 @@ export default function Workbench() {
                           ? assets.filter((a) => selected.includes(a.id))
                           : filtered;
                     const r = value(
-                      await window.versions.export(
+                      await api.versions.export(
                         rows.filter((a) => !a.error).map((a) => a.id),
                         exportSource,
                       ),
@@ -1516,7 +1511,7 @@ export default function Workbench() {
           close={() => setAddingAssets(false)}
           submit={async (ids) => {
             setGroups(
-              value(await window.manager.changeGroup(project!.id, currentGroup.id, 'add', ids)),
+              value(await api.manager.changeGroup(project!.id, currentGroup.id, 'add', ids)),
             );
             setAddingAssets(false);
             setMessage(t('素材已加入群組'));

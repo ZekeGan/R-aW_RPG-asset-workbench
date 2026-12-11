@@ -3,11 +3,11 @@ import './global.css';
 import { createRoot } from 'react-dom/client';
 import Workbench from './Workbench';
 import { getLocale, t } from './i18n';
+import { api } from './tauri-bridge';
 const root = createRoot(document.getElementById('root')!);
 document.documentElement.lang = getLocale();
-// Install window.catalog and the other bridges before anything uses them.
-void import('./tauri-bridge')
-  .then(() => window.manager.setLocale(getLocale()))
+void api.manager
+  .setLocale(getLocale())
   .then((result) => {
     if (!result.ok) throw Error(result.error);
     root.render(<Workbench />);
