@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.7.3 | 2026-12-11 | 新增介面設計 DESIGN.md（右側檢視面板、可復原動作改用提示條、底部托盤部分套用、批量配對選擇器、用詞與說明精簡），AGENTS 改以 DESIGN 取代 Mockup 為準 | [UPDATE](updates/UPDATE_0.7.3.md) |
 | 0.7.2 | 2026-12-11 | 原始交接包與原規格收進 `docs/baseline/`（內容不變，manifest 保留舊路徑），更新現行文件連結、prettier 與 pre-commit 排除路徑 | [UPDATE](updates/UPDATE_0.7.2.md) |
 | 0.7.1 | 2026-12-11 | 修正 main 測試失敗：Tauri UI 測試改用 `node:zlib` 產生 PNG（sharp 已移除），Rust 訊息檢查支援 CRLF 工作目錄 | [UPDATE](updates/UPDATE_0.7.1.md) |
 | 0.7.0 | 2026-12-11 | 移除 Electron（Tauri 驗收通過後）：刪除 TS 後端、preload、Electron 打包與測試及 6 個依賴；前端整理成 `src/`＋`src/i18n/`；指令改為 dev／build／pack；分層檢查與文件改寫 | [UPDATE](updates/UPDATE_0.7.0.md) |
