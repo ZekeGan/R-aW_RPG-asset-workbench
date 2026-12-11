@@ -68,6 +68,12 @@ cargo test -p raw-core
 npx vitest run tests/rust-parity.test.ts
 ```
 
+另有三項跨兩邊的檢查（細節見 [驗收清單](TAURI_ACCEPTANCE.md#自動化的部分不取代手動驗收)）：
+
+- `tests/compat.test.ts`＋`crates/raw-core/tests/compat.rs`：舊資料樣本 `tests/compat/<版本>/`，兩邊讀出的摘要都要等於 `expected.json`，且開啟不寫入。新樣本用 `$env:UPDATE_COMPAT='<版本>'; npx vitest run tests/compat.test.ts` 以 TS 版建立；發行前若資料格式改變，先存一份舊版樣本。
+- `tests/rust-messages.test.ts`：Rust 程式碼裡會顯示的中文句子都必須能翻譯。
+- `npm run test:tauri`（`tests/tauri-ui.mts`）：Playwright 經 CDP（`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port`）操作 debug 版視窗。依賴 `playwright-core`（使用者 2026-12-11 同意，Apache-2.0，只用於測試）。
+
 `tests/rust-parity.test.ts` 以 TypeScript 實作產生 `expected.tsv`（`$env:UPDATE_PARITY='1'` 時重建圖片與答案），平時兩邊各自比對同一份答案。解碼失敗只比對類別，因為 libvips 與 `png` crate 的錯誤字句不同；其餘規則訊息逐字比對。
 
 ## 刻意的行為差異
@@ -108,4 +114,5 @@ npx vitest run tests/rust-parity.test.ts
 - 參數型別由 serde 檢查，型別錯誤時回 Tauri 的英文錯誤，而不是「參數無效」。
 - 拖放：Tauri 給的是原生路徑而不是 DOM 事件；bridge 在游標下的元素重新發出 dragenter／dragover／drop，帶上記住路徑的佔位 `File`，元件不必修改。
 - 縮圖已在框內的圖片直接用原檔，不重新編碼；超過時以 Lanczos3 縮到 1200×800 內。
+- debug 版設定 `RAW_TEST_DIALOGS` 時，原生對話框改讀腳本檔的答案（`scripted.rs`，`#[cfg(debug_assertions)]`）；release 版編譯成永遠回 `None` 的空函式。
 - 尚未移植單一執行個體鎖（需要另一個 plugin），也未移植 Electron 的導覽封鎖與權限拒絕（Tauri 預設不開放導覽到外部，CSP 限制來源）。

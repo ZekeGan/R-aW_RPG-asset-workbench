@@ -173,6 +173,11 @@ SQLite 設定驗證失敗|SQLite configuration verification failed|SQLite 設定
 儲存故障紀錄無法讀取|Cannot read storage failure record|保存エラーの記録を読み取れません
 儲存故障：請先重試儲存檢查。|Storage failure: retry the storage check first.|保存エラー：先に保存先の検証を再試行してください。
 資料庫完整性檢查失敗|Database integrity check failed|データベースの整合性検証に失敗しました
+素材路徑清單與原專案不一致。缺少：{0}；新增：{1}|Asset paths differ from the original project. Missing: {0}; added: {1}|素材のパス一覧が元のプロジェクトと一致しません。不足：{0}、追加：{1}
+圖片解碼失敗：|Image decoding failed:|画像のデコードに失敗しました：
+操作紀錄損壞：|Operation record is damaged:|操作記録が破損しています：
+未知的專案狀態：|Unknown project status:|不明なプロジェクト状態：
+未知的引擎：|Unknown engine:|不明なエンジン：
 `;
 export const errorMessages: Record<string, [string, string]> = Object.fromEntries(
   rows

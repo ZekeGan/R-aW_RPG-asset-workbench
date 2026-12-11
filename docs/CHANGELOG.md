@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.6.0-rust.7 | 2026-12-11 | （rust-rewrite 分支）舊資料相容樣本（TS 與 Rust 共用答案）、Rust 訊息翻譯檢查、Playwright 經 CDP 的 Tauri 介面測試 | [UPDATE_0.6.0-rust.7](UPDATE_0.6.0-rust.7.md) |
 | 0.6.0-rust.6 | 2026-12-11 | （rust-rewrite 分支）新增 Tauri 版驗收清單（文件，無程式變更） | [UPDATE_0.6.0-rust.6](UPDATE_0.6.0-rust.6.md) |
 | 0.6.0-rust.5 | 2026-12-11 | （rust-rewrite 分支）Rust 第五階段：Tauri 外殼（43 個指令、對話框、縮圖、拖放、關閉保護），前端雙外殼共用；專案改名 R-aW_RPG-asset-workbench | [UPDATE_0.6.0-rust.5](UPDATE_0.6.0-rust.5.md) |
 | 0.6.0-rust.4 | 2026-12-11 | （rust-rewrite 分支）Rust 第四階段：儲存故障鎖、建立專案候選、批量配對匯入、匯出 | [UPDATE_0.6.0-rust.4](UPDATE_0.6.0-rust.4.md) |

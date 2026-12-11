@@ -20,6 +20,7 @@ use raw_core::scan::{ScanControl, ScanState, Scanner};
 use raw_core::store::Store;
 use raw_core::versions::Versions;
 use raw_core::write_guard::WriteGuard;
+use crate::scripted;
 use raw_core::{Error, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -171,6 +172,9 @@ impl Shared {
 
     /// Native folder picker; `None` when cancelled.
     pub fn pick_folder(&self, title: Option<&str>, create: bool) -> Option<PathBuf> {
+        if let Some(answer) = scripted::answer("pick_folder", title.unwrap_or("")) {
+            return (answer != "cancel").then(|| PathBuf::from(answer));
+        }
         let mut dialog = self.app.dialog().file().set_can_create_directories(create);
         if let Some(title) = title {
             dialog = dialog.set_title(self.tr(title));
@@ -183,6 +187,9 @@ impl Shared {
 
     /// Native single-PNG picker; `None` when cancelled.
     pub fn pick_png(&self) -> Option<PathBuf> {
+        if let Some(answer) = scripted::answer("pick_png", "") {
+            return (answer != "cancel").then(|| PathBuf::from(answer));
+        }
         let mut dialog = self.app.dialog().file().add_filter(self.tr("靜態 PNG"), &["png"]);
         if let Some(window) = self.window() {
             dialog = dialog.set_parent(&window);
@@ -210,13 +217,18 @@ impl Shared {
             "{0}\n{1} × {2}\n大圖處理可能使用較多記憶體與時間，將逐張處理並保留原檔。是否繼續？",
             &[&name, &size.width, &size.height],
         );
-        let answer = self
-            .message(detail)
-            .title(self.tr("確認大圖處理"))
-            .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom(go.clone(), self.tr("取消")))
-            .blocking_show_with_result();
-        if answer == MessageDialogResult::Custom(go) {
+        let accepted = match scripted::answer("confirm_large", &detail) {
+            Some(answer) => answer == "ok",
+            None => {
+                self.message(detail)
+                    .title(self.tr("確認大圖處理"))
+                    .kind(MessageDialogKind::Warning)
+                    .buttons(MessageDialogButtons::OkCancelCustom(go.clone(), self.tr("取消")))
+                    .blocking_show_with_result()
+                    == MessageDialogResult::Custom(go)
+            }
+        };
+        if accepted {
             Ok(true)
         } else {
             Err(rule("已取消大圖處理"))
@@ -227,6 +239,13 @@ impl Shared {
     pub fn ask_conflicts(&self, conflicts: &[String]) -> ConflictPolicy {
         if conflicts.is_empty() {
             return ConflictPolicy::Skip;
+        }
+        if let Some(answer) = scripted::answer("ask_conflicts", &conflicts.join("\n")) {
+            return match answer.as_str() {
+                "overwrite" => ConflictPolicy::Overwrite,
+                "skip" => ConflictPolicy::Skip,
+                _ => ConflictPolicy::Cancel,
+            };
         }
         let (overwrite, skip) = (self.tr("覆蓋清單中的同名檔"), self.tr("略過同名"));
         let answer = self
@@ -244,10 +263,20 @@ impl Shared {
 
     /// Non-blocking dialogs for the close guard (called on the UI thread).
     pub fn notify(&self, text: &str) {
+        if scripted::record("notify", text) {
+            return;
+        }
         self.message(self.tr(text)).show(|_| {});
     }
 
     pub fn ask_storage_close(&self, then: impl FnOnce(StorageCloseChoice) + Send + 'static) {
+        if let Some(answer) = scripted::answer("ask_storage_close", "") {
+            return then(match answer.as_str() {
+                "retry" => StorageCloseChoice::Retry,
+                "discard" => StorageCloseChoice::Discard,
+                _ => StorageCloseChoice::Cancel,
+            });
+        }
         let (retry, discard) = (self.tr("重試"), self.tr("放棄未儲存變更並關閉"));
         self.message(self.tr(
             "重試儲存檢查，或放棄尚未保存的暫存輸入並關閉。未完成遊戲操作紀錄仍保留，關閉不代表已恢復。",
@@ -265,6 +294,9 @@ impl Shared {
     }
 
     pub fn show_error(&self, text: &str) {
+        if scripted::record("show_error", text) {
+            return;
+        }
         self.message(text.to_string()).kind(MessageDialogKind::Error).show(|_| {});
     }
 }

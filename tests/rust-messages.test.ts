@@ -1,0 +1,77 @@
+// Every Traditional Chinese text the Rust core or the Tauri shell can show (errors, progress, dialog texts) must
+// translate. Rust returns the source text and the renderer translates it with t(), so a missing entry would show
+// Chinese in the English or Japanese interface. Test modules (after `#[cfg(test)]`) are not shipped and are skipped.
+import { it, expect, afterEach } from 'vitest';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { t, setLocale } from '../src/shared/i18n';
+
+afterEach(() => setLocale('zh-Hant'));
+
+const CJK = /[\u3400-\u9fff]/;
+/** Literals that are names, not messages. */
+const NOT_MESSAGES = new Set(['專案封面.png']);
+
+/** String literals of Rust code, skipping comments, char literals and raw strings without CJK. */
+export function rustStrings(code: string): string[] {
+  const found: string[] = [];
+  let i = 0;
+  while (i < code.length) {
+    const rest = code.slice(i, i + 3);
+    if (rest.startsWith('//')) {
+      i = code.indexOf('\n', i) === -1 ? code.length : code.indexOf('\n', i);
+    } else if (rest.startsWith('/*')) {
+      i = code.indexOf('*/', i + 2) + 2;
+    } else if (/^r#*"/.test(code.slice(i, i + 8)) && !/\w/.test(code[i - 1] ?? '')) {
+      const hashes = /^r(#*)"/.exec(code.slice(i, i + 8))![1];
+      const end = code.indexOf('"' + hashes, i + hashes.length + 2);
+      found.push(code.slice(i + hashes.length + 2, end));
+      i = end + 1 + hashes.length;
+    } else if (code[i] === '"') {
+      let j = i + 1;
+      let text = '';
+      while (code[j] !== '"') {
+        if (code[j] === '\\') {
+          const next = code[j + 1];
+          text += next === 'n' ? '\n' : next === 't' ? '\t' : next;
+          j += 2;
+        } else text += code[j++];
+      }
+      found.push(text);
+      i = j + 1;
+    } else if (code[i] === "'" && /^'(?:\\.|[^'\\])'/.test(code.slice(i, i + 4))) {
+      i += code[i + 1] === '\\' ? 4 : 3;
+    } else i++;
+  }
+  return found;
+}
+
+function shipped(dir: string) {
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.rs') && f !== 'testing.rs')
+    .map((f) => {
+      const code = readFileSync(join(dir, f), 'utf8');
+      const cut = code.indexOf('#[cfg(test)]\nmod tests');
+      return { file: join(dir, f), code: cut === -1 ? code : code.slice(0, cut) };
+    });
+}
+
+/** Turn a Rust format string into an example message: `{}`, `{name}`, `{0}` become a value without CJK. */
+const example = (template: string) =>
+  template.replace(/\{\{|\}\}|\{[^{}]*\}/g, (m) => (m === '{{' ? '{' : m === '}}' ? '}' : '7'));
+
+it('extracts Rust string literals the way the compiler sees them', () => {
+  const code = `bail!("甲：{}", x); // "註解"\nlet c = b'"'; let d = '\\''; f(r"原始");\n/* "區塊" */ g("乙\\n丙");`;
+  expect(rustStrings(code)).toEqual(['甲：{}', '原始', '乙\n丙']);
+});
+
+it('every message from the Rust core and the Tauri shell has an English translation', () => {
+  const missing = new Set<string>();
+  setLocale('en');
+  for (const { file, code } of [...shipped('crates/raw-core/src'), ...shipped('src-tauri/src')])
+    for (const text of rustStrings(code)) {
+      if (!CJK.test(text) || NOT_MESSAGES.has(text)) continue;
+      if (CJK.test(t(example(text)))) missing.add(`${file}: ${text}`);
+    }
+  expect([...missing]).toEqual([]);
+});
