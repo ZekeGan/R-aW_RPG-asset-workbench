@@ -23,7 +23,7 @@ import type {
 
 /** Texts the Rust dialogs show; keys are the Traditional Chinese sources. */
 const DIALOG_TEXTS = [
-  '靜態 PNG',
+  '圖片（PNG、JPG、WebP）',
   '確認大圖處理',
   '{0}\n{1} × {2}\n大圖處理可能使用較多記憶體與時間，將逐張處理並保留原檔。是否繼續？',
   '取消',

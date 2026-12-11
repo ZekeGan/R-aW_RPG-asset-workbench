@@ -2,7 +2,9 @@ import { dialog, type BrowserWindow } from 'electron';
 import { t } from '../../shared/i18n';
 import { imageSize, MAX_PIXELS } from '../infra/png';
 
-const PNG_FILTER = () => [{ name: t('靜態 PNG'), extensions: ['png'] }];
+const IMAGE_FILTER = () => [
+  { name: t('圖片（PNG、JPG、WebP）'), extensions: ['png', 'jpg', 'jpeg', 'webp'] },
+];
 
 /** Ask before decoding an image above the regular pixel limit. Returns whether it was accepted. */
 export async function confirmLarge(win: BrowserWindow, bytes: Buffer, name: string) {
@@ -23,11 +25,11 @@ export async function confirmLarge(win: BrowserWindow, bytes: Buffer, name: stri
   return true;
 }
 
-/** Native single-PNG picker; null when cancelled. */
-export async function pickPng(win: BrowserWindow) {
+/** Native picker for one image (PNG, JPG or WebP); null when cancelled. */
+export async function pickImage(win: BrowserWindow) {
   const picked = await dialog.showOpenDialog(win, {
     properties: ['openFile'],
-    filters: PNG_FILTER(),
+    filters: IMAGE_FILTER(),
   });
   return picked.canceled || !picked.filePaths[0] ? null : picked.filePaths[0];
 }

@@ -26,6 +26,7 @@ pub mod projects;
 pub mod scan;
 pub mod store;
 pub mod time;
+pub mod upload;
 pub mod versions;
 pub mod write_guard;
 

@@ -11,6 +11,7 @@ use crate::error::{Result, bail};
 use crate::fs::{confined, display_path, stable_read};
 use crate::model::Asset;
 use crate::png::{ImageInfo, MAX_BYTES, validate_png};
+use crate::upload::{conversion_note, png_name, upload};
 use crate::versions::{Checked, ImportItem, Versions};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -61,6 +62,7 @@ struct Read {
     bytes: Vec<u8>,
     info: ImageInfo,
     name: String,
+    converted_from: Option<&'static str>,
     large_accepted: bool,
 }
 
@@ -117,13 +119,14 @@ impl BatchImports {
         self.files.clear();
     }
 
-    /// Read, ask about large images and validate once; failures become a per-file error.
+    /// Read (JPG and WebP become PNG), ask about large images and validate once; failures
+    /// become a per-file error. The hash is the PNG's, so later reads must convert the same way.
     fn precheck(&self, root: &Path, path: &str, name: &str) -> (bool, Option<String>, Option<String>) {
         let mut large_accepted = false;
         let checked = (|| -> Result<String> {
-            let bytes = stable_read(&confined(root, path)?, MAX_BYTES)?;
-            large_accepted = (self.consent)(&bytes, name)?;
-            Ok(validate_png(&bytes, name, large_accepted)?.sha256)
+            let file = upload(stable_read(&confined(root, path)?, MAX_BYTES)?, name)?;
+            large_accepted = (self.consent)(&file.png, &file.name)?;
+            Ok(validate_png(&file.png, &file.name, large_accepted)?.sha256)
         })();
         match checked {
             Ok(hash) => (large_accepted, Some(hash), None),
@@ -133,7 +136,8 @@ impl BatchImports {
 
     fn add(&mut self, assets: &[Asset], project_id: &str, root: &Path, path: &str, match_path: &str, name: &str) -> BatchFile {
         let (large_accepted, hash, error) = self.precheck(root, path, name);
-        let found = matches(assets, match_path);
+        // `hero.jpg` pairs with the game's `hero.png`.
+        let found = matches(assets, &png_name(match_path));
         let token = crate::new_id();
         self.files.insert(
             token.clone(),
@@ -213,14 +217,21 @@ impl BatchImports {
 
     fn read(&self, token: &str) -> Result<Read> {
         let Some(f) = self.files.get(token) else { bail!("批次已過期") };
-        let bytes = stable_read(&confined(&f.root, &f.path)?, MAX_BYTES)?;
+        let raw = stable_read(&confined(&f.root, &f.path)?, MAX_BYTES)?;
         let Some(hash) = &f.hash else { bail!("此圖片未通過匯入檢查，請重新選擇") };
-        let name = base_name(&f.path).to_string();
-        let info = validate_png(&bytes, &name, f.large_accepted)?;
+        let file = upload(raw, base_name(&f.path))?;
+        let info = validate_png(&file.png, &file.name, f.large_accepted)?;
         if &info.sha256 != hash {
             bail!("來源自預檢後已改變，請重新載入");
         }
-        Ok(Read { project_id: f.project_id.clone(), bytes, info, name, large_accepted: f.large_accepted })
+        Ok(Read {
+            project_id: f.project_id.clone(),
+            bytes: file.png,
+            info,
+            name: file.name,
+            converted_from: file.converted_from,
+            large_accepted: f.large_accepted,
+        })
     }
 
     /// Image facts of a chosen file, re-verified.
@@ -239,7 +250,10 @@ impl BatchImports {
         if versions.asset(asset_id)?.project_id != f.project_id {
             bail!("跨專案配對遭拒");
         }
-        let checked = versions.check(asset_id, &f.bytes, &f.name, f.large_accepted)?;
+        let mut checked = versions.check(asset_id, &f.bytes, &f.name, f.large_accepted)?;
+        if let Some(from) = f.converted_from {
+            checked.differences.insert(0, conversion_note(from));
+        }
         Ok(Inspection { token: token.into(), checked })
     }
 
@@ -370,7 +384,33 @@ mod tests {
         let unique = w.assets(&p).into_iter().find(|a| a.path.ends_with("/unique.png")).unwrap().id;
         assert_eq!(rows[0].asset_id, Some(unique));
         assert_eq!((rows[1].asset_id.as_deref(), rows[1].candidates.len()), (None, 2));
-        assert!(rows[2].error.is_some());
+        assert_eq!(rows[2].error.as_deref(), Some("檔案內容與副檔名不符"));
+    }
+
+    #[test]
+    fn jpg_pairs_with_the_png_asset_and_is_stored_as_png() {
+        let mut w = Workspace::new();
+        let (p, g) = twins(&mut w);
+        fs::write(g.join("img/pictures/hero.png"), PNG).unwrap();
+        let token = w.scanner().scan_plan(&p).unwrap().token;
+        w.scanner().scan_commit(&p, &token).unwrap();
+        let input = w.dir.0.join("input");
+        fs::create_dir(&input).unwrap();
+        let jpg = include_bytes!("../tests/fixtures/upload/rotated.jpg");
+        fs::write(input.join("hero.jpg"), jpg).unwrap();
+        let v = w.versions();
+        let mut batch = BatchImports::default();
+        let rows = batch.choose(&v, &p, &input).unwrap();
+        let hero = w.assets(&p).into_iter().find(|a| a.path == "img/pictures/hero.png").unwrap().id;
+        assert_eq!((rows[0].asset_id.as_deref(), rows[0].error.as_deref()), (Some(hero.as_str()), None));
+        let inspection = batch.inspect(&v, &rows[0].token, &hero).unwrap();
+        assert_eq!(inspection.checked.differences[0], "格式：JPG → PNG");
+        let pairing = Pairing { token: rows[0].token.clone(), asset_id: hero.clone(), accepted: true };
+        batch.commit(&v, &p, &[pairing]).unwrap();
+        let state = v.state(&hero).unwrap();
+        let stored = v.bytes(&hero, state.active.as_deref()).unwrap();
+        assert_eq!((state.versions[0].name.as_str(), &stored[1..4]), ("hero.png", &b"PNG"[..]));
+        assert_eq!(read(&g.join("img/pictures/hero.png")), PNG, "the game is not written");
     }
 
     #[test]

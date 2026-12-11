@@ -14,7 +14,7 @@ R-aW is a Windows image asset manager for RPG Maker MV/MZ. It keeps a fixed orig
 
 - Browse original folders, search assets, and create custom groups.
 - Compare a fixed original with the selected replacement and its version history.
-- Import one static PNG or match a folder of replacement images in a batch.
+- Import one image (PNG, JPG or WebP) or match a folder of replacement images in a batch.
 - Stage changes without touching the game, then review the exact targets before applying.
 - Restore selected game images from the preserved original baseline.
 - Relink a moved game while keeping the managed project data.
@@ -32,7 +32,7 @@ Extract the **entire ZIP** into a writable folder and open `RPG Asset Workbench.
 1. Back up the game independently and create the project from a trusted, unmodified copy.
 2. Let the first scan finish. That scan becomes the fixed original baseline; cancelling preserves progress for resuming, but an incomplete scan cannot be applied.
 3. Browse or search the workbench. Click an original or replacement preview to inspect it at full size.
-4. Drop one static PNG onto an asset to create a replacement version, or use batch import and review every match before confirming.
+4. Drop one image onto an asset to create a replacement version, or use batch import and review every match before confirming.
 5. Selecting a version only stages the change. Open **Apply to game**, review the targets, and confirm before any game file is written.
 6. Selecting the original also creates a pending change. Apply it to restore that asset while keeping replacement history.
 
@@ -55,14 +55,14 @@ The home-screen language control switches between English, Traditional Chinese, 
 
 - RPG Maker MV/MZ with unencrypted or standard encrypted images. Custom encryption and modified engines are not guaranteed.
 - Windows x64 is the current target. The minimum supported Windows version and ARM64 have not been validated.
-- Static PNG only. JPEG, APNG, and disguised extensions are rejected. Maximum file size: 32 MiB.
+- The game only receives static PNG. JPG and WebP imports are converted to PNG (EXIF rotation applied; JPG has no transparency, shown as a difference to accept). GIF, APNG, animated WebP and files whose content does not match the extension are rejected. Maximum file size: 32 MiB.
 - Normal image limit: 16,777,216 pixels. Replacement and batch imports may continue after confirmation up to 33,554,432 pixels; original scans and project covers keep the normal limit.
 - Saved project data remains viewable when the game is offline, but writes are disabled until the location is valid again.
 - After a failed operation, follow the recovery prompt and retain backups and error details.
 
 ## Project status
 
-The current source version is **0.6.0-rust.11**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
+The current source version is **0.6.0-rust.12**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
 
 Humans lead the project direction, requirements, decisions, and acceptance; AI handles software development.
 
@@ -72,4 +72,4 @@ Use this repository's Issues, if enabled. Include the R-aW, Windows, and RPG Mak
 
 Licensed under the [MIT License with the Commons Clause](LICENSE), Copyright © 2026 Zeke Gan. You may use and modify the software, but may not sell the software or a paid product/service whose main value is the software; renaming it or changing the logo does not change that restriction. Using R-aW to create commercial games is allowed. Versions through 0.5.11 remain under plain MIT. Third-party components and game assets keep their own licenses.
 
-[Version notes](docs/updates/UPDATE_0.6.0-rust.11.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_0.6.0-rust.12.md) · [Developer and AI documentation](docs/README.md)

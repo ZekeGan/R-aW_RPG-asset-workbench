@@ -94,7 +94,7 @@ try {
 
   step('dialogs and page errors');
   const log = await readFile(answers + '.log', 'utf8');
-  for (const kind of ['pick_folder', 'pick_png'])
+  for (const kind of ['pick_folder', 'pick_image'])
     if (!log.includes(kind + '\t')) throw Error(`no ${kind} dialog in the log:\n${log}`);
   if (errors.length) throw Error('page errors:\n' + errors.join('\n'));
   await browser.close();

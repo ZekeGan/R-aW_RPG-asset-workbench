@@ -6,6 +6,7 @@ import { Catalog } from './catalog';
 import { confined, stableRead } from '../infra/fs';
 import { Versions } from './versions';
 import { decodePng, validatePng } from '../infra/png';
+import { conversionNote, pngName, upload } from '../infra/upload';
 import type { BatchFile } from '../../shared/contracts';
 export class BatchImports {
   private files = new Map<
@@ -38,7 +39,8 @@ export class BatchImports {
         if (!/\.(png|jpe?g|webp|gif|apng)$/i.test(e.name)) continue;
         if (files.length >= 2000) throw Error('單批最多 2000 張，請分批匯入');
         const { largeAccepted, hash, error } = await this.precheck(root, path, e.name);
-        const matches = this.matches(assets, path);
+        // `hero.jpg` pairs with the game's `hero.png`.
+        const matches = this.matches(assets, pngName(path));
         const token = randomUUID();
         this.files.set(token, { projectId, root, path, hash, largeAccepted });
         files.push({
@@ -54,15 +56,16 @@ export class BatchImports {
     await walk('');
     return files;
   }
-  /** Read, ask about large images and decode once; failures become a per-file error. */
+  /** Read (JPG and WebP become PNG), ask about large images and decode once; failures become a
+   * per-file error. The hash is the PNG's, so later reads must convert the same way. */
   private async precheck(root: string, path: string, name: string) {
     let largeAccepted = false,
       hash: string | null = null,
       error: string | null = null;
     try {
-      const bytes = await stableRead(await confined(root, path));
-      largeAccepted = await this.consent(bytes, name);
-      hash = (await validatePng(bytes, name, largeAccepted)).sha256;
+      const file = await upload(await stableRead(await confined(root, path)), name);
+      largeAccepted = await this.consent(file.png, file.name);
+      hash = (await validatePng(file.png, file.name, largeAccepted)).sha256;
     } catch (e) {
       error = String(e);
     }
@@ -94,7 +97,7 @@ export class BatchImports {
       const { largeAccepted, hash, error } = await this.precheck(root, path, path);
       const normalized = resolved.replaceAll('\\', '/');
       const img = normalized.toLowerCase().lastIndexOf('/img/');
-      const matches = this.matches(assets, img < 0 ? path : normalized.slice(img + 1)),
+      const matches = this.matches(assets, pngName(img < 0 ? path : normalized.slice(img + 1))),
         token = randomUUID();
       this.files.set(token, { projectId, root, path, hash, largeAccepted });
       files.push({
@@ -111,11 +114,12 @@ export class BatchImports {
   private async read(token: string) {
     const f = this.files.get(token);
     if (!f) throw Error('批次已過期');
-    const bytes = await stableRead(await confined(f.root, f.path));
+    const raw = await stableRead(await confined(f.root, f.path));
     if (!f.hash) throw Error('此圖片未通過匯入檢查，請重新選擇');
-    const preview = await decodePng(bytes, basename(f.path), f.largeAccepted);
+    const file = await upload(raw, basename(f.path));
+    const preview = await decodePng(file.png, file.name, f.largeAccepted);
     if (preview.sha256 !== f.hash) throw Error('來源自預檢後已改變，請重新載入');
-    return { ...f, bytes, preview, name: basename(f.path) };
+    return { ...f, bytes: file.png, preview, name: file.name, convertedFrom: file.convertedFrom };
   }
   async preview(token: string, full = false) {
     const f = await this.read(token);
@@ -126,7 +130,9 @@ export class BatchImports {
   async inspect(token: string, assetId: string) {
     const f = await this.read(token);
     if (this.versions.asset(assetId).projectId !== f.projectId) throw Error('跨專案配對遭拒');
-    return { token, ...(await this.versions.check(assetId, f.bytes, f.name, f.largeAccepted)) };
+    const checked = await this.versions.check(assetId, f.bytes, f.name, f.largeAccepted);
+    if (f.convertedFrom) checked.differences.unshift(conversionNote(f.convertedFrom));
+    return { token, ...checked };
   }
   async commit(projectId: string, items: { token: string; assetId: string; accepted: boolean }[]) {
     if (!Array.isArray(items) || !items.length || items.length > 2000) throw Error('批次清單無效');

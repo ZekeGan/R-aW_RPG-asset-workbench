@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.6.0-rust.12 | 2026-12-11 | 匯入接受 JPG／WebP 並轉成 PNG（套用 EXIF 方向，差異列出格式轉換）；GIF、APNG、動態 WebP、副檔名不符仍拒絕。Rust 與 TS 兩版同步，新增 image 依賴 | [UPDATE](updates/UPDATE_0.6.0-rust.12.md) |
 | 0.6.0-rust.11 | 2026-12-11 | 縮圖載入加速：畫面端快取、預覽不再完整解壓檢查、預覽移到鎖外限量平行、dev 版依賴最佳化（第一次進入 11.4 秒 → 1.5 秒，返回列表約 14 秒 → 2 毫秒） | [UPDATE_0.6.0-rust.11](updates/UPDATE_0.6.0-rust.11.md) |
 | 0.6.0-rust.10 | 2026-12-11 | rust-rewrite 合併進 main；文件改為單一分支寫法（Electron 與 Tauri 並存，驗收前 Electron 為發行對象） | [UPDATE_0.6.0-rust.10](updates/UPDATE_0.6.0-rust.10.md) |
 | 0.6.0-rust.9 | 2026-12-11 | （rust-rewrite 分支）合併 main 的改名與文件分類整理；Rust 文件搬進 architecture、releasing、updates，檢查腳本改用新路徑 | [UPDATE_0.6.0-rust.9](updates/UPDATE_0.6.0-rust.9.md) |

@@ -203,7 +203,7 @@ export function ProjectSettings({
             {t('恢復預設封面')}
           </button>
         </div>
-        <p>{t('封面另存副本，不改動遊戲圖片。支援靜態 PNG。')}</p>
+        <p>{t('封面另存副本，不改動遊戲圖片。支援 PNG、JPG、WebP。')}</p>
         <h3>{t('遊戲位置')}</h3>
         <p className={s.path}>{project.root}</p>
         <button
