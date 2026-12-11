@@ -60,6 +60,8 @@ const labels: Record<string, string> = {
 };
 type Status = 'all' | 'pending' | 'deployed' | 'warnings';
 const PAGE = 80;
+const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1),
+  folderOf = (path: string) => path.slice(path.indexOf('/') + 1, path.lastIndexOf('/'));
 const stored = (key: string, fallback: string) => {
   try {
     return localStorage.getItem(key) ?? fallback;
@@ -72,6 +74,16 @@ const store = (key: string, value: string) => {
     localStorage.setItem(key, value);
   } catch {}
 };
+/** Window width, for collapsing title-bar controls in the order DESIGN.md gives. */
+function useWidth() {
+  const [width, setWidth] = useState(window.innerWidth);
+  useEffect(() => {
+    const resize = () => setWidth(window.innerWidth);
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  return width;
+}
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
@@ -108,7 +120,8 @@ export default function Workbench() {
     [states, setStates] = useState<Record<string, VersionState>>({}),
     [groups, setGroups] = useState<Group[]>([]),
     [openOps, setOpenOps] = useState(0),
-    [message, setMessage] = useState(t('載入專案…')),
+    [message, setMessageText] = useState(t('載入專案…')),
+    [messageIsError, setMessageIsError] = useState(false),
     [busy, setBusy] = useState(false),
     [progress, setProgress] = useState<ScanProgress | null>(null);
   const [candidate, setCandidate] = useState<ProjectDraft | null>(null),
@@ -153,6 +166,8 @@ export default function Workbench() {
     [current, setCurrent] = useState<string | null>(null),
     [panel, setPanel] = useState(() => stored('raw-panel', 'open') === 'open'),
     [panelWidth, setPanelWidth] = useState(() => Number(stored('raw-panel-width', '400')) || 400),
+    [sideWidth, setSideWidth] = useState(() => Number(stored('raw-side-width', '220')) || 220),
+    [searchOpen, setSearchOpen] = useState(false),
     [sheet, setSheet] = useState<{ kind: 'apply' | 'restore'; ids: string[] } | null>(null),
     [selected, setSelected] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false),
@@ -171,6 +186,28 @@ export default function Workbench() {
   useEffect(() => store('raw-background-color', color), [color]);
   useEffect(() => store('raw-panel', panel ? 'open' : 'closed'), [panel]);
   useEffect(() => store('raw-panel-width', String(panelWidth)), [panelWidth]);
+  useEffect(() => store('raw-side-width', String(sideWidth)), [sideWidth]);
+  const setMessage = (text: string) => {
+      setMessageIsError(false);
+      setMessageText(text);
+    },
+    showError = (e: unknown) => {
+      setMessageIsError(true);
+      setMessageText(t(String(e)));
+    };
+  // Results fade out of the tray; errors stay until the next message replaces them.
+  useEffect(() => {
+    if (!message || messageIsError) return;
+    const timer = setTimeout(() => setMessage(''), 8000);
+    return () => clearTimeout(timer);
+  }, [message, messageIsError]);
+  const width = useWidth(),
+    compact = {
+      searchIcon: width < 1000,
+      tabsSelect: width < 900,
+      batchIcon: width < 820,
+      batchInMenu: width < 700,
+    };
   async function refresh() {
     setProjects(value(await window.catalog.projects()));
   }
@@ -190,8 +227,8 @@ export default function Workbench() {
   const notify = (next: ToastState) => setToast(next);
   useEffect(() => {
     void refresh()
-      .then(() => setMessage(t('專案清單已讀取')))
-      .catch((e) => setMessage(t(String(e))));
+      .then(() => setMessage(''))
+      .catch((e) => showError(e));
   }, []);
   useEffect(() => {
     if (!busy) return;
@@ -230,10 +267,10 @@ export default function Workbench() {
         if (unfinished(records).length) {
           setSheet({ kind: 'apply', ids: [] });
           setMessage(t('發現未完成操作，請確認恢復'));
-        } else setMessage(t('專案資料已讀取'));
+        } else setMessage('');
       }
     } catch (e) {
-      setMessage(t(String(e)));
+      showError(e);
     } finally {
       setBusy(false);
     }
@@ -252,7 +289,7 @@ export default function Workbench() {
       } else setMessage(t('已取消選擇資料夾'));
     } catch (e) {
       setCandidate(null);
-      setMessage(t(String(e)));
+      showError(e);
       await refresh();
     } finally {
       setBusy(false);
@@ -262,6 +299,9 @@ export default function Workbench() {
   const currentGroup = groups.find((g) => g.id === group);
   const pendingIds = assets
     .filter((a) => !a.error && states[a.id] && states[a.id].active !== states[a.id].deployed)
+    .map((a) => a.id);
+  const liveIds = assets
+    .filter((a) => !a.error && states[a.id]?.deployed && states[a.id].active === states[a.id].deployed)
     .map((a) => a.id);
   const filtered = assets.filter((a) => {
     const st = states[a.id],
@@ -281,6 +321,16 @@ export default function Workbench() {
     eligible = filtered.filter((a) => !a.error),
     allSelected = eligible.length > 0 && eligible.every((a) => selected.includes(a.id)),
     focused = assets.find((a) => a.id === current) ?? null;
+  // File names shared by more than one asset in view get their folder shown.
+  const sameName = (() => {
+    const seen = new Set<string>(),
+      twice = new Set<string>();
+    for (const a of filtered) {
+      const name = fileName(a.path);
+      (seen.has(name) ? twice : seen).add(name);
+    }
+    return twice;
+  })();
   // Continuous scrolling: more rows render as the end of the list comes into view.
   useEffect(() => {
     const end = more.current;
@@ -318,7 +368,7 @@ export default function Workbench() {
         name: `${asset.path} · ${v ? `V${v.number}` : t('原圖')}${state?.deployed === version ? t(' · 遊戲中') : ''}`,
       });
     } catch (e) {
-      setMessage(t(String(e)));
+      showError(e);
     } finally {
       setBusy(false);
     }
@@ -334,7 +384,7 @@ export default function Workbench() {
     void window.versions
       .drop(asset.id, files)
       .then((r) => setUpload({ asset, draft: value(r) }))
-      .catch((e) => setMessage(t(String(e))))
+      .catch((e) => showError(e))
       .finally(() => setBusy(false));
   }
   async function prepareScan() {
@@ -343,7 +393,7 @@ export default function Workbench() {
     try {
       setScanPlan(value(await window.catalog.scanPlan(project.id)));
     } catch (e) {
-      setMessage(t(String(e)));
+      showError(e);
     } finally {
       setBusy(false);
     }
@@ -365,7 +415,7 @@ export default function Workbench() {
       setGroupAction(null);
       setMessage(t('群組變更已保存'));
     } catch (e) {
-      setMessage(t(String(e)));
+      showError(e);
     } finally {
       setBusy(false);
     }
@@ -387,7 +437,7 @@ export default function Workbench() {
         },
       });
     } catch (e) {
-      setMessage(t(String(e)));
+      showError(e);
     } finally {
       setBusy(false);
     }
@@ -399,8 +449,11 @@ export default function Workbench() {
       if (document.querySelector('[role="dialog"]')) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
         e.preventDefault();
-        searchBox.current?.focus();
-        searchBox.current?.select();
+        setSearchOpen(true);
+        requestAnimationFrame(() => {
+          searchBox.current?.focus();
+          searchBox.current?.select();
+        });
         return;
       }
       if (typing(e.target)) return;
@@ -408,7 +461,7 @@ export default function Workbench() {
         e.preventDefault();
         const undo = toast.undo;
         setToast(null);
-        void undo().catch((err) => setMessage(t(String(err))));
+        void undo().catch((err) => showError(err));
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (!filtered.length) return;
         e.preventDefault();
@@ -460,58 +513,99 @@ export default function Workbench() {
             setBatchFiles(value(r));
             setBatch(true);
           })
-          .catch((e) => setMessage(t(String(e))))
+          .catch((e) => showError(e))
           .finally(() => setBusy(false));
       }}
     >
-      <TitleBar>
-        {project ? (
-          <>
-            <button
-              className={l.barButton}
-              disabled={busy || childBusy || batch || batchBusy || storage.blocked}
-              onClick={() => {
+      <TitleBar
+        home={
+          project
+            ? () => {
                 setProject(null);
                 setSheet(null);
                 setToast(null);
-              }}
-            >
-              {t('← 專案首頁')}
-            </button>
+              }
+            : creating
+              ? () => setCreating(false)
+              : undefined
+        }
+        homeDisabled={busy || childBusy || batch || batchBusy || storage.blocked}
+      >
+        {project ? (
+          <>
             <span className={l.projectName} title={project.name} data-tauri-drag-region>
               {project.name}
             </span>
             {!batch && (
               <>
-                <input
-                  ref={searchBox}
-                  className={l.search}
-                  aria-label={t('搜尋檔名')}
-                  placeholder={t('⌕ 搜尋檔名（Ctrl+F）')}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-                <div className={l.segmented} role="tablist" aria-label={t('狀態篩選')}>
-                  {status_tabs.map(([key, label]) => (
-                    <button
-                      key={key}
-                      role="tab"
-                      aria-selected={status === key}
-                      className={status === key ? s.active : ''}
-                      onClick={() => setStatus(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <button className={l.barButton} disabled={locked} onClick={() => setBatch(true)}>
-                  <Icon name="upload" />
-                  {t('批量匯入')}
-                </button>
+                {compact.searchIcon && !searchOpen && !search ? (
+                  <button
+                    className={l.barIcon}
+                    aria-label={t('搜尋檔名（Ctrl+F）')}
+                    title={t('搜尋檔名（Ctrl+F）')}
+                    onClick={() => setSearchOpen(true)}
+                  >
+                    <Icon name="search" />
+                  </button>
+                ) : (
+                  <label className={l.search}>
+                    <Icon name="search" size={16} />
+                    <input
+                      ref={searchBox}
+                      autoFocus={compact.searchIcon}
+                      aria-label={t('搜尋檔名')}
+                      placeholder={t('搜尋檔名（Ctrl+F）')}
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      onBlur={() => setSearchOpen(false)}
+                    />
+                  </label>
+                )}
+                {compact.tabsSelect ? (
+                  <select
+                    className={l.statusSelect}
+                    aria-label={t('狀態篩選')}
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as Status)}
+                  >
+                    {status_tabs.map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className={l.segmented} role="tablist" aria-label={t('狀態篩選')}>
+                    {status_tabs.map(([key, label]) => (
+                      <button
+                        key={key}
+                        role="tab"
+                        aria-selected={status === key}
+                        className={status === key ? s.active : ''}
+                        onClick={() => setStatus(key)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!compact.batchInMenu && (
+                  <button
+                    className={compact.batchIcon ? l.barIcon : l.barButton}
+                    aria-label={t('批量匯入')}
+                    title={compact.batchIcon ? t('批量匯入') : undefined}
+                    disabled={locked}
+                    onClick={() => setBatch(true)}
+                  >
+                    <Icon name="upload" />
+                    {!compact.batchIcon && t('批量匯入')}
+                  </button>
+                )}
                 <Menu
                   label={<Icon name="more" />}
                   disabled={locked}
                   items={[
+                    ...(compact.batchInMenu ? [{ label: t('批量匯入'), run: () => setBatch(true) }] : []),
                     {
                       label: scanned ? t('重新掃描新增素材') : t('繼續掃描'),
                       run: () => void prepareScan(),
@@ -553,7 +647,7 @@ export default function Workbench() {
                   setStorage(value(await window.manager.retryStorage()));
                   setMessage(t('儲存檢查已通過'));
                 } catch (e) {
-                  setMessage(t(String(e)));
+                  showError(e);
                 } finally {
                   setBusy(false);
                 }
@@ -567,7 +661,8 @@ export default function Workbench() {
       {creating ? (
         <main className={s.home}>
           <button className={s.back} disabled={busy} onClick={() => setCreating(false)}>
-            {t('← 返回專案清單')}
+            <Icon name="arrowLeft" />
+            {t('返回專案清單')}
           </button>
           <div className={s.createPage}>
             <h1>{t('建立新遊戲專案')}</h1>
@@ -597,7 +692,7 @@ export default function Workbench() {
                         setCandidate(result);
                         setMessage(result ? t('遊戲辨識完成') : t('已取消選擇資料夾'));
                       } catch (e) {
-                        setMessage(t(String(e)));
+                        showError(e);
                       } finally {
                         setBusy(false);
                       }
@@ -609,8 +704,9 @@ export default function Workbench() {
               </div>
               {candidate && (
                 <div className={s.detected}>
-                  <strong>
-                    {t('✓ 已辨識 RPG Maker')}
+                  <strong className={l.withIcon}>
+                    <Icon name="check" />
+                    {t('已辨識 RPG Maker')}
                     {candidate.engine}
                   </strong>
                   <p>
@@ -657,7 +753,8 @@ export default function Workbench() {
                 setCreating(true);
               }}
             >
-              {t('＋ 建立專案')}
+              <Icon name="plus" />
+              {t('建立專案')}
             </button>
           </div>
           <div className={s.cards}>
@@ -676,7 +773,8 @@ export default function Workbench() {
                     disabled={busy || p.status === 'deleting'}
                     onClick={() => void openProject(p)}
                   >
-                    {t('開啟專案 →')}
+                    {t('開啟專案')}
+                    <Icon name="arrowRight" />
                   </button>
                   <button
                     className={s.danger}
@@ -695,8 +793,28 @@ export default function Workbench() {
         <div
           className={l.workspace}
           data-panel={panel && focused && !batch ? 'open' : 'closed'}
-          style={{ '--panel-width': panelWidth + 'px' } as React.CSSProperties}
+          style={{ '--panel-width': panelWidth + 'px', '--side-width': sideWidth + 'px' } as React.CSSProperties}
         >
+          <div
+            className={l.sideResizer}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t('調整資料夾欄寬度')}
+            title={t('拖動調整寬度，雙擊恢復預設')}
+            onDoubleClick={() => setSideWidth(220)}
+            onPointerDown={(e) => {
+              const startX = e.clientX,
+                start = sideWidth;
+              const move = (m: PointerEvent) =>
+                setSideWidth(Math.min(400, Math.max(160, start + m.clientX - startX)));
+              const up = () => {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', up);
+              };
+              window.addEventListener('pointermove', move);
+              window.addEventListener('pointerup', up);
+            }}
+          />
           <aside className={s.sidebar}>
             <Sidebar
               key={project.id}
@@ -704,6 +822,7 @@ export default function Workbench() {
               assets={assets}
               groups={groups}
               pending={pendingIds}
+              live={liveIds}
               folder={folder}
               group={group}
               choose={(f, g) => {
@@ -779,7 +898,8 @@ export default function Workbench() {
                   group && (
                     <div className={l.selectionActions}>
                       <button disabled={locked} onClick={() => setAddingAssets(true)}>
-                        {t('＋ 新增素材')}
+                        <Icon name="plus" />
+                        {t('新增素材')}
                       </button>
                       <button
                         disabled={locked}
@@ -802,7 +922,8 @@ export default function Workbench() {
                 )}
                 {focused && !panel && (
                   <button className={l.iconButton} onClick={() => setPanel(true)}>
-                    {t('‹ 檢視面板')}
+                    <Icon name="chevronLeft" size={16} />
+                    {t('檢視面板')}
                   </button>
                 )}
               </div>
@@ -841,9 +962,11 @@ export default function Workbench() {
                         }
                       />
                       <Thumbnail asset={a} className={l.thumb} onOpen={() => void openImage(a, null)} />
-                      <div className={l.rowName}>
-                        <strong>{a.path.split('/').pop()}</strong>
-                        <small title={a.path}>{a.path}</small>
+                      <div className={l.rowName} title={a.path}>
+                        <strong>
+                          {fileName(a.path)}
+                          {sameName.has(fileName(a.path)) && <small className={l.rowFolder}>{folderOf(a.path)}</small>}
+                        </strong>
                         <small>
                           {a.error ? (
                             <span className={s.warning}>{t(a.error)}</span>
@@ -851,7 +974,11 @@ export default function Workbench() {
                             `${a.width} × ${a.height}`
                           )}
                           {active && active.differences !== '[]' && (
-                            <span className={s.warning}>{t(' · ⚠ 規格不同')}</span>
+                            <span className={`${s.warning} ${l.withIcon}`}>
+                              {' · '}
+                              <Icon name="alert" size={14} />
+                              {t('規格不同')}
+                            </span>
                           )}
                         </small>
                       </div>
@@ -980,7 +1107,8 @@ export default function Workbench() {
               }
               onClick={() => setSheet({ kind: 'apply', ids: [] })}
             >
-              {openOps ? t('處理未完成操作') : t('檢視並套用 →')}
+              {openOps ? t('處理未完成操作') : t('檢視並套用')}
+              {!openOps && <Icon name="arrowRight" size={16} />}
             </button>
           </>
         )}
@@ -1099,7 +1227,7 @@ export default function Workbench() {
                     );
                   })
                   .catch((e) => {
-                    setMessage(t(String(e)));
+                    showError(e);
                     setScanPlan(null);
                   })
                   .finally(() => {
@@ -1167,7 +1295,7 @@ export default function Workbench() {
                       );
                     setExporting(false);
                   } catch (e) {
-                    setMessage(t(String(e)));
+                    showError(e);
                   } finally {
                     setBusy(false);
                   }

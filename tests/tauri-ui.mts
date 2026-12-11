@@ -93,10 +93,10 @@ try {
   for (const name of ['最小化', '最大化', '關閉']) await button(name).waitFor();
 
   step('create a project from the fake game');
-  await button('＋ 建立專案').click();
+  await button('建立專案').click();
   await answer(game);
   await button('選擇資料夾').click();
-  await page.getByText('✓ 已辨識 RPG Maker').waitFor();
+  await page.getByText('已辨識 RPG Maker').waitFor();
   await button('建立專案').click();
   const row = page.getByTestId('asset-list').locator('article').first();
   await row.getByText('a.png', { exact: true }).waitFor({ timeout: 60000 });
@@ -104,12 +104,12 @@ try {
   step('upload a replacement from the inspector');
   await row.click();
   await answer(replacement);
-  await button('↥ 上傳替換圖片').click();
+  await button('上傳替換圖片').click();
   await button('確認匯入').click();
   await row.getByText('V1 待套用', { exact: true }).waitFor();
 
   step('apply it from the tray');
-  await button('檢視並套用 →').click();
+  await button('檢視並套用').click();
   await button('套用 1 張').click();
   await row.getByText('遊戲中 V1', { exact: true }).waitFor({ timeout: 60000 });
   const written = await readFile(join(game, 'img/pictures/a.png'));
@@ -120,8 +120,22 @@ try {
   await row.getByText('原圖 待套用', { exact: true }).waitFor();
   await button('復原').click();
   await row.getByText('遊戲中 V1', { exact: true }).waitFor();
-  // RAW_UI_SHOT=<file.png> keeps a screenshot of the workbench for a visual check.
-  if (process.env.RAW_UI_SHOT) await page.screenshot({ path: process.env.RAW_UI_SHOT });
+
+  step('folders count what is in the game');
+  await page.getByTitle('0 張待套用、1 張遊戲中').first().waitFor();
+  // RAW_UI_SHOT=<file.png> keeps screenshots of the workbench for a visual check: the window
+  // as it is, then emulated 760px wide (file name with "-narrow").
+  if (process.env.RAW_UI_SHOT) {
+    await page.screenshot({ path: process.env.RAW_UI_SHOT });
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 760, height: size?.height ?? 720 });
+    await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-narrow.png') });
+    if (size) await page.setViewportSize(size);
+  }
+
+  step('the logo goes back to the project list');
+  await button('回到專案首頁').click();
+  await button('開啟專案').waitFor();
 
   step('dialogs and page errors');
   const log = await readFile(answers + '.log', 'utf8');

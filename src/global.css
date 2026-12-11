@@ -57,3 +57,8 @@ body {
 *::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-hover);
 }
+
+/* Frameless window: a 1px outline unless maximized (TitleBar sets data-maximized). */
+html:not([data-maximized]) #root {
+  border: 1px solid #465057;
+}

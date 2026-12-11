@@ -39,7 +39,7 @@
   --line: #394147;
   --mint: #a4e0d1;
   --muted: #a4afb8;
-  height: 100dvh;
+  height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -1194,8 +1194,22 @@
   padding: 6px 4px;
 }
 .sidebar .sectionToggle {
+  font-size: 11px;
   font-weight: 600;
-  color: #bdc9c5;
+  letter-spacing: 0.04em;
+  color: #84938f;
+  padding: 10px 10px 4px;
+}
+/* Expand arrows show only while the sidebar is hovered or focused. */
+.sidebar .sectionToggle svg,
+.sidebar .treeToggle svg {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.sidebar:hover .sectionToggle svg,
+.sidebar:hover .treeToggle svg,
+.sidebar :focus-visible svg {
+  opacity: 1;
 }
 .folderBranch {
   display: flex;
