@@ -2,7 +2,7 @@
 
 <img src="resources/icon.png" alt="R-aW" width="96" height="96" />
 
-English · [繁�?中�?](docs/user/README.zh-TW.md) · [简体中?�](docs/user/README.zh-CN.md) · [?�本語](docs/user/README.ja.md)
+English · [繁體中文](docs/user/README.zh-TW.md) · [简体中文](docs/user/README.zh-CN.md) · [日本語](docs/user/README.ja.md)
 
 **Preview, organize, replace, and restore RPG Maker images without losing sight of the original.**
 
@@ -21,7 +21,7 @@ R-aW is a Windows image asset manager for RPG Maker MV/MZ. It keeps a fixed orig
 
 ## Download and run
 
-When a package is available, download the Windows x64 ZIP from this repository's **Releases** page. GitHub's ?�Source code??ZIP is not a runnable application. If no release asset is listed, a download package is not yet available.
+When a package is available, download the Windows x64 ZIP from this repository's **Releases** page. GitHub's “Source code” ZIP is not a runnable application. If no release asset is listed, a download package is not yet available.
 
 Extract the **entire ZIP** into a writable folder and open `RPG Asset Workbench.exe`. Keep all accompanying files; do not move only the EXE or run it inside the ZIP. The packaged application does not require a separate Node.js installation.
 
@@ -34,7 +34,7 @@ Extract the **entire ZIP** into a writable folder and open `RPG Asset Workbench.
 3. Browse or search the workbench. Click an asset to open it in the inspector on the right: compare (side by side, slider or flip), upload, switch versions and export. Click a preview to see it full size.
 4. Drop one image onto an asset's replacement slot, or drop several (or use **Batch import**): files are paired automatically and only the ones that need a decision are listed first.
 5. Switching versions only stages the change, and the notice that follows can undo it. The tray at the bottom counts pending changes; **Review and apply** lists them, lets you untick any, and writes only what you apply.
-6. Choosing the original also stages a change. To put an asset already in the game back to its original, use **Restore this one to the original** in the inspector or **Restore game??* in the ??menu.
+6. Choosing the original also stages a change. To put an asset already in the game back to its original, use **Restore this one to the original** in the inspector or **Restore game…** in the ⋯ menu.
 
 ### Three rules to remember
 
@@ -62,7 +62,7 @@ The home-screen language control switches between English, Traditional Chinese, 
 
 ## Project status
 
-The current source version is **0.7.8**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
+The current source version is **0.7.9**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
 
 Humans lead the project direction, requirements, decisions, and acceptance; AI handles software development.
 
@@ -72,4 +72,4 @@ Use this repository's Issues, if enabled. Include the R-aW, Windows, and RPG Mak
 
 Licensed under the [MIT License with the Commons Clause](LICENSE), Copyright © 2026 Zeke Gan. You may use and modify the software, but may not sell the software or a paid product/service whose main value is the software; renaming it or changing the logo does not change that restriction. Using R-aW to create commercial games is allowed. Versions through 0.5.11 remain under plain MIT. Third-party components and game assets keep their own licenses.
 
-[Version notes](docs/updates/UPDATE_0.7.8.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_0.7.9.md) · [Developer and AI documentation](docs/README.md)
