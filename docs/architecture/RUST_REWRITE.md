@@ -57,7 +57,7 @@ npm run tauri:build
 | 2 | `projects`、`groups`：資料表讀寫、`serde` 結構 | 完成（0.6.0-rust.2） |
 | 3 | `catalog`、`versions`、`operations`：掃描、版本、套用／還原與中斷恢復 | 完成（0.6.0-rust.3） |
 | 4 | `write-guard`、`project-drafts`、`batch`、`exporter` | 完成（0.6.0-rust.4） |
-| 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖 | 完成（0.6.0-rust.5）；介面操作驗收（[清單](TAURI_ACCEPTANCE.md)）、打包、授權清單未完成 |
+| 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖 | 完成（0.6.0-rust.5）；介面操作驗收（[清單](../releasing/TAURI_ACCEPTANCE.md)）、打包、授權清單未完成 |
 
 每階段都以對應的 vitest 測試為標準答案改寫成 `cargo test`，並盡量用共用 fixture 讓兩邊對答案。
 
@@ -76,7 +76,7 @@ cargo test -p raw-core
 npx vitest run tests/rust-parity.test.ts
 ```
 
-另有三項跨兩邊的檢查（細節見 [驗收清單](TAURI_ACCEPTANCE.md#自動化的部分不取代手動驗收)）：
+另有三項跨兩邊的檢查（細節見 [驗收清單](../releasing/TAURI_ACCEPTANCE.md#自動化的部分不取代手動驗收)）：
 
 - `tests/compat.test.ts`＋`crates/raw-core/tests/compat.rs`：舊資料樣本 `tests/compat/<版本>/`，兩邊讀出的摘要都要等於 `expected.json`，且開啟不寫入。新樣本用 `$env:UPDATE_COMPAT='<版本>'; npx vitest run tests/compat.test.ts` 以 TS 版建立；發行前若資料格式改變，先存一份舊版樣本。
 - `tests/rust-messages.test.ts`：Rust 程式碼裡會顯示的中文句子都必須能翻譯。

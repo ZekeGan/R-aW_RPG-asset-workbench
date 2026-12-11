@@ -28,7 +28,7 @@ git push origin v1.0.0
 在 GitHub 網頁的 **Releases → Draft a new release** 選 `v1.0.0`，填入上述經核實的說明，上傳 ZIP 與對應 `.sha256`，檢查附件與發布範圍後按 **Publish release**。也可在已安裝且登入的 GitHub CLI 中使用：
 
 ```powershell
-gh release create v1.0.0 release/R-aW_RPG-asset-workbench-1.0.0-win-x64.zip release/R-aW_RPG-asset-workbench-1.0.0-win-x64.zip.sha256 --title "RPG Asset Workbench 1.0.0" --notes-file docs/development/RELEASE_NOTES_FINAL.md
+gh release create v1.0.0 release/R-aW_RPG-asset-workbench-1.0.0-win-x64.zip release/R-aW_RPG-asset-workbench-1.0.0-win-x64.zip.sha256 --title "RPG Asset Workbench 1.0.0" --notes-file docs/releasing/RELEASE_NOTES_FINAL.md
 ```
 
 `RELEASE_NOTES_FINAL.md` 須先根據最終驗收建立。發布後從 Release 頁重新下載 ZIP，驗證 SHA-256 與基本啟動。以上指令是操作草稿，本輪未執行 Git 寫入或發布。

@@ -1,6 +1,6 @@
 # 0.5.2 — 2026-10-25
 
-使用者選定圖示方案 02，已產出獨立 PNG 與多尺寸 ICO，套用至工作臺 Header、Electron 視窗及 Windows EXE 打包設定。四語 README 顯示相同標誌，版本與更新連結同步。資產與生成提示詞見 [resources](../resources/README.md)。
+使用者選定圖示方案 02，已產出獨立 PNG 與多尺寸 ICO，套用至工作臺 Header、Electron 視窗及 Windows EXE 打包設定。四語 README 顯示相同標誌，版本與更新連結同步。資產與生成提示詞見 [resources](../../resources/README.md)。
 
 驗證：typecheck、build、pack:win 通過；PNG alpha 與 ICO 七種尺寸檢查通過；app.asar 含圖示且套件版本為 0.5.2。實際從打包 EXE 擷取圖示並檢視，確認為選定 R 標誌。這不是乾淨環境、簽章或全部發行門檻驗收，也未重跑無關資料層回歸。
 

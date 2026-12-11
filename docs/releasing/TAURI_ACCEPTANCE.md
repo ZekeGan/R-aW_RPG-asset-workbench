@@ -1,6 +1,6 @@
 # Tauri 版驗收清單
 
-對象：rust-rewrite 分支的 Tauri 版（`target\release\RPG Asset Workbench.exe`）。通過後才考慮移除 Electron（見 [Rust 重寫](RUST_REWRITE.md)）。
+對象：rust-rewrite 分支的 Tauri 版（`target\release\RPG Asset Workbench.exe`）。通過後才考慮移除 Electron（見 [Rust 重寫](../architecture/RUST_REWRITE.md)）。
 
 結果欄填 **PASS／FAIL／未測**，FAIL 請附現象或錯誤訊息。依專案規則，沒有實際操作過的項目不得填 PASS，舊結果不能代替本次結果。
 

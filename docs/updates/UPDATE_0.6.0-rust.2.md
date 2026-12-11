@@ -6,7 +6,7 @@
 
 - `raw-core` 新增 `model`（對應 contracts.ts 的 Project／Asset／Group，serde camelCase；專案狀態與引擎為列舉，並實作 rusqlite 欄位轉換）、`catalog`（專案與素材查詢）、`operations`（未完成操作檢查與 assertEditable）。
 - 移植 `groups`（建立、改名、加入／移除成員、刪除群組，全部或全無）與 `projects`（改名與封面同一交易、封面來源、永久刪除含先記錄意圖、連結與遊戲重疊防護、各階段失敗後可重試）。
-- 與 TypeScript 版的刻意差異記錄於 [Rust 重寫](development/RUST_REWRITE.md)。Electron 應用程式與 TypeScript 程式碼無變更。
+- 與 TypeScript 版的刻意差異記錄於 [Rust 重寫](../architecture/RUST_REWRITE.md)。Electron 應用程式與 TypeScript 程式碼無變更。
 
 ## 驗證
 

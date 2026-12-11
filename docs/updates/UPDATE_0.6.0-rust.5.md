@@ -9,7 +9,7 @@
 - 縮圖改用 `image` crate 產生；完整預覽沿用原檔。
 - 前端新增 `tauri-bridge.ts`，在 Tauri 內提供與 preload 相同的 `window.catalog`／`versions`／`operations`／`manager`，React 元件未修改；拖放由原生路徑轉成元件既有的 drop 事件。
 - 核心：批量匯入的大圖確認回呼改為可跨執行緒並能回傳「已取消大圖處理」，與 TypeScript 相同。
-- 新增 npm scripts：`tauri:ui`、`tauri:ui:build`、`tauri:dev`、`tauri:build`；新增依賴見 [Rust 重寫](development/RUST_REWRITE.md)。
+- 新增 npm scripts：`tauri:ui`、`tauri:ui:build`、`tauri:dev`、`tauri:build`；新增依賴見 [Rust 重寫](../architecture/RUST_REWRITE.md)。
 
 ## 專案改名
 
