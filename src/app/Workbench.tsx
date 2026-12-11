@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { api } from '../shared/tauri-bridge';
-import { useEffect, useState } from 'react';
+import React, { useEffect, useEffectEvent, useState } from 'react';
 import type { Project, ProjectDraft } from '../shared/contracts';
 import { Toast, value, type ToastState } from '../shared/ui';
 import { LocaleSelect } from '../shared/LocaleSelect';
@@ -59,11 +59,14 @@ export default function Workbench() {
     clearProgress: scan.clear,
   });
 
-  useEffect(() => {
+  const loadProjects = useEffectEvent(() => {
     void projectList
       .refresh()
       .then(() => setMessage(''))
       .catch((e) => showError(e));
+  });
+  useEffect(() => {
+    loadProjects();
   }, []);
 
   async function chooseFolder() {
@@ -112,10 +115,57 @@ export default function Workbench() {
     }
   }
 
+  /** The logo leaves the open project or the create page; on the project list it does nothing. */
+  function goHome() {
+    if (project) workspace.leave();
+    else setCreating(false);
+  }
+
+  let page: React.ReactNode;
+  if (creating) {
+    page = (
+      <CreateProjectPage
+        candidate={candidate}
+        name={name}
+        setName={setName}
+        busy={busy}
+        blocked={storage.blocked}
+        progress={scan.progress}
+        message={message}
+        chooseFolder={() => void chooseFolder()}
+        create={() => void create()}
+        cancelScan={() => void api.catalog.cancel()}
+        cancel={() => setCreating(false)}
+      />
+    );
+  } else if (!project) {
+    page = (
+      <ProjectList
+        projects={projectList.projects}
+        trashed={projectList.trashed}
+        now={projectList.checkedAt}
+        busy={busy}
+        blocked={storage.blocked}
+        create={() => {
+          setName('');
+          setCandidate(null);
+          setMessage('');
+          setCreating(true);
+        }}
+        open={(p) => void workspace.open(p)}
+        trash={(p) => void projectList.trash(p)}
+        remove={setDeleting}
+        restore={(id) => void projectList.restore(id)}
+      />
+    );
+  } else {
+    page = <WorkspaceView workspace={workspace} />;
+  }
+
   return (
     <div className={common.app} onDragOver={(e) => e.preventDefault()} onDrop={workspace.dropFiles}>
       <TitleBar
-        home={project ? workspace.leave : creating ? () => setCreating(false) : undefined}
+        home={project || creating ? goHome : undefined}
         homeDisabled={
           busy || workspace.childBusy || workspace.batch || workspace.batchBusy || storage.blocked
         }
@@ -146,40 +196,7 @@ export default function Workbench() {
         }}
         failed={showError}
       />{' '}
-      {creating ? (
-        <CreateProjectPage
-          candidate={candidate}
-          name={name}
-          setName={setName}
-          busy={busy}
-          blocked={storage.blocked}
-          progress={scan.progress}
-          message={message}
-          chooseFolder={() => void chooseFolder()}
-          create={() => void create()}
-          cancelScan={() => void api.catalog.cancel()}
-          cancel={() => setCreating(false)}
-        />
-      ) : !project ? (
-        <ProjectList
-          projects={projectList.projects}
-          trashed={projectList.trashed}
-          busy={busy}
-          blocked={storage.blocked}
-          create={() => {
-            setName('');
-            setCandidate(null);
-            setMessage('');
-            setCreating(true);
-          }}
-          open={(p) => void workspace.open(p)}
-          trash={(p) => void projectList.trash(p)}
-          remove={setDeleting}
-          restore={(id) => void projectList.restore(id)}
-        />
-      ) : (
-        <WorkspaceView workspace={workspace} />
-      )}
+      {page}
       <footer className={layout.tray}>
         <span className={layout.trayMessage} role="status">
           {message}

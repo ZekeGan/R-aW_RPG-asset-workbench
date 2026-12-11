@@ -58,8 +58,9 @@ for (const f of [
   ...guides,
   `docs/updates/UPDATE_${version}.md`,
   'resources/icon.png',
-])
+]) {
   await copyDoc(f);
+}
 for (const f of readmes) {
   const body = await readFile(join(docs, f), 'utf8');
   // Developer documentation is not part of the user package.
@@ -74,7 +75,7 @@ async function copyLicenses(dir, target) {
   const files = (await readdir(dir, { withFileTypes: true }))
     .filter((e) => e.isFile() && LICENSE_FILE.test(e.name))
     .map((e) => e.name)
-    .sort();
+    .toSorted();
   if (files.length) await mkdir(target, { recursive: true });
   for (const f of files) await cp(join(dir, f), join(target, f));
   return files;
@@ -96,15 +97,16 @@ const nodes = new Map(metadata.resolve.nodes.map((n) => [n.id, n]));
 const start = metadata.packages.find((p) => p.name === 'raw-app').id;
 const shipped = new Set([start]);
 for (const queue = [start]; queue.length;) {
-  for (const dep of nodes.get(queue.pop()).deps)
+  for (const dep of nodes.get(queue.pop()).deps) {
     if (dep.dep_kinds.some((k) => k.kind === null) && !shipped.has(dep.pkg)) {
       shipped.add(dep.pkg);
       queue.push(dep.pkg);
     }
+  }
 }
 
-const rows = [],
-  missing = [];
+const rows = [];
+const missing = [];
 const own = new Set(['raw-app', 'raw-core']);
 const crates = [...shipped].map((id) => packages.get(id)).filter((p) => !own.has(p.name));
 crates.sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
@@ -149,29 +151,32 @@ const notice = [
   '',
 ];
 const mpl = crates.filter((p) => /MPL/.test(p.license ?? ''));
-if (mpl.length)
+if (mpl.length) {
   notice.push(
     'Components under the Mozilla Public License 2.0 are used unmodified. Their source code is available at:',
     '',
     ...mpl.map((p) => `- ${p.name} ${p.version}: https://crates.io/crates/${p.name}/${p.version}`),
     '',
   );
-if (missing.length)
+}
+if (missing.length) {
   notice.push(
     'These packages publish no license file; their declared license (above) applies, and the standard text of that license is available from https://spdx.org/licenses/ :',
     '',
     ...missing.map((m) => `- ${m}`),
     '',
   );
+}
 await writeFile(join(docs, 'THIRD_PARTY_NOTICES.md'), notice.join('\n'));
 
 // ---- archive ----
 // Copies keep their source times, and some crates ship files dated 1970, which ZIP (from 1980)
 // cannot store. Stamp everything with the packaging time.
 const now = new Date();
-for (const entry of await readdir(out, { recursive: true, withFileTypes: true }))
+for (const entry of await readdir(out, { recursive: true, withFileTypes: true })) {
   if (entry.isFile()) await utimes(join(entry.parentPath, entry.name), now, now);
-const zip = join(release, name + '.zip');
+}
+const zip = join(release, `${name}.zip`);
 await rm(zip, { force: true });
 execFileSync(
   'powershell',
@@ -185,7 +190,7 @@ execFileSync(
 const hash = createHash('sha256')
   .update(await readFile(zip))
   .digest('hex');
-await writeFile(zip + '.sha256', `${hash}  ${name}.zip\n`);
+await writeFile(`${zip}.sha256`, `${hash}  ${name}.zip\n`);
 console.log(
   `${relative(root, zip)}  (${crates.length} crates, ${BUNDLED_NPM.length} npm packages, ${missing.length} without license files)`,
 );

@@ -4,6 +4,10 @@ import type { Asset, Group } from '../../shared/contracts';
 import { Icon } from '../../shared/ui';
 import common from '../../styles/common.module.css';
 import layout from '../../styles/layout.module.css';
+
+/** The expand/collapse arrow of a section or folder. */
+const arrow = (open: boolean) => <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />;
+
 export function Sidebar({
   projectId,
   assets,
@@ -51,13 +55,13 @@ export function Sidebar({
         return parts.map((_, i) => parts.slice(0, i + 1).join('/'));
       }),
     ),
-  ].sort();
-  const pendingSet = new Set(pending),
-    liveSet = new Set(live);
+  ].toSorted();
+  const pendingSet = new Set(pending);
+  const liveSet = new Set(live);
   /** Yellow pending count, green in-game count (both hidden at 0), then the grey total. */
   const counts = (ids: string[]) => {
-    const p = ids.filter((id) => pendingSet.has(id)).length,
-      g = ids.filter((id) => liveSet.has(id)).length;
+    const p = ids.filter((id) => pendingSet.has(id)).length;
+    const g = ids.filter((id) => liveSet.has(id)).length;
     return (
       <span
         className={layout.counts}
@@ -69,7 +73,6 @@ export function Sidebar({
       </span>
     );
   };
-  const arrow = (open: boolean) => <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />;
   return (
     <>
       <button
@@ -90,10 +93,10 @@ export function Sidebar({
           {folders
             .filter(
               (f) =>
-                !folders.some((parent) => f.startsWith(parent + '/') && closed.includes(parent)),
+                !folders.some((parent) => f.startsWith(`${parent}/`) && closed.includes(parent)),
             )
             .map((f) => {
-              const children = folders.some((x) => x.startsWith(f + '/'));
+              const children = folders.some((x) => x.startsWith(`${f}/`));
               return (
                 <div
                   className={common.folderBranch}
@@ -119,7 +122,7 @@ export function Sidebar({
                   >
                     <Icon name="folder" />
                     <span className={common.folderName}>{f.split('/').pop()}</span>
-                    {counts(assets.filter((a) => a.path.startsWith(f + '/')).map((a) => a.id))}
+                    {counts(assets.filter((a) => a.path.startsWith(`${f}/`)).map((a) => a.id))}
                   </button>
                 </div>
               );

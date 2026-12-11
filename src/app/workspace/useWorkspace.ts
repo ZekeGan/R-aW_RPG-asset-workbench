@@ -38,8 +38,8 @@ const widthSetting = (fallback: number): Setting<number> => ({
   parse: (saved) => Number(saved ?? String(fallback)) || fallback,
   format: String,
 });
-const panelWidthSetting = widthSetting(400),
-  sideWidthSetting = widthSetting(220);
+const panelWidthSetting = widthSetting(400);
+const sideWidthSetting = widthSetting(220);
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
@@ -75,10 +75,10 @@ export function useWorkspace(host: WorkspaceHost) {
   const { project, setProject, busy, setBusy, setMessage, showError, toast, setToast } = host;
 
   // ---- the project's data ----
-  const [assets, setAssets] = useState<Asset[]>([]),
-    [states, setStates] = useState<Record<string, VersionState>>({}),
-    [groups, setGroups] = useState<Group[]>([]),
-    [openOps, setOpenOps] = useState(0);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [states, setStates] = useState<Record<string, VersionState>>({});
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [openOps, setOpenOps] = useState(0);
   const { availability, reset: resetAvailability } = useGameAvailability(
     project?.id,
     project?.root,
@@ -99,45 +99,58 @@ export function useWorkspace(host: WorkspaceHost) {
 
   // ---- what the list shows ----
   const filter = useAssetFilter(assets, states, groups);
-  const [current, setCurrent] = useState<string | null>(null),
-    [selected, setSelected] = useState<string[]>([]),
-    [limit, setLimit] = useState(PAGE);
+  const [current, setCurrent] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [limit, setLimit] = useState(PAGE);
   const listRef = useRef<HTMLDivElement>(null);
   const showMore = useCallback(() => setLimit((n) => n + PAGE), []);
-  useEffect(() => {
+  // Another folder, group, search, tab or project starts at the top with nothing ticked.
+  const view = JSON.stringify([
+    filter.search,
+    filter.folder,
+    filter.group,
+    filter.status,
+    project?.id,
+  ]);
+  const [shownView, setShownView] = useState(view);
+  if (shownView !== view) {
+    setShownView(view);
     setLimit(PAGE);
     setSelected([]);
+  }
+  // A block body: scrollTo returns a promise in current WebView2, and React would call it as cleanup.
+  useEffect(() => {
     listRef.current?.scrollTo(0, 0);
-  }, [filter.search, filter.folder, filter.group, filter.status, project?.id]);
+  }, [view]);
   const focused = assets.find((a) => a.id === current) ?? null;
 
   // ---- layout ----
-  const [background, setBackground] = usePersistentState('raw-background', backgroundSetting),
-    [color, setColor] = usePersistentState('raw-background-color', colorSetting),
-    [panel, setPanel] = usePersistentState('raw-panel', panelSetting),
-    [panelWidth, setPanelWidth] = usePersistentState('raw-panel-width', panelWidthSetting),
-    [sideWidth, setSideWidth] = usePersistentState('raw-side-width', sideWidthSetting);
+  const [background, setBackground] = usePersistentState('raw-background', backgroundSetting);
+  const [color, setColor] = usePersistentState('raw-background-color', colorSetting);
+  const [panel, setPanel] = usePersistentState('raw-panel', panelSetting);
+  const [panelWidth, setPanelWidth] = usePersistentState('raw-panel-width', panelWidthSetting);
+  const [sideWidth, setSideWidth] = usePersistentState('raw-side-width', sideWidthSetting);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchBox = useRef<HTMLInputElement>(null);
 
   // ---- dialogs and panels ----
-  const [sheet, setSheet] = useState<{ kind: 'apply' | 'restore'; ids: string[] } | null>(null),
-    [batch, setBatch] = useState(false),
-    [batchFiles, setBatchFiles] = useState<BatchFile[] | null>(null),
-    [batchBusy, setBatchBusy] = useState(false),
-    [childBusy, setChildBusy] = useState(false),
-    [settings, setSettings] = useState(false),
-    [groupDialog, setGroupDialog] = useState<{
-      action: GroupAction;
-      name?: string;
-      target?: string;
-    } | null>(null),
-    [exporting, setExporting] = useState<ExportScope | null>(null),
-    [exportSource, setExportSource] = useState<ExportSource>('original'),
-    [addingAssets, setAddingAssets] = useState(false),
-    [upload, setUpload] = useState<{ asset: Asset; draft: ImportDraft } | null>(null),
-    [large, setLarge] = useState<Preview | null>(null),
-    [scanPlan, setScanPlan] = useState<ScanPlan | null>(null);
+  const [sheet, setSheet] = useState<{ kind: 'apply' | 'restore'; ids: string[] } | null>(null);
+  const [batch, setBatch] = useState(false);
+  const [batchFiles, setBatchFiles] = useState<BatchFile[] | null>(null);
+  const [batchBusy, setBatchBusy] = useState(false);
+  const [childBusy, setChildBusy] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [groupDialog, setGroupDialog] = useState<{
+    action: GroupAction;
+    name?: string;
+    target?: string;
+  } | null>(null);
+  const [exporting, setExporting] = useState<ExportScope | null>(null);
+  const [exportSource, setExportSource] = useState<ExportSource>('original');
+  const [addingAssets, setAddingAssets] = useState(false);
+  const [upload, setUpload] = useState<{ asset: Asset; draft: ImportDraft } | null>(null);
+  const [large, setLarge] = useState<Preview | null>(null);
+  const [scanPlan, setScanPlan] = useState<ScanPlan | null>(null);
 
   const scanned = !!project && ['ready', 'warnings'].includes(project.status);
   const dialogOpen =
@@ -199,11 +212,11 @@ export function useWorkspace(host: WorkspaceHost) {
     setBusy(true);
     try {
       const p = value(await api.manager.fullPreview(asset.id, version));
-      const state = states[asset.id],
-        v = state?.versions.find((v) => v.id === version);
+      const state = states[asset.id];
+      const shown = state?.versions.find((v) => v.id === version);
       setLarge({
         ...p,
-        name: `${asset.path} · ${v ? `V${v.number}` : t('原圖')}${state?.deployed === version ? t(' · 遊戲中') : ''}`,
+        name: `${asset.path} · ${shown ? `V${shown.number}` : t('原圖')}${state?.deployed === version ? t(' · 遊戲中') : ''}`,
       });
     } catch (e) {
       showError(e);
@@ -223,7 +236,7 @@ export function useWorkspace(host: WorkspaceHost) {
     void api.versions
       .drop(asset.id, files)
       .then((r) => setUpload({ asset, draft: value(r) }))
-      .catch((e) => showError(e))
+      .catch(showError)
       .finally(() => setBusy(false));
   }
   /** Several images dropped anywhere else open the batch import with them. */
@@ -243,14 +256,14 @@ export function useWorkspace(host: WorkspaceHost) {
         setBatchFiles(value(r));
         setBatch(true);
       })
-      .catch((e) => showError(e))
+      .catch(showError)
       .finally(() => setBusy(false));
   }
   async function uploaded(next: VersionState) {
     if (!upload) return;
-    const asset = upload.asset,
-      previous = states[asset.id]?.active ?? null,
-      created = next.versions.find((v) => v.id === next.active);
+    const asset = upload.asset;
+    const previous = states[asset.id]?.active ?? null;
+    const created = next.versions.find((v) => v.id === next.active);
     await refreshData();
     setToast({
       text: t('{0} 已匯入 {1}', [
@@ -325,9 +338,9 @@ export function useWorkspace(host: WorkspaceHost) {
   function openGroupDialog(action: GroupAction) {
     if (action === 'create') setGroupDialog({ action, name: '' });
     else if (action === 'rename') setGroupDialog({ action, name: filter.currentGroup?.name || '' });
-    else if (action === 'add')
+    else if (action === 'add') {
       setGroupDialog({ action, target: filter.group || groups[0]?.id || '' });
-    else setGroupDialog({ action });
+    } else setGroupDialog({ action });
   }
   async function submitGroup(name: string, target: string) {
     if (!project || !groupDialog) return;
@@ -356,9 +369,9 @@ export function useWorkspace(host: WorkspaceHost) {
   async function removeFromGroup() {
     const currentGroup = filter.currentGroup;
     if (!project || !currentGroup) return;
-    const ids = selected,
-      id = currentGroup.id,
-      projectId = project.id;
+    const ids = selected;
+    const id = currentGroup.id;
+    const projectId = project.id;
     setBusy(true);
     try {
       setGroups(value(await api.manager.changeGroup(projectId, id, 'remove', ids)));
@@ -384,30 +397,31 @@ export function useWorkspace(host: WorkspaceHost) {
   }
 
   // ---- export ----
+  function exportRows(scope: ExportScope) {
+    if (scope === 'project') return assets;
+    if (scope === 'selected') return assets.filter((a) => selected.includes(a.id));
+    return filter.filtered;
+  }
   async function exportImages(scope: ExportScope) {
     setBusy(true);
     try {
-      const rows =
-        scope === 'project'
-          ? assets
-          : scope === 'selected'
-            ? assets.filter((a) => selected.includes(a.id))
-            : filter.filtered;
+      const rows = exportRows(scope);
       const r = value(
         await api.versions.export(
           rows.filter((a) => !a.error).map((a) => a.id),
           exportSource,
         ),
       );
-      if (r)
+      if (r) {
         setMessage(
           t('匯出 {0}；略過 {1}；失敗 {2} {3}', [
             r.completed.length,
             r.skipped.length,
             r.failed.length,
-            r.failed.map((f) => f.path + ': ' + f.error).join('；'),
+            r.failed.map((f) => `${f.path}: ${f.error}`).join('；'),
           ]),
         );
+      }
       setExporting(null);
     } catch (e) {
       showError(e);
@@ -446,11 +460,11 @@ export function useWorkspace(host: WorkspaceHost) {
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (!filtered.length) return;
         e.preventDefault();
-        const at = filtered.findIndex((a) => a.id === current),
-          next =
-            at < 0
-              ? 0
-              : Math.min(filtered.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)));
+        const at = filtered.findIndex((a) => a.id === current);
+        const next =
+          at < 0
+            ? 0
+            : Math.min(filtered.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)));
         if (next >= limit) setLimit(next + PAGE);
         setCurrent(filtered[next].id);
         requestAnimationFrame(() =>

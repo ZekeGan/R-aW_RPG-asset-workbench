@@ -18,6 +18,6 @@ for (const file of process.argv.slice(2)) {
   }
 }
 if (problems.length) {
-  console.error('Broken links:\n' + problems.join('\n'));
+  console.error(`Broken links:\n${problems.join('\n')}`);
   process.exit(1);
 }

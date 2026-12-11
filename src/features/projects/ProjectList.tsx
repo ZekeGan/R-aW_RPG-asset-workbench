@@ -46,6 +46,7 @@ function ProjectCover({ project }: { project: Project }) {
 export function ProjectList({
   projects,
   trashed,
+  now,
   busy,
   blocked,
   create,
@@ -56,6 +57,8 @@ export function ProjectList({
 }: {
   projects: Project[];
   trashed: TrashedProject[];
+  /** When the lists were read: "days left" counts from here. */
+  now: number;
   busy: boolean;
   /** Storage is locked: nothing that changes data may run. */
   blocked: boolean;
@@ -126,7 +129,7 @@ export function ProjectList({
                 <small title={p.root}>
                   {t('{0} 刪除 · 剩 {1} 天 · {2}', [
                     new Date(p.deleted).toLocaleDateString(getLocale()),
-                    Math.max(0, Math.ceil((Date.parse(p.purge) - Date.now()) / 86_400_000)),
+                    Math.max(0, Math.ceil((Date.parse(p.purge) - now) / 86_400_000)),
                     megabytes(p.bytes),
                   ])}
                 </small>

@@ -19,13 +19,13 @@ const statusTabs: [StatusFilter, string][] = [
  */
 export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
   const { filter, locked } = workspace;
-  const width = useWindowWidth(),
-    compact = {
-      searchIcon: width < 1000,
-      tabsSelect: width < 900,
-      batchIcon: width < 820,
-      batchInMenu: width < 700,
-    };
+  const width = useWindowWidth();
+  const compact = {
+    searchIcon: width < 1000,
+    tabsSelect: width < 900,
+    batchIcon: width < 820,
+    batchInMenu: width < 700,
+  };
   if (!workspace.project) return null;
   return (
     <>
@@ -48,6 +48,7 @@ export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
               <Icon name="search" size={16} />
               <input
                 ref={workspace.searchBox}
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- the box opens because the search icon was pressed
                 autoFocus={compact.searchIcon}
                 aria-label={t('搜尋檔名')}
                 placeholder={t('搜尋檔名（Ctrl+F）')}

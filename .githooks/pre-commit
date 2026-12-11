@@ -6,7 +6,7 @@
 set -e
 npx tsc --noEmit
 npm run --silent format:check
-npm run --silent lint -- --quiet
+npm run --silent lint -- --deny-warnings
 cargo fmt --check
 node scripts/check-layers.mjs
 node scripts/check-version.mjs

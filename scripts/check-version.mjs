@@ -42,7 +42,7 @@ expect(
 
 if (problems.length) {
   console.error(
-    `Version ${version} is not in sync (see AGENTS.md, 升版與提交規則):\n` + problems.join('\n'),
+    `Version ${version} is not in sync (see AGENTS.md, 升版與提交規則):\n${problems.join('\n')}`,
   );
   process.exit(1);
 }

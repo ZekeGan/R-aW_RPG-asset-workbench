@@ -6,9 +6,18 @@ import { Modal, value } from '../../shared/ui';
 import { Thumbnail } from '../browse/Thumbnail';
 import common from '../../styles/common.module.css';
 
+const noAssets: string[] = [];
+
+/** The line under an asset in the picker: already in the group, unreadable, or its size. */
+function pickerNote(a: Asset, excluded: string[]) {
+  if (excluded.includes(a.id)) return t('已加入群組');
+  if (a.error) return t(a.error);
+  return `${a.width} × ${a.height} · PNG`;
+}
+
 export function AssetPicker({
   assets,
-  excluded = [],
+  excluded = noAssets,
   multiple = true,
   title,
   close,
@@ -21,15 +30,15 @@ export function AssetPicker({
   close: () => void;
   submit: (ids: string[]) => Promise<void>;
 }) {
-  const [search, setSearch] = useState(''),
-    [folder, setFolder] = useState(''),
-    [selected, setSelected] = useState<string[]>([]),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [folder, setFolder] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const folders = [...new Set(assets.map((a) => a.path.split('/').slice(0, -1).join('/')))];
   const shown = assets.filter(
     (a) =>
-      (!folder || a.path.startsWith(folder + '/')) &&
+      (!folder || a.path.startsWith(`${folder}/`)) &&
       a.path.toLowerCase().includes(search.toLowerCase()),
   );
   return (
@@ -62,25 +71,16 @@ export function AssetPicker({
                 disabled={busy || !!a.error || excluded.includes(a.id)}
                 checked={selected.includes(a.id)}
                 onChange={(e) =>
-                  setSelected((ids) =>
-                    !multiple
-                      ? [a.id]
-                      : e.target.checked
-                        ? [...ids, a.id]
-                        : ids.filter((id) => id !== a.id),
-                  )
+                  setSelected((ids) => {
+                    if (!multiple) return [a.id];
+                    return e.target.checked ? [...ids, a.id] : ids.filter((id) => id !== a.id);
+                  })
                 }
               />
               <Thumbnail asset={a} />
               <span>
                 {a.path}
-                <small>
-                  {excluded.includes(a.id)
-                    ? t('已加入群組')
-                    : a.error
-                      ? t(a.error)
-                      : `${a.width} × ${a.height} · PNG`}
-                </small>
+                <small>{pickerNote(a, excluded)}</small>
               </span>
             </div>
           </label>
@@ -121,12 +121,12 @@ export function ProjectSettings({
   close: () => void;
   saved: (p: Project) => void;
 }) {
-  const [name, setName] = useState(project.name),
-    [cover, setCover] = useState<CoverChoice>({ kind: 'keep' }),
-    [preview, setPreview] = useState<Preview | null>(null),
-    [picker, setPicker] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+  const [name, setName] = useState(project.name);
+  const [cover, setCover] = useState<CoverChoice>({ kind: 'keep' });
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
     let alive = true;
     void api.manager
@@ -264,11 +264,11 @@ export function DeleteProject({
   close: () => void;
   deleted: () => void;
 }) {
-  const [confirmed, setConfirmed] = useState(false),
-    [abandon, setAbandon] = useState(false),
-    [pending, setPending] = useState<boolean | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+  const [abandon, setAbandon] = useState(false);
+  const [pending, setPending] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
     void api.operations
       .list(project.id)

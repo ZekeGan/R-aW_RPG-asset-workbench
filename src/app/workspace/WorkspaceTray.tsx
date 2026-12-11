@@ -9,10 +9,13 @@ import layout from '../../styles/layout.module.css';
  * pending, and "Review and apply".
  */
 export function WorkspaceTray({ workspace }: { workspace: Workspace }) {
-  const { availability, scanned, locked, openOps } = workspace,
-    pending = workspace.filter.pendingIds.length;
+  const { availability, scanned, locked, openOps } = workspace;
+  const pending = workspace.filter.pendingIds.length;
   if (!workspace.project) return null;
   const project = workspace.project;
+  let summary = t('沒有待套用');
+  if (openOps) summary = t('有未完成的操作');
+  else if (pending) summary = t('{0} 張待套用', [pending]);
   return (
     <>
       {!availability.online && (
@@ -32,9 +35,7 @@ export function WorkspaceTray({ workspace }: { workspace: Workspace }) {
         </span>
       )}
       <span className={`${layout.dot} ${pending ? layout.dotPending : ''}`} />
-      <strong>
-        {openOps ? t('有未完成的操作') : pending ? t('{0} 張待套用', [pending]) : t('沒有待套用')}
-      </strong>
+      <strong>{summary}</strong>
       <button
         className={common.primary}
         disabled={locked || !availability.online || (!openOps && (!pending || !scanned))}

@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { api } from './tauri-bridge';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Preview, Result } from './contracts';
 import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache';
@@ -26,6 +26,7 @@ export function Modal({
   full?: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
+  const onEscape = useEffectEvent(close);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.focus();
@@ -35,7 +36,7 @@ export function Modal({
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (!busy) close();
+        if (!busy) onEscape();
       }
       if (e.key === 'Tab') {
         const nodes = Array.from(
@@ -47,8 +48,8 @@ export function Modal({
           e.preventDefault();
           return;
         }
-        const first = nodes[0],
-          last = nodes[nodes.length - 1];
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
         if (
           e.shiftKey &&
           (document.activeElement === first || document.activeElement === ref.current)
@@ -90,24 +91,27 @@ export function Modal({
   );
 }
 export function ImageViewer({ preview, close }: { preview: Preview; close: () => void }) {
-  const box = useRef<HTMLDivElement>(null),
-    drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null),
-    [scale, setScale] = useState<number | null>(null),
-    fitting = useRef(true);
+  const box = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const [scale, setScale] = useState<number | null>(null);
+  const fitting = useRef(true);
   const fit = () => {
     const b = box.current;
-    if (b)
+    if (b) {
       setScale(
         Math.max(
           0.01,
           Math.min((b.clientWidth - 32) / preview.width, (b.clientHeight - 32) / preview.height),
         ),
       );
+    }
   };
+  const fitToBox = useEffectEvent(fit);
+  // Fit a new image, and keep fitting while the window resizes until the user zooms.
   useEffect(() => {
-    fit();
+    fitToBox();
     const observer = new ResizeObserver(() => {
-      if (fitting.current) fit();
+      if (fitting.current) fitToBox();
     });
     if (box.current) observer.observe(box.current);
     return () => observer.disconnect();
@@ -181,8 +185,10 @@ export interface ToastState {
   undo?: () => Promise<void>;
 }
 export function Toast({ toast, close }: { toast: ToastState; close: () => void }) {
+  const onTimeout = useEffectEvent(close);
+  // Each new toast gets its own 8 s.
   useEffect(() => {
-    const timer = setTimeout(close, 8000);
+    const timer = setTimeout(() => onTimeout(), 8000);
     return () => clearTimeout(timer);
   }, [toast]);
   return (
@@ -216,8 +222,8 @@ export function Menu({
   items: { label: string; run: () => void; disabled?: boolean }[];
   disabled?: boolean;
 }) {
-  const [open, setOpen] = useState(false),
-    ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => {
@@ -266,23 +272,25 @@ export function Menu({
 /** One image of an asset (null version = the fixed original), loaded once through the cache. */
 export function usePreview(assetId: string | null, version: string | null) {
   const key = assetId ? previewKey(assetId, version) : '';
-  const [src, setSrc] = useState(() => (key ? (peekPreview(key) ?? '') : ''));
+  const cached = () => ({ key, src: key ? (peekPreview(key) ?? '') : '' });
+  const [loaded, setLoaded] = useState(cached);
+  // Another image: show what the cache has at once, not the previous image.
+  if (loaded.key !== key) setLoaded(cached());
   useEffect(() => {
+    if (!assetId) return;
     let alive = true;
-    if (!assetId) return setSrc('');
-    setSrc(peekPreview(key) ?? '');
     void cachedPreview(key, () =>
       api.versions
         .preview(assetId, version)
         .then((r): PreviewResult => (r.ok ? { ok: true, url: r.value.dataUrl } : r)),
     ).then((r) => {
-      if (alive) setSrc(r.ok ? r.url : '');
+      if (alive) setLoaded({ key, src: r.ok ? r.url : '' });
     });
     return () => {
       alive = false;
     };
-  }, [key]);
-  return src;
+  }, [key, assetId, version]);
+  return loaded.src;
 }
 const iconPaths = {
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',

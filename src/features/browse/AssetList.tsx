@@ -7,8 +7,8 @@ import type { Background } from './Inspector';
 import common from '../../styles/common.module.css';
 import layout from '../../styles/layout.module.css';
 
-const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1),
-  folderOf = (path: string) => path.slice(path.indexOf('/') + 1, path.lastIndexOf('/'));
+const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+const folderOf = (path: string) => path.slice(path.indexOf('/') + 1, path.lastIndexOf('/'));
 
 /** One asset: checkbox, original, name, replacement slot and status chip. */
 function AssetRow({
@@ -33,10 +33,38 @@ function AssetRow({
   openImage: (version: string | null) => void;
   dropReplacement: (e: React.DragEvent) => void;
 }) {
-  const active = st?.versions.find((v) => v.id === st.active),
-    pending = !!st && st.active !== st.deployed,
-    deployed = st?.versions.find((v) => v.id === st.deployed);
+  const active = st?.versions.find((v) => v.id === st.active);
+  const pending = !!st && st.active !== st.deployed;
+  const deployed = st?.versions.find((v) => v.id === st.deployed);
+  // The replacement slot shows the selected version, else the original when a version is in the
+  // game, else a drop hint.
+  let slot = <span className={layout.dropHint}>{t('拖入替換圖')}</span>;
+  if (active) {
+    slot = (
+      <Thumbnail
+        asset={a}
+        version={active.id}
+        className={layout.thumb}
+        onOpen={() => openImage(active.id)}
+      />
+    );
+  } else if (st?.deployed) {
+    slot = <Thumbnail asset={a} className={layout.thumb} onOpen={() => openImage(null)} />;
+  }
+  let chipClass = '';
+  let chipText = t('原圖');
+  if (a.error) {
+    chipClass = layout.chipError;
+    chipText = t('無法讀取');
+  } else if (pending) {
+    chipClass = layout.chipPending;
+    chipText = t('{0} 待套用', [active ? `V${active.number}` : t('原圖')]);
+  } else if (deployed) {
+    chipClass = layout.chipGame;
+    chipText = t('遊戲中 {0}', [`V${deployed.number}`]);
+  }
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- ↑↓ move the current row from the keyboard (useWorkspace)
     <article
       data-row={a.id}
       className={`${layout.row} ${current ? layout.current : ''}`}
@@ -80,30 +108,9 @@ function AssetRow({
         onDragOver={(e) => e.preventDefault()}
         onDrop={dropReplacement}
       >
-        {active ? (
-          <Thumbnail
-            asset={a}
-            version={active.id}
-            className={layout.thumb}
-            onOpen={() => openImage(active.id)}
-          />
-        ) : st?.deployed ? (
-          <Thumbnail asset={a} className={layout.thumb} onOpen={() => openImage(null)} />
-        ) : (
-          <span className={layout.dropHint}>{t('拖入替換圖')}</span>
-        )}
+        {slot}
       </div>
-      <span
-        className={`${layout.chip} ${a.error ? layout.chipError : pending ? layout.chipPending : deployed ? layout.chipGame : ''}`}
-      >
-        {a.error
-          ? t('無法讀取')
-          : pending
-            ? t('{0} 待套用', [active ? `V${active.number}` : t('原圖')])
-            : deployed
-              ? t('遊戲中 {0}', [`V${deployed.number}`])
-              : t('原圖')}
-      </span>
+      <span className={`${layout.chip} ${chipClass}`}>{chipText}</span>
     </article>
   );
 }
@@ -169,13 +176,13 @@ export function AssetList({
   openImage: (asset: Asset, version: string | null) => void;
   dropReplacement: (e: React.DragEvent, asset: Asset) => void;
 }) {
-  const shown = filtered.slice(0, limit),
-    eligible = filtered.filter((a) => !a.error),
-    allSelected = eligible.length > 0 && eligible.every((a) => selected.includes(a.id));
+  const shown = filtered.slice(0, limit);
+  const eligible = filtered.filter((a) => !a.error);
+  const allSelected = eligible.length > 0 && eligible.every((a) => selected.includes(a.id));
   // File names shared by more than one asset in view get their folder shown.
   const sameName = (() => {
-    const seen = new Set<string>(),
-      twice = new Set<string>();
+    const seen = new Set<string>();
+    const twice = new Set<string>();
     for (const a of filtered) {
       const name = fileName(a.path);
       (seen.has(name) ? twice : seen).add(name);

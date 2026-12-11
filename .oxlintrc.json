@@ -1,13 +1,82 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript"],
-  "categories": { "correctness": "error" },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/exhaustive-deps": "warn",
-    "react/set-state-in-effect": "warn",
-    "react/refs": "warn",
-    "react/purity": "warn"
+  // The usual rule sets of a React + TypeScript project, as oxlint offers them:
+  // ESLint recommended, typescript-eslint recommended, React and React Hooks (with the React
+  // Compiler rules), jsx-a11y, import, promise and the correctness rules of unicorn and oxc.
+  // Formatting is Prettier's job; nothing here is about layout.
+  // `npm run lint` must report nothing: the pre-commit hook fails on errors and warnings alike.
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "jsx-a11y", "import", "promise"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
   },
+  "env": { "browser": true, "es2024": true },
+  "rules": {
+    // ---- React ----
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // The JSX transform of React 17+ does not need React in scope.
+    "react/react-in-jsx-scope": "off",
+    // oxlint's own variant of exhaustive-deps; it also flags extra dependencies that an effect
+    // deliberately re-runs on. react-hooks/exhaustive-deps above is the standard one.
+    "react/exhaustive-effect-dependencies": "off",
+
+    // ---- accessibility ----
+    // Not part of jsx-a11y's recommended set: separators, tabs, status lines and progress bars
+    // use ARIA roles on elements styled for this window.
+    "jsx-a11y/prefer-tag-over-role": "off",
+
+    // ---- JavaScript ----
+    "eqeqeq": ["error", "smart"],
+    "no-var": "error",
+    "prefer-const": "error",
+    "object-shorthand": "error",
+    "prefer-template": "error",
+    // Braces whenever a statement spans lines; `if (x) return;` on one line stays allowed.
+    "curly": ["error", "multi-line"],
+    "no-console": "error",
+    // One variable per declaration, never `const a = 1, b = 2`.
+    "one-var": ["error", "never"],
+    "no-nested-ternary": "error",
+    // Keeps components from growing back into one 1,500-line file.
+    "max-lines": ["error", { "max": 600, "skipBlankLines": true, "skipComments": true }],
+
+    // ---- TypeScript ----
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/consistent-type-imports": "error",
+
+    // ---- modules ----
+    "import/no-duplicates": "error",
+    "import/no-cycle": "error",
+    "import/first": "error",
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+
+    // ---- promises ----
+    // A `.then` that only updates state need not return anything.
+    "promise/always-return": ["error", { "ignoreLastCallback": true }],
+    "promise/param-names": "error",
+    "promise/no-return-wrap": "error"
+  },
+  "overrides": [
+    {
+      // Node scripts and test drivers: they report on the console and run their steps one
+      // after another on purpose.
+      "files": ["scripts/**", "tests/**"],
+      "rules": {
+        "no-console": "off",
+        "no-await-in-loop": "off",
+        // `__TAURI_INTERNALS__` is Tauri's name, not ours.
+        "no-underscore-dangle": "off"
+      }
+    },
+    {
+      "files": ["tests/**/*.test.ts"],
+      "plugins": ["vitest"],
+      // Vitest's expect takes a message as its second argument.
+      "rules": { "vitest/valid-expect": ["error", { "maxArgs": 2 }] }
+    }
+  ],
   "ignorePatterns": ["node_modules", "out", "release", "target", "docs", ".claude"]
 }

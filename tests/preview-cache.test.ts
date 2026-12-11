@@ -38,14 +38,15 @@ it('does not keep failures, so the next request tries again', async () => {
   expect(calls).toBe(2);
 });
 
+/** A loader that resolves to `url`. */
+const loadUrl = (url: string) => async (): Promise<PreviewResult> => ({ ok: true, url });
 it('drops the least recently used images past the size budget', async () => {
   const big = 'x'.repeat(20 * 1024 * 1024);
-  const load = (url: string) => async (): Promise<PreviewResult> => ({ ok: true, url });
-  await cachedPreview('first', load(big + '1'));
-  await cachedPreview('second', load(big + '2'));
+  await cachedPreview('first', loadUrl(`${big}1`));
+  await cachedPreview('second', loadUrl(`${big}2`));
   peekPreview('first'); // used again: now the newest
-  await cachedPreview('third', load(big + '3'));
+  await cachedPreview('third', loadUrl(`${big}3`));
   expect(peekPreview('second')).toBeUndefined();
-  expect(peekPreview('first')).toBe(big + '1');
-  expect(peekPreview('third')).toBe(big + '3');
+  expect(peekPreview('first')).toBe(`${big}1`);
+  expect(peekPreview('third')).toBe(`${big}3`);
 });

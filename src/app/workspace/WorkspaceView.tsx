@@ -34,11 +34,12 @@ export function WorkspaceView({ workspace }: { workspace: Workspace }) {
       data-panel={inspectorOpen ? 'open' : 'closed'}
       style={
         {
-          '--panel-width': workspace.panelWidth + 'px',
-          '--side-width': workspace.sideWidth + 'px',
+          '--panel-width': `${workspace.panelWidth}px`,
+          '--side-width': `${workspace.sideWidth}px`,
         } as React.CSSProperties
       }
     >
+      {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus, jsx-a11y/no-noninteractive-element-interactions -- pointer-only splitter (drag, double-click to reset); a Tab stop would change keyboard order */}
       <div
         className={layout.sideResizer}
         role="separator"

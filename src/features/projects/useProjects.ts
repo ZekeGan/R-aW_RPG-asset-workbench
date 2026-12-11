@@ -12,12 +12,15 @@ export function useProjects({
   showError: (e: unknown) => void;
   notify: (toast: ToastState) => void;
 }) {
-  const [projects, setProjects] = useState<Project[]>([]),
-    [trashed, setTrashed] = useState<TrashedProject[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [trashed, setTrashed] = useState<TrashedProject[]>([]);
+  /** When the lists were read; "days left" in Recently deleted counts from here. */
+  const [checkedAt, setCheckedAt] = useState(() => Date.now());
   async function refresh() {
     const [p, tr] = await Promise.all([api.catalog.projects(), api.manager.trashed()]);
     setProjects(value(p));
     setTrashed(value(tr));
+    setCheckedAt(Date.now());
   }
   /** Delete = move to "Recently deleted", undoable from the toast. */
   async function trash(p: Project) {
@@ -43,5 +46,5 @@ export function useProjects({
       showError(e);
     }
   }
-  return { projects, trashed, refresh, trash, restore };
+  return { projects, trashed, checkedAt, refresh, trash, restore };
 }

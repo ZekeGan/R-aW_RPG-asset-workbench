@@ -28,7 +28,7 @@ const patterns = Object.keys(messages)
       }
       return escape(p);
     });
-    return { key, indexes, regex: new RegExp('^' + parts.join('') + '$') };
+    return { key, indexes, regex: new RegExp(`^${parts.join('')}$`) };
   });
 function format(text: string, args: unknown[]) {
   return text.replace(/\{(\d+)\}/g, (match, i) => (i in args ? String(args[i]) : match));
@@ -62,8 +62,10 @@ export function t(source: string, args: unknown[] = []): string {
   // "。"). The rest is translated too when it is itself a known message; paths and OS text come back unchanged.
   for (const prefix of Object.keys(messages)
     .filter((k) => /[：:。]$/.test(k))
-    .sort((a, b) => b.length - a.length))
-    if (source.startsWith(prefix) && source.length > prefix.length)
+    .toSorted((a, b) => b.length - a.length)) {
+    if (source.startsWith(prefix) && source.length > prefix.length) {
       return t(prefix) + t(source.slice(prefix.length));
+    }
+  }
   return source; // Unknown OS diagnostics may contain user paths; never transliterate them.
 }

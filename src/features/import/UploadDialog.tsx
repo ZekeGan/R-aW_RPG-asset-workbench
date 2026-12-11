@@ -17,9 +17,9 @@ export function UploadDialog({
   done: (next: VersionState) => Promise<void>;
   onBusy: (busy: boolean) => void;
 }) {
-  const [accepted, setAccepted] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+  const [accepted, setAccepted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   async function run(commit: boolean) {
     setBusy(true);
     onBusy(true);
