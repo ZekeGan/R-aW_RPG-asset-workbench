@@ -1,61 +1,61 @@
-import { messages as uiMessages, simplify } from './messages';
-import { errorMessages } from './error-messages';
-export const messages = { ...uiMessages, ...errorMessages };
-export const locales = ['zh-Hant', 'zh-Hans', 'en', 'ja'] as const;
-export type Locale = (typeof locales)[number];
+import { messages as uiMessages, simplify } from './messages'
+import { errorMessages } from './error-messages'
+export const messages = { ...uiMessages, ...errorMessages }
+export const locales = ['zh-Hant', 'zh-Hans', 'en', 'ja'] as const
+export type Locale = (typeof locales)[number]
 export function isLocale(value: unknown): value is Locale {
-  return locales.includes(value as Locale);
+  return locales.includes(value as Locale)
 }
-let locale: Locale = 'zh-Hant';
+let locale: Locale = 'zh-Hant'
 try {
-  const saved = globalThis.localStorage?.getItem('raw-locale');
-  if (isLocale(saved)) locale = saved;
+  const saved = globalThis.localStorage?.getItem('raw-locale')
+  if (isLocale(saved)) locale = saved
 } catch {}
-export const getLocale = () => locale;
+export const getLocale = () => locale
 export function setLocale(value: Locale) {
-  if (!isLocale(value)) throw Error('Invalid locale');
-  locale = value;
+  if (!isLocale(value)) throw Error('Invalid locale')
+  locale = value
 }
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const patterns = Object.keys(messages)
   .filter((k) => /\{\d+\}/.test(k))
   .map((key) => {
-    const indexes: number[] = [];
+    const indexes: number[] = []
     const parts = key.split(/(\{\d+\})/g).map((p) => {
       if (/^\{\d+\}$/.test(p)) {
-        indexes.push(Number(p.slice(1, -1)));
-        return '([\\s\\S]*?)';
+        indexes.push(Number(p.slice(1, -1)))
+        return '([\\s\\S]*?)'
       }
-      return escape(p);
-    });
-    return { key, indexes, regex: new RegExp(`^${parts.join('')}$`) };
-  });
+      return escape(p)
+    })
+    return { key, indexes, regex: new RegExp(`^${parts.join('')}$`) }
+  })
 function format(text: string, args: unknown[]) {
-  return text.replace(/\{(\d+)\}/g, (match, i) => (i in args ? String(args[i]) : match));
+  return text.replace(/\{(\d+)\}/g, (match, i) => (i in args ? String(args[i]) : match))
 }
 /** Only application-owned messages are translated; user names/paths are passed as parameters. */
 export function t(source: string, args: unknown[] = []): string {
-  const key = source.trim();
-  if (locale === 'zh-Hant') return format(source, args);
-  if (key === '透明通道：{0} → {1}') args = args.map((v) => t(String(v)));
-  const found = messages[key];
+  const key = source.trim()
+  if (locale === 'zh-Hant') return format(source, args)
+  if (key === '透明通道：{0} → {1}') args = args.map((v) => t(String(v)))
+  const found = messages[key]
   if (found) {
-    const text = locale === 'zh-Hans' ? simplify(key) : found[locale === 'en' ? 0 : 1];
+    const text = locale === 'zh-Hans' ? simplify(key) : found[locale === 'en' ? 0 : 1]
     return (
       source.slice(0, source.indexOf(key)) +
       format(text, args) +
       source.slice(source.indexOf(key) + key.length)
-    );
+    )
   }
-  if (args.length) return format(source, args);
-  if (source.startsWith('Error: ')) return t(source.slice(7));
+  if (args.length) return format(source, args)
+  if (source.startsWith('Error: ')) return t(source.slice(7))
   for (const p of patterns) {
-    const m = p.regex.exec(key);
+    const m = p.regex.exec(key)
     if (m) {
-      const values: unknown[] = [];
+      const values: unknown[] = []
       // A value that is itself an application word (such as 無) is translated; user paths never equal a key.
-      p.indexes.forEach((n, i) => (values[n] = messages[m[i + 1]] ? t(m[i + 1]) : m[i + 1]));
-      return t(p.key, values);
+      p.indexes.forEach((n, i) => (values[n] = messages[m[i + 1]] ? t(m[i + 1]) : m[i + 1]))
+      return t(p.key, values)
     }
   }
   // Composed domain errors append a path, an OS error or another message after a fixed prefix (ending in "：" or
@@ -64,8 +64,8 @@ export function t(source: string, args: unknown[] = []): string {
     .filter((k) => /[：:。]$/.test(k))
     .toSorted((a, b) => b.length - a.length)) {
     if (source.startsWith(prefix) && source.length > prefix.length) {
-      return t(prefix) + t(source.slice(prefix.length));
+      return t(prefix) + t(source.slice(prefix.length))
     }
   }
-  return source; // Unknown OS diagnostics may contain user paths; never transliterate them.
+  return source // Unknown OS diagnostics may contain user paths; never transliterate them.
 }

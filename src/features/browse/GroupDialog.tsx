@@ -1,10 +1,10 @@
-import { t } from '../../i18n';
-import { useState } from 'react';
-import type { Group } from '../../shared/contracts';
-import { Modal } from '../../shared/ui';
-import common from '../../styles/common.module.css';
+import { t } from '../../i18n'
+import { useState } from 'react'
+import type { Group } from '../../shared/contracts'
+import { Modal } from '../../shared/ui'
+import common from '../../styles/common.module.css'
 
-export type GroupAction = 'create' | 'rename' | 'add' | 'delete';
+export type GroupAction = 'create' | 'rename' | 'add' | 'delete'
 
 /**
  * Create or rename a custom group, add the ticked assets to one, or delete the current group.
@@ -20,20 +20,20 @@ export function GroupDialog({
   submit,
   close,
 }: {
-  action: GroupAction;
-  groups: Group[];
+  action: GroupAction
+  groups: Group[]
   /** The group being renamed or deleted. */
-  currentName: string | undefined;
-  initialName?: string;
-  initialTarget?: string;
-  busy: boolean;
-  submit: (name: string, target: string) => void;
-  close: () => void;
+  currentName: string | undefined
+  initialName?: string
+  initialTarget?: string
+  busy: boolean
+  submit: (name: string, target: string) => void
+  close: () => void
 }) {
-  const [name, setName] = useState(initialName);
-  const [target, setTarget] = useState(initialTarget);
+  const [name, setName] = useState(initialName)
+  const [target, setTarget] = useState(initialTarget)
   // What the dialog asks for: a name, the group to add to, or which group is deleted.
-  let field = <p>{currentName}</p>;
+  let field = <p>{currentName}</p>
   if (action === 'create' || action === 'rename') {
     field = (
       <label>
@@ -41,7 +41,7 @@ export function GroupDialog({
         {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- a dialog opened to type a name starts in its field */}
         <input autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
       </label>
-    );
+    )
   } else if (action === 'add') {
     field = (
       <select aria-label={t('目標群組')} value={target} onChange={(e) => setTarget(e.target.value)}>
@@ -51,7 +51,7 @@ export function GroupDialog({
           </option>
         ))}
       </select>
-    );
+    )
   }
   return (
     <Modal
@@ -80,5 +80,5 @@ export function GroupDialog({
         </button>
       </div>
     </Modal>
-  );
+  )
 }

@@ -1,9 +1,9 @@
-import { t } from '../../i18n';
-import { api } from '../../shared/tauri-bridge';
-import React, { useState } from 'react';
-import type { Asset, ImportDraft, VersionState } from '../../shared/contracts';
-import { Modal, value } from '../../shared/ui';
-import common from '../../styles/common.module.css';
+import { t } from '../../i18n'
+import { api } from '../../shared/tauri-bridge'
+import React, { useState } from 'react'
+import type { Asset, ImportDraft, VersionState } from '../../shared/contracts'
+import { Modal, value } from '../../shared/ui'
+import common from '../../styles/common.module.css'
 export function UploadDialog({
   asset,
   draft,
@@ -11,29 +11,29 @@ export function UploadDialog({
   done,
   onBusy,
 }: {
-  asset: Asset;
-  draft: ImportDraft;
-  close: () => void;
-  done: (next: VersionState) => Promise<void>;
-  onBusy: (busy: boolean) => void;
+  asset: Asset
+  draft: ImportDraft
+  close: () => void
+  done: (next: VersionState) => Promise<void>
+  onBusy: (busy: boolean) => void
 }) {
-  const [accepted, setAccepted] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [accepted, setAccepted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   async function run(commit: boolean) {
-    setBusy(true);
-    onBusy(true);
-    setError('');
+    setBusy(true)
+    onBusy(true)
+    setError('')
     try {
       if (commit) {
-        await done(value(await api.versions.commit(draft.token, accepted)));
-      } else value(await api.versions.discard(draft.token));
-      close();
+        await done(value(await api.versions.commit(draft.token, accepted)))
+      } else value(await api.versions.discard(draft.token))
+      close()
     } catch (e) {
-      setError(t(String(e)));
+      setError(t(String(e)))
     } finally {
-      setBusy(false);
-      onBusy(false);
+      setBusy(false)
+      onBusy(false)
     }
   }
   return (
@@ -76,5 +76,5 @@ export function UploadDialog({
         </button>
       </div>
     </Modal>
-  );
+  )
 }

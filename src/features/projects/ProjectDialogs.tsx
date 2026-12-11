@@ -1,18 +1,18 @@
-import { t } from '../../i18n';
-import { api } from '../../shared/tauri-bridge';
-import React, { useEffect, useState } from 'react';
-import type { Asset, CoverChoice, Preview, Project } from '../../shared/contracts';
-import { Modal, value } from '../../shared/ui';
-import { Thumbnail } from '../browse/Thumbnail';
-import common from '../../styles/common.module.css';
+import { t } from '../../i18n'
+import { api } from '../../shared/tauri-bridge'
+import React, { useEffect, useState } from 'react'
+import type { Asset, CoverChoice, Preview, Project } from '../../shared/contracts'
+import { Modal, value } from '../../shared/ui'
+import { Thumbnail } from '../browse/Thumbnail'
+import common from '../../styles/common.module.css'
 
-const noAssets: string[] = [];
+const noAssets: string[] = []
 
 /** The line under an asset in the picker: already in the group, unreadable, or its size. */
 function pickerNote(a: Asset, excluded: string[]) {
-  if (excluded.includes(a.id)) return t('已加入群組');
-  if (a.error) return t(a.error);
-  return `${a.width} × ${a.height} · PNG`;
+  if (excluded.includes(a.id)) return t('已加入群組')
+  if (a.error) return t(a.error)
+  return `${a.width} × ${a.height} · PNG`
 }
 
 export function AssetPicker({
@@ -23,24 +23,24 @@ export function AssetPicker({
   close,
   submit,
 }: {
-  assets: Asset[];
-  excluded?: string[];
-  multiple?: boolean;
-  title: string;
-  close: () => void;
-  submit: (ids: string[]) => Promise<void>;
+  assets: Asset[]
+  excluded?: string[]
+  multiple?: boolean
+  title: string
+  close: () => void
+  submit: (ids: string[]) => Promise<void>
 }) {
-  const [search, setSearch] = useState('');
-  const [folder, setFolder] = useState('');
-  const [selected, setSelected] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const folders = [...new Set(assets.map((a) => a.path.split('/').slice(0, -1).join('/')))];
+  const [search, setSearch] = useState('')
+  const [folder, setFolder] = useState('')
+  const [selected, setSelected] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const folders = [...new Set(assets.map((a) => a.path.split('/').slice(0, -1).join('/')))]
   const shown = assets.filter(
     (a) =>
       (!folder || a.path.startsWith(`${folder}/`)) &&
       a.path.toLowerCase().includes(search.toLowerCase()),
-  );
+  )
   return (
     <Modal title={title} close={close} busy={busy}>
       <div className={common.pickerFilters}>
@@ -72,8 +72,8 @@ export function AssetPicker({
                 checked={selected.includes(a.id)}
                 onChange={(e) =>
                   setSelected((ids) => {
-                    if (!multiple) return [a.id];
-                    return e.target.checked ? [...ids, a.id] : ids.filter((id) => id !== a.id);
+                    if (!multiple) return [a.id]
+                    return e.target.checked ? [...ids, a.id] : ids.filter((id) => id !== a.id)
                   })
                 }
               />
@@ -97,17 +97,17 @@ export function AssetPicker({
           className={common.primary}
           disabled={busy || !selected.length}
           onClick={() => {
-            setBusy(true);
+            setBusy(true)
             void submit(selected)
               .catch((e) => setError(t(String(e))))
-              .finally(() => setBusy(false));
+              .finally(() => setBusy(false))
           }}
         >
           {multiple ? t('加入素材') : t('選擇封面')}
         </button>
       </div>
     </Modal>
-  );
+  )
 }
 
 export function ProjectSettings({
@@ -116,41 +116,41 @@ export function ProjectSettings({
   close,
   saved,
 }: {
-  project: Project;
-  assets: Asset[];
-  close: () => void;
-  saved: (p: Project) => void;
+  project: Project
+  assets: Asset[]
+  close: () => void
+  saved: (p: Project) => void
 }) {
-  const [name, setName] = useState(project.name);
-  const [cover, setCover] = useState<CoverChoice>({ kind: 'keep' });
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [picker, setPicker] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [name, setName] = useState(project.name)
+  const [cover, setCover] = useState<CoverChoice>({ kind: 'keep' })
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [picker, setPicker] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   useEffect(() => {
-    let alive = true;
+    let alive = true
     void api.manager
       .cover(project.id)
       .then((r) => {
-        if (alive) setPreview(value(r));
+        if (alive) setPreview(value(r))
       })
       .catch((e) => {
-        if (alive) setError(t(String(e)));
-      });
+        if (alive) setError(t(String(e)))
+      })
     return () => {
-      alive = false;
-      void api.manager.discardCover();
-    };
-  }, [project.id]);
+      alive = false
+      void api.manager.discardCover()
+    }
+  }, [project.id])
   async function run(fn: () => Promise<void>) {
-    setBusy(true);
-    setError('');
+    setBusy(true)
+    setError('')
     try {
-      await fn();
+      await fn()
     } catch (e) {
-      setError(t(String(e)));
+      setError(t(String(e)))
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
   }
   return (
@@ -182,10 +182,10 @@ export function ProjectSettings({
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                const d = value(await api.manager.chooseCover(project.id));
+                const d = value(await api.manager.chooseCover(project.id))
                 if (d) {
-                  setCover({ kind: 'import', token: d.token });
-                  setPreview(d.preview);
+                  setCover({ kind: 'import', token: d.token })
+                  setPreview(d.preview)
                 }
               })
             }
@@ -195,8 +195,8 @@ export function ProjectSettings({
           <button
             disabled={busy}
             onClick={() => {
-              setCover({ kind: 'reset' });
-              setPreview(null);
+              setCover({ kind: 'reset' })
+              setPreview(null)
             }}
           >
             {t('恢復預設封面')}
@@ -208,10 +208,10 @@ export function ProjectSettings({
           disabled={busy}
           onClick={() =>
             void run(async () => {
-              const p = value(await api.manager.relink(project.id));
+              const p = value(await api.manager.relink(project.id))
               if (p) {
-                saved(p);
-                setError(t('遊戲位置已重新連結並保存'));
+                saved(p)
+                setError(t('遊戲位置已重新連結並保存'))
               }
             })
           }
@@ -228,8 +228,8 @@ export function ProjectSettings({
             disabled={busy || !name.trim()}
             onClick={() =>
               void run(async () => {
-                saved(value(await api.manager.saveProject(project.id, name, cover)));
-                close();
+                saved(value(await api.manager.saveProject(project.id, name, cover)))
+                close()
               })
             }
           >
@@ -244,14 +244,14 @@ export function ProjectSettings({
           multiple={false}
           close={() => setPicker(false)}
           submit={async (ids) => {
-            setPreview(value(await api.versions.preview(ids[0], null)));
-            setCover({ kind: 'asset', id: ids[0] });
-            setPicker(false);
+            setPreview(value(await api.versions.preview(ids[0], null)))
+            setCover({ kind: 'asset', id: ids[0] })
+            setPicker(false)
           }}
         />
       )}
     </>
-  );
+  )
 }
 
 export function DeleteProject({
@@ -260,15 +260,15 @@ export function DeleteProject({
   deleted,
 }: {
   /** A listed project being retried, or one in "Recently deleted". */
-  project: Pick<Project, 'id' | 'name' | 'root'>;
-  close: () => void;
-  deleted: () => void;
+  project: Pick<Project, 'id' | 'name' | 'root'>
+  close: () => void
+  deleted: () => void
 }) {
-  const [confirmed, setConfirmed] = useState(false);
-  const [abandon, setAbandon] = useState(false);
-  const [pending, setPending] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [confirmed, setConfirmed] = useState(false)
+  const [abandon, setAbandon] = useState(false)
+  const [pending, setPending] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   useEffect(() => {
     void api.operations
       .list(project.id)
@@ -277,8 +277,8 @@ export function DeleteProject({
           value(r).some((o) => !['committed', 'recovered', 'cancelled'].includes(o.status)),
         ),
       )
-      .catch((e) => setError(t(String(e))));
-  }, [project.id]);
+      .catch((e) => setError(t(String(e))))
+  }, [project.id])
   return (
     <Modal title={t('永久刪除專案「{0}」？', [project.name])} close={close} busy={busy}>
       <p className={common.path}>
@@ -320,23 +320,23 @@ export function DeleteProject({
           className={common.danger}
           disabled={busy || pending === null || !confirmed || (!!pending && !abandon)}
           onClick={() => {
-            setBusy(true);
+            setBusy(true)
             void api.manager
               .deleteProject(project.id, confirmed, abandon)
               .then((r) => {
-                value(r);
+                value(r)
                 try {
-                  localStorage.removeItem(`sidebar:${project.id}`);
+                  localStorage.removeItem(`sidebar:${project.id}`)
                 } catch {}
-                deleted();
+                deleted()
               })
               .catch((e) => setError(t('清理未完成，可重試：{0}', [String(e)])))
-              .finally(() => setBusy(false));
+              .finally(() => setBusy(false))
           }}
         >
           {busy ? t('清理中…') : t('永久刪除')}
         </button>
       </div>
     </Modal>
-  );
+  )
 }

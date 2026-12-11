@@ -189,13 +189,13 @@ SQLite 設定驗證失敗|SQLite configuration verification failed|SQLite 設定
 操作紀錄損壞：|Operation record is damaged:|操作記録が破損しています：
 未知的專案狀態：|Unknown project status:|不明なプロジェクト状態：
 未知的引擎：|Unknown engine:|不明なエンジン：
-`;
+`
 export const errorMessages: Record<string, [string, string]> = Object.fromEntries(
   rows
     .trim()
     .split('\n')
     .map((line) => {
-      const [key, en, ja] = line.split('|').map((s) => s.replaceAll('\\n', '\n'));
-      return [key, [en, ja]];
+      const [key, en, ja] = line.split('|').map((s) => s.replaceAll('\\n', '\n'))
+      return [key, [en, ja]]
     }),
-);
+)

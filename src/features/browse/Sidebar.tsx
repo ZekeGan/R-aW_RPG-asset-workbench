@@ -1,12 +1,12 @@
-import { t } from '../../i18n';
-import React, { useState } from 'react';
-import type { Asset, Group } from '../../shared/contracts';
-import { Icon } from '../../shared/ui';
-import common from '../../styles/common.module.css';
-import layout from '../../styles/layout.module.css';
+import { t } from '../../i18n'
+import React, { useState } from 'react'
+import type { Asset, Group } from '../../shared/contracts'
+import { Icon } from '../../shared/ui'
+import common from '../../styles/common.module.css'
+import layout from '../../styles/layout.module.css'
 
 /** The expand/collapse arrow of a section or folder. */
-const arrow = (open: boolean) => <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />;
+const arrow = (open: boolean) => <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
 
 export function Sidebar({
   projectId,
@@ -19,49 +19,49 @@ export function Sidebar({
   choose,
   create,
 }: {
-  projectId: string;
-  assets: Asset[];
-  groups: Group[];
+  projectId: string
+  assets: Asset[]
+  groups: Group[]
   /** Assets whose selection is not in the game yet, shown as a count beside each folder. */
-  pending: string[];
+  pending: string[]
   /** Assets whose selected version is the one in the game. */
-  live: string[];
-  folder: string;
-  group: string;
-  choose: (folder: string, group: string) => void;
-  create: () => void;
+  live: string[]
+  folder: string
+  group: string
+  choose: (folder: string, group: string) => void
+  create: () => void
 }) {
-  const key = `sidebar:${projectId}`;
+  const key = `sidebar:${projectId}`
   const [closed, setClosed] = useState<string[]>(() => {
     try {
-      const v = JSON.parse(localStorage.getItem(key) || '[]');
-      return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+      const v = JSON.parse(localStorage.getItem(key) || '[]')
+      return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
     } catch {
-      return [];
+      return []
     }
-  });
+  })
   const toggle = (id: string) =>
     setClosed((old) => {
-      const next = old.includes(id) ? old.filter((x) => x !== id) : [...old, id];
+      const next = old.includes(id) ? old.filter((x) => x !== id) : [...old, id]
       try {
-        localStorage.setItem(key, JSON.stringify(next));
+        localStorage.setItem(key, JSON.stringify(next))
       } catch {}
-      return next;
-    });
+      return next
+    })
   const folders = [
     ...new Set(
       assets.flatMap((a) => {
-        const parts = a.path.split('/').slice(0, -1);
-        return parts.map((_, i) => parts.slice(0, i + 1).join('/'));
+        const parts = a.path.split('/').slice(0, -1)
+        return parts.map((_, i) => parts.slice(0, i + 1).join('/'))
       }),
     ),
-  ].toSorted();
-  const pendingSet = new Set(pending);
-  const liveSet = new Set(live);
+  ].toSorted()
+  const pendingSet = new Set(pending)
+  const liveSet = new Set(live)
   /** Yellow pending count, green in-game count (both hidden at 0), then the grey total. */
   const counts = (ids: string[]) => {
-    const p = ids.filter((id) => pendingSet.has(id)).length;
-    const g = ids.filter((id) => liveSet.has(id)).length;
+    const p = ids.filter((id) => pendingSet.has(id)).length
+    const g = ids.filter((id) => liveSet.has(id)).length
     return (
       <span
         className={layout.counts}
@@ -71,8 +71,8 @@ export function Sidebar({
         {g > 0 && <span className={layout.badgeLive}>{g}</span>}
         <small>{ids.length}</small>
       </span>
-    );
-  };
+    )
+  }
   return (
     <>
       <button
@@ -96,7 +96,7 @@ export function Sidebar({
                 !folders.some((parent) => f.startsWith(`${parent}/`) && closed.includes(parent)),
             )
             .map((f) => {
-              const children = folders.some((x) => x.startsWith(`${f}/`));
+              const children = folders.some((x) => x.startsWith(`${f}/`))
               return (
                 <div
                   className={common.folderBranch}
@@ -125,7 +125,7 @@ export function Sidebar({
                     {counts(assets.filter((a) => a.path.startsWith(`${f}/`)).map((a) => a.id))}
                   </button>
                 </div>
-              );
+              )
             })}
         </>
       )}
@@ -158,5 +158,5 @@ export function Sidebar({
         </>
       )}
     </>
-  );
+  )
 }

@@ -1,32 +1,32 @@
-import { t } from '../../i18n';
-import { Icon, Menu } from '../../shared/ui';
-import { useWindowWidth } from '../../shared/useWindowWidth';
-import type { StatusFilter } from '../../features/browse/useAssetFilter';
-import type { Workspace } from './useWorkspace';
-import common from '../../styles/common.module.css';
-import layout from '../../styles/layout.module.css';
+import { t } from '../../i18n'
+import { Icon, Menu } from '../../shared/ui'
+import { useWindowWidth } from '../../shared/useWindowWidth'
+import type { StatusFilter } from '../../features/browse/useAssetFilter'
+import type { Workspace } from './useWorkspace'
+import common from '../../styles/common.module.css'
+import layout from '../../styles/layout.module.css'
 
 const statusTabs: [StatusFilter, string][] = [
   ['all', t('全部')],
   ['pending', t('待套用')],
   ['deployed', t('遊戲中')],
   ['warnings', t('有注意事項')],
-];
+]
 
 /**
  * The title bar's middle while a project is open: its name, search, status filter, batch import
  * and the "more" menu. Controls collapse as the window narrows, in the order DESIGN.md gives.
  */
 export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
-  const { filter, locked } = workspace;
-  const width = useWindowWidth();
+  const { filter, locked } = workspace
+  const width = useWindowWidth()
   const compact = {
     searchIcon: width < 1000,
     tabsSelect: width < 900,
     batchIcon: width < 820,
     batchInMenu: width < 700,
-  };
-  if (!workspace.project) return null;
+  }
+  if (!workspace.project) return null
   return (
     <>
       <span className={layout.projectName} title={workspace.project.name} data-tauri-drag-region>
@@ -132,5 +132,5 @@ export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
       )}
       {workspace.busy && <small className={layout.busy}>{t('處理中…')}</small>}
     </>
-  );
+  )
 }

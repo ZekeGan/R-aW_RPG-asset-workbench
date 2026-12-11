@@ -1,14 +1,14 @@
-import { t } from '../i18n';
-import { api } from './tauri-bridge';
-import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import type { Preview, Result } from './contracts';
-import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache';
-import common from '../styles/common.module.css';
-import layout from '../styles/layout.module.css';
+import { t } from '../i18n'
+import { api } from './tauri-bridge'
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { Preview, Result } from './contracts'
+import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache'
+import common from '../styles/common.module.css'
+import layout from '../styles/layout.module.css'
 export function value<T>(r: Result<T>): T {
-  if (!r.ok) throw Error(r.error);
-  return r.value;
+  if (!r.ok) throw Error(r.error)
+  return r.value
 }
 export function Modal({
   title,
@@ -18,56 +18,56 @@ export function Modal({
   wide = false,
   full = false,
 }: {
-  title: string;
-  close: () => void;
-  busy?: boolean;
-  children: React.ReactNode;
-  wide?: boolean;
-  full?: boolean;
+  title: string
+  close: () => void
+  busy?: boolean
+  children: React.ReactNode
+  wide?: boolean
+  full?: boolean
 }) {
-  const ref = useRef<HTMLElement>(null);
-  const onEscape = useEffectEvent(close);
+  const ref = useRef<HTMLElement>(null)
+  const onEscape = useEffectEvent(close)
   useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    ref.current?.focus();
+    const previous = document.activeElement as HTMLElement | null
+    ref.current?.focus()
     const key = (e: KeyboardEvent) => {
-      const dialogs = document.querySelectorAll('[role="dialog"]');
-      if (dialogs[dialogs.length - 1] !== ref.current) return;
+      const dialogs = document.querySelectorAll('[role="dialog"]')
+      if (dialogs[dialogs.length - 1] !== ref.current) return
       if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (!busy) onEscape();
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!busy) onEscape()
       }
       if (e.key === 'Tab') {
         const nodes = Array.from(
           ref.current?.querySelectorAll<HTMLElement>(
             'button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]',
           ) ?? [],
-        );
+        )
         if (!nodes.length) {
-          e.preventDefault();
-          return;
+          e.preventDefault()
+          return
         }
-        const first = nodes[0];
-        const last = nodes[nodes.length - 1];
+        const first = nodes[0]
+        const last = nodes[nodes.length - 1]
         if (
           e.shiftKey &&
           (document.activeElement === first || document.activeElement === ref.current)
         ) {
-          e.preventDefault();
-          last.focus();
+          e.preventDefault()
+          last.focus()
         } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
+          e.preventDefault()
+          first.focus()
         }
       }
-    };
-    document.addEventListener('keydown', key, true);
+    }
+    document.addEventListener('keydown', key, true)
     return () => {
-      document.removeEventListener('keydown', key, true);
-      previous?.focus();
-    };
-  }, [busy]);
+      document.removeEventListener('keydown', key, true)
+      previous?.focus()
+    }
+  }, [busy])
   return createPortal(
     <div className={`${common.app} ${common.overlay} ${full ? common.fullOverlay : ''}`}>
       <section
@@ -88,38 +88,38 @@ export function Modal({
       </section>
     </div>,
     document.body,
-  );
+  )
 }
 export function ImageViewer({ preview, close }: { preview: Preview; close: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
-  const [scale, setScale] = useState<number | null>(null);
-  const fitting = useRef(true);
+  const box = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null)
+  const [scale, setScale] = useState<number | null>(null)
+  const fitting = useRef(true)
   const fit = () => {
-    const b = box.current;
+    const b = box.current
     if (b) {
       setScale(
         Math.max(
           0.01,
           Math.min((b.clientWidth - 32) / preview.width, (b.clientHeight - 32) / preview.height),
         ),
-      );
+      )
     }
-  };
-  const fitToBox = useEffectEvent(fit);
+  }
+  const fitToBox = useEffectEvent(fit)
   // Fit a new image, and keep fitting while the window resizes until the user zooms.
   useEffect(() => {
-    fitToBox();
+    fitToBox()
     const observer = new ResizeObserver(() => {
-      if (fitting.current) fitToBox();
-    });
-    if (box.current) observer.observe(box.current);
-    return () => observer.disconnect();
-  }, [preview]);
+      if (fitting.current) fitToBox()
+    })
+    if (box.current) observer.observe(box.current)
+    return () => observer.disconnect()
+  }, [preview])
   const zoom = (fn: (z: number | null) => number) => {
-    fitting.current = false;
-    setScale(fn);
-  };
+    fitting.current = false
+    setScale(fn)
+  }
   return (
     <Modal title={preview.name} close={close} full>
       <div className={common.viewerTools}>
@@ -133,8 +133,8 @@ export function ImageViewer({ preview, close }: { preview: Preview; close: () =>
         <button onClick={() => zoom(() => 1)}>100%</button>
         <button
           onClick={() => {
-            fitting.current = true;
-            fit();
+            fitting.current = true
+            fit()
           }}
         >
           {t('適合畫面')}
@@ -151,15 +151,15 @@ export function ImageViewer({ preview, close }: { preview: Preview; close: () =>
           zoom((z) => Math.min(8, Math.max(0.05, (z ?? 1) * (e.deltaY > 0 ? 0.9 : 1.1))))
         }
         onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          const b = box.current!;
-          drag.current = { x: e.clientX, y: e.clientY, left: b.scrollLeft, top: b.scrollTop };
-          e.currentTarget.setPointerCapture(e.pointerId);
+          if (e.button !== 0) return
+          const b = box.current!
+          drag.current = { x: e.clientX, y: e.clientY, left: b.scrollLeft, top: b.scrollTop }
+          e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={(e) => {
           if (drag.current) {
-            box.current!.scrollLeft = drag.current.left - (e.clientX - drag.current.x);
-            box.current!.scrollTop = drag.current.top - (e.clientY - drag.current.y);
+            box.current!.scrollLeft = drag.current.left - (e.clientX - drag.current.x)
+            box.current!.scrollTop = drag.current.top - (e.clientY - drag.current.y)
           }
         }}
         onPointerUp={() => (drag.current = null)}
@@ -177,20 +177,20 @@ export function ImageViewer({ preview, close }: { preview: Preview; close: () =>
         />
       </div>
     </Modal>
-  );
+  )
 }
 /** What the toast shows; `undo` makes the action reversible from the toast or with Ctrl+Z. */
 export interface ToastState {
-  text: string;
-  undo?: () => Promise<void>;
+  text: string
+  undo?: () => Promise<void>
 }
 export function Toast({ toast, close }: { toast: ToastState; close: () => void }) {
-  const onTimeout = useEffectEvent(close);
+  const onTimeout = useEffectEvent(close)
   // Each new toast gets its own 8 s.
   useEffect(() => {
-    const timer = setTimeout(() => onTimeout(), 8000);
-    return () => clearTimeout(timer);
-  }, [toast]);
+    const timer = setTimeout(() => onTimeout(), 8000)
+    return () => clearTimeout(timer)
+  }, [toast])
   return (
     <div className={layout.toast} role="status">
       <span>{toast.text}</span>
@@ -198,9 +198,9 @@ export function Toast({ toast, close }: { toast: ToastState; close: () => void }
         <button
           className={layout.toastUndo}
           onClick={() => {
-            const undo = toast.undo!;
-            close();
-            void undo();
+            const undo = toast.undo!
+            close()
+            void undo()
           }}
         >
           {t('復原')}
@@ -210,7 +210,7 @@ export function Toast({ toast, close }: { toast: ToastState; close: () => void }
         <Icon name="close" />
       </button>
     </div>
-  );
+  )
 }
 /** A button that opens a small list of actions; closes on choice, Escape or a click elsewhere. */
 export function Menu({
@@ -218,27 +218,27 @@ export function Menu({
   items,
   disabled = false,
 }: {
-  label: React.ReactNode;
-  items: { label: string; run: () => void; disabled?: boolean }[];
-  disabled?: boolean;
+  label: React.ReactNode
+  items: { label: string; run: () => void; disabled?: boolean }[]
+  disabled?: boolean
 }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (!open) return;
+    if (!open) return
     const away = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
+    }
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', away);
-    document.addEventListener('keydown', key);
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', away)
+    document.addEventListener('keydown', key)
     return () => {
-      document.removeEventListener('mousedown', away);
-      document.removeEventListener('keydown', key);
-    };
-  }, [open]);
+      document.removeEventListener('mousedown', away)
+      document.removeEventListener('keydown', key)
+    }
+  }, [open])
   return (
     <div className={layout.menu} ref={ref}>
       <button
@@ -257,8 +257,8 @@ export function Menu({
               role="menuitem"
               disabled={item.disabled}
               onClick={() => {
-                setOpen(false);
-                item.run();
+                setOpen(false)
+                item.run()
               }}
             >
               {item.label}
@@ -267,30 +267,30 @@ export function Menu({
         </div>
       )}
     </div>
-  );
+  )
 }
 /** One image of an asset (null version = the fixed original), loaded once through the cache. */
 export function usePreview(assetId: string | null, version: string | null) {
-  const key = assetId ? previewKey(assetId, version) : '';
-  const cached = () => ({ key, src: key ? (peekPreview(key) ?? '') : '' });
-  const [loaded, setLoaded] = useState(cached);
+  const key = assetId ? previewKey(assetId, version) : ''
+  const cached = () => ({ key, src: key ? (peekPreview(key) ?? '') : '' })
+  const [loaded, setLoaded] = useState(cached)
   // Another image: show what the cache has at once, not the previous image.
-  if (loaded.key !== key) setLoaded(cached());
+  if (loaded.key !== key) setLoaded(cached())
   useEffect(() => {
-    if (!assetId) return;
-    let alive = true;
+    if (!assetId) return
+    let alive = true
     void cachedPreview(key, () =>
       api.versions
         .preview(assetId, version)
         .then((r): PreviewResult => (r.ok ? { ok: true, url: r.value.dataUrl } : r)),
     ).then((r) => {
-      if (alive) setLoaded({ key, src: r.ok ? r.url : '' });
-    });
+      if (alive) setLoaded({ key, src: r.ok ? r.url : '' })
+    })
     return () => {
-      alive = false;
-    };
-  }, [key, assetId, version]);
-  return loaded.src;
+      alive = false
+    }
+  }, [key, assetId, version])
+  return loaded.src
 }
 const iconPaths = {
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
@@ -321,11 +321,11 @@ const iconPaths = {
   // Filled status marks.
   dot: 'M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10',
   diamond: 'M12 5l7 7-7 7-7-7z',
-};
-export type IconName = keyof typeof iconPaths;
+}
+export type IconName = keyof typeof iconPaths
 /** Line icons in one style (24 grid, 1.7 stroke, current text color); `dot` and `diamond` are filled. */
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
-  const filled = name === 'dot' || name === 'diamond';
+  const filled = name === 'dot' || name === 'diamond'
   return (
     <svg
       width={size}
@@ -341,5 +341,5 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     >
       <path d={iconPaths[name]} />
     </svg>
-  );
+  )
 }
