@@ -6,7 +6,9 @@ use image::imageops::FilterType;
 use raw_core::png::ImageInfo;
 use raw_core::{Error, Result};
 use serde::Serialize;
+use raw_core::versions::ImageSource;
 use std::io::Cursor;
+use std::sync::{Condvar, Mutex};
 
 /// Thumbnails fit inside this box, like `sharp.resize({ fit: 'inside' })`.
 const THUMB_WIDTH: u32 = 1200;
@@ -63,6 +65,50 @@ fn shrink(png: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// Standard base64 with padding (RFC 4648), as `Buffer.toString('base64')`.
+/// Previews decoding at once: each may hold a large image in memory, so a page full of
+/// thumbnails must not decode all of them together.
+static BUSY: Mutex<usize> = Mutex::new(0);
+static FREE: Condvar = Condvar::new();
+
+fn limit() -> usize {
+    std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 4)
+}
+
+/// Run `f` once fewer than [`limit`] previews are running.
+pub fn gated<T>(f: impl FnOnce() -> T) -> T {
+    struct Slot;
+    impl Drop for Slot {
+        fn drop(&mut self) {
+            *BUSY.lock().unwrap_or_else(|e| e.into_inner()) -= 1;
+            FREE.notify_one();
+        }
+    }
+    let mut busy = BUSY.lock().unwrap_or_else(|e| e.into_inner());
+    while *busy >= limit() {
+        busy = FREE.wait(busy).unwrap_or_else(|e| e.into_inner());
+    }
+    *busy += 1;
+    drop(busy);
+    let _slot = Slot;
+    f()
+}
+
+/// Thumbnail of a stored image, read and verified outside the core lock. The stored file was
+/// validated when it was imported, so only its SHA-256 is checked here (see `ImageSource`).
+pub fn stored_thumbnail(source: ImageSource, name: String) -> Result<Preview> {
+    gated(|| {
+        let png = source.read()?;
+        let info = ImageInfo {
+            name,
+            width: source.width,
+            height: source.height,
+            has_alpha: source.has_alpha,
+            sha256: source.png_sha256(&png),
+        };
+        thumbnail(info, &png)
+    })
+}
+
 pub fn base64(bytes: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
@@ -84,6 +130,32 @@ pub fn base64(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gate_limits_parallel_previews() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Arc;
+        let (now, peak) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let threads: Vec<_> = (0..12)
+            .map(|_| {
+                let (now, peak) = (Arc::clone(&now), Arc::clone(&peak));
+                std::thread::spawn(move || {
+                    gated(|| {
+                        let running = now.fetch_add(1, Ordering::SeqCst) + 1;
+                        peak.fetch_max(running, Ordering::SeqCst);
+                        std::thread::sleep(std::time::Duration::from_millis(20));
+                        now.fetch_sub(1, Ordering::SeqCst);
+                    })
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        let peak = peak.load(Ordering::SeqCst);
+        assert!(peak >= 2 && peak <= limit(), "peak {peak}, limit {}", limit());
+        assert_eq!(*BUSY.lock().unwrap(), 0, "every slot is given back");
+    }
 
     #[test]
     fn base64_matches_rfc_4648_vectors() {

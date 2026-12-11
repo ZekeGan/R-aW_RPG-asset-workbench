@@ -4,8 +4,8 @@
 //! bridge translates them with `t()` exactly like the Electron main process did.
 //! Argument shapes are checked by serde; a wrong type is rejected before the command runs.
 
-use crate::preview::{Preview, full, thumbnail};
-use crate::state::{BUSY, Core, Replacement, Shared, invalid, read, write};
+use crate::preview::{Preview, full, stored_thumbnail, thumbnail};
+use crate::state::{BUSY, Core, Replacement, Shared, invalid, read, read_then, write};
 use raw_core::batch::{BatchFile, Pairing};
 use raw_core::catalog::{self, Availability};
 use raw_core::codec::png_path;
@@ -211,12 +211,16 @@ pub async fn version_discard(app: App<'_>, token: String) -> Reply<()> {
 
 #[tauri::command]
 pub async fn version_preview(app: App<'_>, id: String, version: Option<String>) -> Reply<Preview> {
-    read(&app, move |_, c| {
-        let v = c.versions();
-        let bytes = v.bytes(&id, version.as_deref())?;
-        let info = validate_png(&bytes, &png_path(&v.asset(&id)?.path), version.is_some())?;
-        thumbnail(info, &bytes)
-    })
+    // Only the lookup holds the core lock; reading, verifying and shrinking run outside it,
+    // several at a time (see `preview::gated`).
+    read_then(
+        &app,
+        move |_, c| {
+            let v = c.versions();
+            Ok((v.source(&id, version.as_deref())?, png_path(&v.asset(&id)?.path)))
+        },
+        |(source, name)| stored_thumbnail(source, name),
+    )
     .await
 }
 

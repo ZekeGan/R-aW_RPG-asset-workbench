@@ -2,6 +2,7 @@ import { t } from '../shared/i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Asset } from '../shared/contracts';
 import { Icon } from './ui';
+import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache';
 import s from './workbench.module.css';
 export function Thumbnail({
   asset,
@@ -12,23 +13,30 @@ export function Thumbnail({
   version?: string | null;
   onOpen?: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null),
-    [src, setSrc] = useState(''),
+  const key = previewKey(asset.id, version),
+    ref = useRef<HTMLDivElement>(null),
+    // A thumbnail seen before shows at once, without waiting to scroll into view.
+    [src, setSrc] = useState(() => peekPreview(key) ?? ''),
     [error, setError] = useState('');
   useEffect(() => {
     let alive = true,
       started = false;
-    setSrc('');
+    const cached = peekPreview(key);
+    setSrc(cached ?? '');
     setError('');
+    if (cached !== undefined) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting) || started || asset.error) return;
         started = true;
-        void window.versions
-          .preview(asset.id, version)
+        void cachedPreview(key, () =>
+          window.versions
+            .preview(asset.id, version)
+            .then((r): PreviewResult => (r.ok ? { ok: true, url: r.value.dataUrl } : r)),
+        )
           .then((r) => {
             if (alive) {
-              if (r.ok) setSrc(r.value.dataUrl);
+              if (r.ok) setSrc(r.url);
               else setError(r.error);
             }
           })
@@ -43,7 +51,7 @@ export function Thumbnail({
       alive = false;
       observer.disconnect();
     };
-  }, [asset.id, version]);
+  }, [key, asset.error]);
   const content = (
     <div ref={ref} className={s.image}>
       {src ? (

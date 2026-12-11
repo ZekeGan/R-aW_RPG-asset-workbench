@@ -61,6 +61,47 @@ pub struct ImportItem {
     pub large_accepted: bool,
 }
 
+/// A stored PNG of an asset, as [`Versions::source`] finds it. Its size and transparency come
+/// from the database: the file was fully validated when it was imported and is only checked
+/// against its SHA-256 when read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImageSource {
+    pub file: PathBuf,
+    /// SHA-256 the stored file must have; anything else is a damaged backup.
+    pub hash: String,
+    /// The asset's path in the game (decides the container format of the original).
+    pub game_path: String,
+    /// `Some` for the original, which keeps the game's own bytes: the project's key, `None`
+    /// inside when the game is not encrypted. Versions are stored as plain PNG.
+    pub key: Option<Option<String>>,
+    pub width: u32,
+    pub height: u32,
+    pub has_alpha: bool,
+}
+
+impl ImageSource {
+    /// Read and verify the file, then decode the game container if needed. Needs no database.
+    pub fn read(&self) -> Result<Vec<u8>> {
+        let b = stable_read(&self.file, MAX_BYTES)?;
+        if sha256_hex(&b) != self.hash {
+            bail!("圖片備份損壞，禁止使用");
+        }
+        Ok(match &self.key {
+            Some(key) => crate::codec::decode_game(&b, &self.game_path, key.as_deref())?.into_owned(),
+            None => b,
+        })
+    }
+
+    /// SHA-256 of the PNG [`read`](Self::read) returns: the stored hash unless the original
+    /// had to be decrypted.
+    pub fn png_sha256(&self, png: &[u8]) -> String {
+        match &self.key {
+            Some(Some(_)) => sha256_hex(png),
+            _ => self.hash.clone(),
+        }
+    }
+}
+
 pub struct Versions<'a> {
     store: &'a Store,
     data_root: &'a Path,
@@ -213,21 +254,43 @@ impl<'a> Versions<'a> {
 
     /// PNG bytes of the original (`None`) or of a version, verified against stored hashes.
     pub fn bytes(&self, id: &str, version: Option<&str>) -> Result<Vec<u8>> {
+        self.source(id, version)?.read()
+    }
+
+    /// Where the PNG of this selection is stored, looked up through the database. Reading it
+    /// ([`ImageSource::read`]) needs no connection, so callers can drop their lock first.
+    pub fn source(&self, id: &str, version: Option<&str>) -> Result<ImageSource> {
         let a = self.asset(id)?;
-        let (hash, rel) = match version {
-            None => (a.hash.clone().unwrap_or_default(), format!("projects/{}/originals/{}.png", a.project_id, a.id)),
+        let (hash, rel, width, height, alpha, key) = match version {
+            None => (
+                a.hash.clone().unwrap_or_default(),
+                format!("projects/{}/originals/{}.png", a.project_id, a.id),
+                a.width.unwrap_or_default(),
+                a.height.unwrap_or_default(),
+                a.alpha.unwrap_or_default(),
+                // Originals keep the game's bytes, so encrypted games need the project key.
+                Some(catalog::codec(&self.store.conn, &a.project_id)?.and_then(|c| c.key)),
+            ),
             Some(v) => match self.state(id)?.versions.into_iter().find(|x| x.id == v) {
-                Some(x) => (x.hash, format!("projects/{}/versions/{}.png", a.project_id, x.id)),
+                Some(x) => (
+                    x.hash,
+                    format!("projects/{}/versions/{}.png", a.project_id, x.id),
+                    x.width,
+                    x.height,
+                    x.alpha,
+                    None,
+                ),
                 None => bail!("版本不屬於此素材"),
             },
         };
-        let b = stable_read(&confined(&self.managed()?, &rel)?, MAX_BYTES)?;
-        if sha256_hex(&b) != hash {
-            bail!("圖片備份損壞，禁止使用");
-        }
-        Ok(match version {
-            None => catalog::decode(&self.store.conn, &a.project_id, &a.path, &b)?.into_owned(),
-            Some(_) => b,
+        Ok(ImageSource {
+            file: confined(&self.managed()?, &rel)?,
+            hash,
+            game_path: a.path,
+            key,
+            width,
+            height,
+            has_alpha: alpha == 1,
         })
     }
 
@@ -350,6 +413,33 @@ mod tests {
         assert!(v.state(&assets[0].id).unwrap().versions.is_empty());
         let dir = w.data.join("projects").join(&p).join("versions");
         assert_eq!(fs::read_dir(dir).unwrap().count(), 0, "written files are removed");
+    }
+
+    /// The size, transparency and SHA-256 a source reports without decoding must be exactly
+    /// what a full validation of its bytes finds, for an encrypted original and for a version.
+    #[test]
+    fn source_metadata_matches_full_validation() {
+        use crate::model::Engine;
+        use crate::testing::GameSpec;
+        let mut w = Workspace::new();
+        let spec = GameSpec { engine: Engine::MV, encrypted: true, images: &[("img/pictures/a.png", PNG)], ..GameSpec::default() };
+        let selected = w.game("enc", &spec);
+        let p = w.scanner().create(&selected, "test", true).unwrap().id;
+        let a = w.assets(&p)[0].clone();
+        let v = w.versions();
+        let version = v.import_batch(&[item(&a.id, EDIT)]).unwrap()[0].versions[0].id.clone();
+        for selection in [None, Some(version.as_str())] {
+            let source = v.source(&a.id, selection).unwrap();
+            let png = source.read().unwrap();
+            assert_eq!(png, v.bytes(&a.id, selection).unwrap());
+            let info = validate_png(&png, "a.png", true).unwrap();
+            assert_eq!(
+                (source.width, source.height, source.has_alpha, source.png_sha256(&png)),
+                (info.width, info.height, info.has_alpha, info.sha256),
+                "{selection:?}"
+            );
+        }
+        assert_eq!(v.source(&a.id, None).unwrap().key, Some(Some(crate::testing::KEY.to_string())));
     }
 
     #[test]
