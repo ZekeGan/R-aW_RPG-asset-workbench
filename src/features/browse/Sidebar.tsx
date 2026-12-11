@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import type { Asset, Group } from '../../shared/contracts'
 import { Icon } from '../../shared/ui'
 import common from '../../styles/common.module.css'
-import layout from '../../styles/layout.module.css'
+import styles from './Sidebar.module.css'
 
 /** The expand/collapse arrow of a section or folder. */
 const arrow = (open: boolean) => <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
@@ -64,11 +64,11 @@ export function Sidebar({
     const g = ids.filter((id) => liveSet.has(id)).length
     return (
       <span
-        className={layout.counts}
+        className={styles.counts}
         title={p || g ? t('{0} 張待套用、{1} 張遊戲中', [p, g]) : undefined}
       >
-        {p > 0 && <span className={layout.badge}>{p}</span>}
-        {g > 0 && <span className={layout.badgeLive}>{g}</span>}
+        {p > 0 && <span className={styles.badge}>{p}</span>}
+        {g > 0 && <span className={styles.badgeLive}>{g}</span>}
         <small>{ids.length}</small>
       </span>
     )
@@ -76,7 +76,7 @@ export function Sidebar({
   return (
     <>
       <button
-        className={common.sectionToggle}
+        className={styles.sectionToggle}
         aria-expanded={!closed.includes('originals')}
         onClick={() => toggle('originals')}
       >
@@ -99,13 +99,13 @@ export function Sidebar({
               const children = folders.some((x) => x.startsWith(`${f}/`))
               return (
                 <div
-                  className={common.folderBranch}
+                  className={styles.folderBranch}
                   key={f}
                   style={{ paddingLeft: Math.min(3, f.split('/').length - 1) * 10 }}
                 >
                   {children ? (
                     <button
-                      className={common.treeToggle}
+                      className={styles.treeToggle}
                       aria-label={t('展開收合 {0}', [f])}
                       aria-expanded={!closed.includes(f)}
                       onClick={() => toggle(f)}
@@ -113,7 +113,7 @@ export function Sidebar({
                       {arrow(!closed.includes(f))}
                     </button>
                   ) : (
-                    <span className={common.treeSpacer} />
+                    <span className={styles.treeSpacer} />
                   )}
                   <button
                     title={f}
@@ -121,7 +121,7 @@ export function Sidebar({
                     onClick={() => choose(f, '')}
                   >
                     <Icon name="folder" />
-                    <span className={common.folderName}>{f.split('/').pop()}</span>
+                    <span className={styles.folderName}>{f.split('/').pop()}</span>
                     {counts(assets.filter((a) => a.path.startsWith(`${f}/`)).map((a) => a.id))}
                   </button>
                 </div>
@@ -131,7 +131,7 @@ export function Sidebar({
       )}
       <hr />
       <button
-        className={common.sectionToggle}
+        className={styles.sectionToggle}
         aria-expanded={!closed.includes('groups')}
         onClick={() => toggle('groups')}
       >
@@ -147,7 +147,7 @@ export function Sidebar({
               onClick={() => choose('', g.id)}
             >
               <Icon name="group" />
-              <span className={common.folderName}>{g.name}</span>
+              <span className={styles.folderName}>{g.name}</span>
               {counts(g.assetIds)}
             </button>
           ))}

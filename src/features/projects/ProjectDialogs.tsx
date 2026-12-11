@@ -5,6 +5,7 @@ import type { Asset, CoverChoice, Preview, Project } from '../../shared/contract
 import { Modal, value } from '../../shared/ui'
 import { Thumbnail } from '../browse/Thumbnail'
 import common from '../../styles/common.module.css'
+import styles from './ProjectDialogs.module.css'
 
 const noAssets: string[] = []
 
@@ -61,7 +62,7 @@ export function AssetPicker({
           ))}
         </select>
       </div>
-      <div className={common.pickerList}>
+      <div className={styles.pickerList}>
         {shown.map((a) => (
           <label className={common.pickerRow} key={a.id}>
             <div style={{ display: 'flex', gap: 10 }}>
@@ -167,7 +168,7 @@ export function ProjectSettings({
           />
         </label>
         <h3>{t('專案封面')}</h3>
-        <div className={common.coverPreview}>
+        <div className={styles.coverPreview}>
           {preview ? (
             <img src={preview.dataUrl} alt={t('專案封面預覽')} />
           ) : (

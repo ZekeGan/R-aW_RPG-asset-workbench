@@ -1,0 +1,161 @@
+.inspectorHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inspectorHead h2 {
+  font-size: 17px !important;
+  overflow-wrap: anywhere;
+}
+.inspectorHead small {
+  overflow-wrap: anywhere;
+}
+.compareTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.compareTools select {
+  min-height: 28px !important;
+  padding: 3px 8px !important;
+  font-size: 12px !important;
+}
+.compareGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+.cell {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cell figcaption {
+  font-size: 12px;
+  color: #a4afb8;
+}
+.sliderLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #a4e0d1;
+}
+.sliderLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #a4afb8;
+}
+.sliderLabel input {
+  flex: 1;
+}
+.note {
+  font-size: 13px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.draft {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #536f66;
+  border-radius: 8px;
+  background: #22302d;
+}
+.draftImage {
+  height: 160px;
+  display: flex;
+  justify-content: center;
+  background: repeating-conic-gradient(#3b4146 0% 25%, #282e33 0% 50%) 0/20px 20px;
+  border-radius: 5px;
+}
+.draftImage img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.differences {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid #e8b86b;
+  border-radius: 6px;
+  background: #33291a;
+  font-size: 12px;
+}
+.differences strong {
+  color: #f0c98a;
+}
+.versions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.versions h3 {
+  color: #a4afb8;
+  font-weight: 500 !important;
+}
+.versionRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 4px;
+  border-radius: 6px;
+}
+.versionRow:hover {
+  background: #262d32;
+}
+.versionThumb {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.versionImage {
+  width: 48px !important;
+  height: 42px !important;
+}
+.versionInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.versionInfo small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.markActive,
+.markGame {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.markActive {
+  color: #f0c98a;
+}
+.markGame {
+  color: #a4e0d1;
+}
+.versionActions {
+  display: flex;
+  gap: 4px;
+}
+.versionActions button {
+  min-height: 26px !important;
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+}

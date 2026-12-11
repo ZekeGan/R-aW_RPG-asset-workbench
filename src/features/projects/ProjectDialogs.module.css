@@ -1,0 +1,19 @@
+.pickerList {
+  max-height: 42vh;
+  overflow: auto;
+}
+.coverPreview {
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1b2225;
+  margin-top: 12px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.coverPreview img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}

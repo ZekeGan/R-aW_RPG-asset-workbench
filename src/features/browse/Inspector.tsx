@@ -6,6 +6,7 @@ import { Icon, Modal, value, usePreview, type ToastState } from '../../shared/ui
 import { Thumbnail } from './Thumbnail'
 import common from '../../styles/common.module.css'
 import layout from '../../styles/layout.module.css'
+import styles from './Inspector.module.css'
 
 export type Background = 'checker' | 'white' | 'black' | 'custom'
 type Mode = 'side' | 'slider' | 'flip'
@@ -140,7 +141,7 @@ export function Inspector({
   let comparison: React.ReactNode
   if (mode === 'side') {
     comparison = (
-      <div className={layout.compareGrid}>
+      <div className={styles.compareGrid}>
         {cells.map((c) => (
           <CompareCell
             key={c.name}
@@ -153,7 +154,7 @@ export function Inspector({
       </div>
     )
   } else if (same) {
-    comparison = <p className={layout.note}>{t('選用與遊戲中相同，沒有可比對的變更。')}</p>
+    comparison = <p className={styles.note}>{t('選用與遊戲中相同，沒有可比對的變更。')}</p>
   } else if (mode === 'slider') {
     comparison = (
       <>
@@ -162,9 +163,9 @@ export function Inspector({
           {topSrc && (
             <img src={topSrc} alt={t('選用')} style={{ clipPath: `inset(0 0 0 ${slider}%)` }} />
           )}
-          <span className={layout.sliderLine} style={{ left: `${slider}%` }} />
+          <span className={styles.sliderLine} style={{ left: `${slider}%` }} />
         </div>
-        <label className={layout.sliderLabel}>
+        <label className={styles.sliderLabel}>
           {t('遊戲中')}
           <input
             type="range"
@@ -210,7 +211,7 @@ export function Inspector({
         void run(async () => setDraft(value(await api.versions.drop(asset.id, files))))
       }}
     >
-      <div className={layout.inspectorHead}>
+      <div className={styles.inspectorHead}>
         <div>
           <h2 title={asset.path}>{asset.path.split('/').pop()}</h2>
           <small title={asset.path}>
@@ -221,7 +222,7 @@ export function Inspector({
           <Icon name="chevronRight" />
         </button>
       </div>
-      <div className={layout.compareTools}>
+      <div className={styles.compareTools}>
         <div className={layout.segmented} role="group" aria-label={t('比對方式')}>
           {(
             [
@@ -261,22 +262,22 @@ export function Inspector({
       </div>
       {comparison}
       {draft ? (
-        <section className={layout.draft}>
-          <div className={layout.draftImage}>
+        <section className={styles.draft}>
+          <div className={styles.draftImage}>
             <img src={draft.preview.dataUrl} alt={t('待匯入圖片')} />
           </div>
           <small>
             {draft.preview.name} · {draft.preview.width} × {draft.preview.height}
           </small>
           {draft.differences.length > 0 && (
-            <div className={layout.differences}>
+            <div className={styles.differences}>
               <strong>{t('圖片規格與原圖不同')}</strong>
               {draft.differences.map((d) => (
                 <span key={d}>{t(d)}</span>
               ))}
             </div>
           )}
-          <div className={layout.actions}>
+          <div className={styles.actions}>
             <button className={common.primary} disabled={busy} onClick={() => void commit()}>
               {draft.differences.length ? t('接受差異並匯入') : t('確認匯入')}
             </button>
@@ -286,7 +287,7 @@ export function Inspector({
           </div>
         </section>
       ) : (
-        <div className={layout.actions}>
+        <div className={styles.actions}>
           <button
             className={common.primary}
             disabled={disabled}
@@ -304,28 +305,28 @@ export function Inspector({
           )}
         </div>
       )}
-      <section className={layout.versions}>
+      <section className={styles.versions}>
         <h3>{t('版本')}</h3>
         {versions.map((v) => (
-          <article key={v.id} className={layout.versionRow}>
+          <article key={v.id} className={styles.versionRow}>
             <button
-              className={layout.versionThumb}
+              className={styles.versionThumb}
               aria-label={t('預覽 V{0}', [v.number])}
               onClick={() => openLarge(asset, v.id)}
             >
-              <Thumbnail asset={asset} version={v.id} className={layout.versionImage} />
+              <Thumbnail asset={asset} version={v.id} className={styles.versionImage} />
             </button>
-            <div className={layout.versionInfo}>
+            <div className={styles.versionInfo}>
               <strong>
                 V{v.number}
                 {v.id === state?.active && (
-                  <span className={layout.markActive}>
+                  <span className={styles.markActive}>
                     <Icon name="dot" size={10} />
                     {t('選用')}
                   </span>
                 )}
                 {v.id === state?.deployed && (
-                  <span className={layout.markGame}>
+                  <span className={styles.markGame}>
                     <Icon name="diamond" size={10} />
                     {t('遊戲中')}
                   </span>
@@ -341,7 +342,7 @@ export function Inspector({
                 )}
               </small>
             </div>
-            <div className={layout.versionActions}>
+            <div className={styles.versionActions}>
               {v.id !== state?.active && (
                 <button disabled={disabled} onClick={() => void switchTo(v.id)}>
                   {t('換成這版')}
@@ -360,32 +361,32 @@ export function Inspector({
             </div>
           </article>
         ))}
-        <article className={layout.versionRow}>
+        <article className={styles.versionRow}>
           <button
-            className={layout.versionThumb}
+            className={styles.versionThumb}
             aria-label={t('預覽原圖')}
             onClick={() => openLarge(asset, null)}
           >
-            <Thumbnail asset={asset} className={layout.versionImage} />
+            <Thumbnail asset={asset} className={styles.versionImage} />
           </button>
-          <div className={layout.versionInfo}>
+          <div className={styles.versionInfo}>
             <strong>
               {t('原圖')}
               {state && !state.active && (
-                <span className={layout.markActive}>
+                <span className={styles.markActive}>
                   <Icon name="dot" size={10} />
                   {t('選用')}
                 </span>
               )}
               {state && !state.deployed && (
-                <span className={layout.markGame}>
+                <span className={styles.markGame}>
                   <Icon name="diamond" size={10} />
                   {t('遊戲中')}
                 </span>
               )}
             </strong>
           </div>
-          <div className={layout.versionActions}>
+          <div className={styles.versionActions}>
             {!!state?.active && (
               <button disabled={disabled} onClick={() => void switchTo(null)}>
                 {t('換回原圖')}
@@ -394,7 +395,7 @@ export function Inspector({
           </div>
         </article>
       </section>
-      <div className={layout.actions}>
+      <div className={styles.actions}>
         <button disabled={disabled} onClick={() => void exportOne('original')}>
           <Icon name="download" size={16} />
           {t('匯出原圖')}
@@ -452,7 +453,7 @@ function CompareCell({
 }) {
   const src = usePreview(asset.error ? null : asset.id, version)
   return (
-    <figure className={layout.cell}>
+    <figure className={styles.cell}>
       <button
         className={layout.frame}
         aria-label={t('放大圖片 ') + name}

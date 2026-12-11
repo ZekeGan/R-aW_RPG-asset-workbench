@@ -5,8 +5,9 @@ import { AssetList } from '../../features/browse/AssetList'
 import { Inspector } from '../../features/browse/Inspector'
 import { BatchPanel } from '../../features/import/BatchPanel'
 import type { Workspace } from './useWorkspace'
-import common from '../../styles/common.module.css'
 import layout from '../../styles/layout.module.css'
+import sidebar from '../../features/browse/Sidebar.module.css'
+import styles from './WorkspaceView.module.css'
 
 /** Drag to resize: calls `resize` with how far the pointer moved since it went down. */
 function dragResize(e: React.PointerEvent, resize: (dx: number) => void) {
@@ -41,7 +42,7 @@ export function WorkspaceView({ workspace }: { workspace: Workspace }) {
     >
       {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus, jsx-a11y/no-noninteractive-element-interactions -- pointer-only splitter (drag, double-click to reset); a Tab stop would change keyboard order */}
       <div
-        className={layout.sideResizer}
+        className={styles.sideResizer}
         role="separator"
         aria-orientation="vertical"
         aria-label={t('調整資料夾欄寬度')}
@@ -52,7 +53,7 @@ export function WorkspaceView({ workspace }: { workspace: Workspace }) {
           dragResize(e, (dx) => workspace.setSideWidth(Math.min(400, Math.max(160, start + dx))))
         }}
       />
-      <aside className={common.sidebar}>
+      <aside className={sidebar.sidebar}>
         <Sidebar
           key={project.id}
           projectId={project.id}

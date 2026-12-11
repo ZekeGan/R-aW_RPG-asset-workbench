@@ -1,0 +1,91 @@
+/* Layout of the redesigned workbench (docs/architecture/DESIGN.md). Colors follow common.module.css. */
+
+/* ---- title bar (frameless window) ---- */
+.titleBar {
+  flex: none;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  background: #1f2529;
+  border-bottom: 1px solid #394147;
+  user-select: none;
+}
+/* Title bar: nothing wraps; items keep their size and the drag area keeps 48px. */
+.titleBar > * {
+  flex: none;
+  white-space: nowrap;
+}
+.titleBar button {
+  white-space: nowrap;
+}
+.titleBar button.logo {
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.titleBar button.logo:hover:not(:disabled) {
+  background: #2f383e;
+}
+.titleBar button.barIcon {
+  width: 32px;
+  min-height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.titleBar button.barButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.titleBar .windowControls button:focus-visible {
+  outline: none;
+  background: #3a464d;
+}
+.titleBar > .dragFill {
+  flex: 1 1 48px;
+  align-self: stretch;
+  min-width: 48px;
+}
+.windowControls {
+  display: flex;
+  align-self: stretch;
+}
+.titleBar .windowControls button {
+  width: 46px;
+  min-height: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+.titleBar .windowControls button:hover:not(:disabled) {
+  background: #2f383e;
+}
+.titleBar .windowControls .closeWindow:hover:not(:disabled) {
+  background: #c42b1c;
+  color: white;
+}
+.titleBar button.barButton,
+.titleBar select {
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.titleBar > .projectName {
+  flex: 0 1 auto;
+  min-width: 40px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}

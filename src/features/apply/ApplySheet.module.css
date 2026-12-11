@@ -1,0 +1,55 @@
+.operationLog {
+  font-size: 12px;
+  color: var(--muted);
+  max-height: 140px;
+  overflow: auto;
+}
+.recoveryCard {
+  padding: 14px;
+  border: 1px solid #8f7048;
+  background: #363027;
+  border-radius: 5px;
+  margin-bottom: 12px;
+}
+
+/* ---- apply / restore sheet ---- */
+.sheetHead {
+  margin: 8px 0;
+}
+.sheetList {
+  max-height: 50vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sheetRow {
+  display: grid !important;
+  grid-template-columns: 20px 48px 14px 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0 !important;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #1c2226;
+  cursor: pointer;
+}
+.sheetImage {
+  width: 48px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: repeating-conic-gradient(#3b4146 0% 25%, #282e33 0% 50%) 0/14px 14px;
+  overflow: hidden;
+}
+.sheetImage img {
+  max-width: 100%;
+  max-height: 100%;
+}
+.sheetPath {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

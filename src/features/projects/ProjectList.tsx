@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import type { Project, TrashedProject } from '../../shared/contracts'
 import { Icon, value } from '../../shared/ui'
 import common from '../../styles/common.module.css'
-import layout from '../../styles/layout.module.css'
+import styles from './ProjectList.module.css'
 
 /** What each project status is called on its card. */
 export const statusLabels: Record<string, string> = {
@@ -35,7 +35,7 @@ function ProjectCover({ project }: { project: Project }) {
     }
   }, [project])
   return (
-    <div className={common.cover}>
+    <div className={styles.cover}>
       {src ? <img src={src} alt={project.name + t(' 專案封面')} /> : <Icon name="image" />}
       <span>{project.engine}</span>
     </div>
@@ -72,14 +72,14 @@ export function ProjectList({
 }) {
   return (
     <main className={common.home}>
-      <div className={common.pageHeading}>
+      <div className={styles.pageHeading}>
         <h1>{t('遊戲專案')}</h1>
         <button className={common.primary} disabled={busy} onClick={create}>
           <Icon name="plus" />
           {t('建立專案')}
         </button>
       </div>
-      <div className={common.cards}>
+      <div className={styles.cards}>
         {projects.map((p) => (
           <section className={common.card} key={p.id}>
             <ProjectCover project={p} />
@@ -110,20 +110,20 @@ export function ProjectList({
         ))}
       </div>
       {!projects.length && (
-        <div className={`${common.blank} ${layout.emptyDrop}`}>
+        <div className={`${common.blank} ${styles.emptyDrop}`}>
           <strong>{t('尚無遊戲專案。')}</strong>
           <span>{t('把遊戲資料夾拖到這裡，或按「建立專案」')}</span>
         </div>
       )}
       {trashed.length > 0 && (
-        <details className={layout.trash}>
+        <details className={styles.trash}>
           <summary>
             <Icon name="chevronRight" size={14} />
             {t('最近刪除（{0}）', [trashed.length])}
           </summary>
-          <p className={layout.trashNote}>{t('保留 30 天，之後自動永久刪除。遊戲不受影響。')}</p>
+          <p className={styles.trashNote}>{t('保留 30 天，之後自動永久刪除。遊戲不受影響。')}</p>
           {trashed.map((p) => (
-            <div className={layout.trashRow} key={p.id}>
+            <div className={styles.trashRow} key={p.id}>
               <div>
                 <strong>{p.name}</strong>
                 <small title={p.root}>

@@ -5,6 +5,8 @@ import type { StatusFilter } from '../../features/browse/useAssetFilter'
 import type { Workspace } from './useWorkspace'
 import common from '../../styles/common.module.css'
 import layout from '../../styles/layout.module.css'
+import titleBar from '../TitleBar.module.css'
+import styles from './WorkspaceToolbar.module.css'
 
 const statusTabs: [StatusFilter, string][] = [
   ['all', t('全部')],
@@ -29,14 +31,14 @@ export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
   if (!workspace.project) return null
   return (
     <>
-      <span className={layout.projectName} title={workspace.project.name} data-tauri-drag-region>
+      <span className={titleBar.projectName} title={workspace.project.name} data-tauri-drag-region>
         {workspace.project.name}
       </span>
       {!workspace.batch && (
         <>
           {compact.searchIcon && !workspace.searchOpen && !filter.search ? (
             <button
-              className={layout.barIcon}
+              className={titleBar.barIcon}
               aria-label={t('搜尋檔名（Ctrl+F）')}
               title={t('搜尋檔名（Ctrl+F）')}
               onClick={() => workspace.setSearchOpen(true)}
@@ -44,7 +46,7 @@ export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
               <Icon name="search" />
             </button>
           ) : (
-            <label className={layout.search}>
+            <label className={styles.search}>
               <Icon name="search" size={16} />
               <input
                 ref={workspace.searchBox}
@@ -60,7 +62,7 @@ export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
           )}
           {compact.tabsSelect ? (
             <select
-              className={layout.statusSelect}
+              className={styles.statusSelect}
               aria-label={t('狀態篩選')}
               value={filter.status}
               onChange={(e) => filter.setStatus(e.target.value as StatusFilter)}
@@ -88,7 +90,7 @@ export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
           )}
           {!compact.batchInMenu && (
             <button
-              className={compact.batchIcon ? layout.barIcon : layout.barButton}
+              className={compact.batchIcon ? titleBar.barIcon : titleBar.barButton}
               aria-label={t('批量匯入')}
               title={compact.batchIcon ? t('批量匯入') : undefined}
               disabled={locked}
@@ -130,7 +132,7 @@ export function WorkspaceToolbar({ workspace }: { workspace: Workspace }) {
           />
         </>
       )}
-      {workspace.busy && <small className={layout.busy}>{t('處理中…')}</small>}
+      {workspace.busy && <small className={styles.busy}>{t('處理中…')}</small>}
     </>
   )
 }

@@ -3,7 +3,7 @@ import { api } from '../../shared/tauri-bridge'
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { DropCheck, ProjectDraft } from '../../shared/contracts'
 import { Icon, value } from '../../shared/ui'
-import layout from '../../styles/layout.module.css'
+import styles from './ProjectDrop.module.css'
 
 type Shown = DropCheck | { kind: 'checking' } | { kind: 'busy' }
 
@@ -101,8 +101,8 @@ export function ProjectDrop({
   if (!shown) return null
   const [tone, icon, title, detail, path] = describe(shown)
   return (
-    <div className={layout.dropOverlay} data-tone={tone} role="status" aria-live="polite">
-      <div className={layout.dropCard}>
+    <div className={styles.dropOverlay} data-tone={tone} role="status" aria-live="polite">
+      <div className={styles.dropCard}>
         <Icon name={icon} size={40} />
         <strong>{title}</strong>
         {detail && <span>{detail}</span>}

@@ -2,13 +2,13 @@ import React, { useState } from 'react'
 import { getLocale, isLocale, t } from '../i18n'
 import { api } from './tauri-bridge'
 import { Icon, value } from './ui'
-import common from '../styles/common.module.css'
+import styles from './LocaleSelect.module.css'
 export function LocaleSelect() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   return (
     <div>
-      <label className={common.localeSelect} title={t('語言')}>
+      <label className={styles.localeSelect} title={t('語言')}>
         <Icon name="language" />
         <select
           aria-label="Language"

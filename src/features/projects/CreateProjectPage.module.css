@@ -1,0 +1,40 @@
+.createPage {
+  max-width: 760px;
+  margin: 24px auto;
+}
+.createCard {
+  margin-top: 24px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.createCard > label {
+  display: block;
+  margin: 16px 0 10px;
+}
+.createCard > label > input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+.folderPicker {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.folderPicker > span {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 4px;
+}
+.detected {
+  background: #283f39;
+  border: 1px solid #45685d;
+  border-radius: 5px;
+  padding: 16px;
+  margin-top: 18px;
+  color: var(--mint);
+}

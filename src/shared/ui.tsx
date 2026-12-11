@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import type { Preview, Result } from './contracts'
 import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache'
 import common from '../styles/common.module.css'
-import layout from '../styles/layout.module.css'
+import styles from './ui.module.css'
 export function value<T>(r: Result<T>): T {
   if (!r.ok) throw Error(r.error)
   return r.value
@@ -73,12 +73,12 @@ export function Modal({
       <section
         ref={ref}
         tabIndex={-1}
-        className={`${common.modal} ${wide ? common.wide : ''} ${full ? common.fullModal : ''}`}
+        className={`${common.modal} ${wide ? styles.wide : ''} ${full ? styles.fullModal : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className={common.modalHeading}>
+        <div className={styles.modalHeading}>
           <h2>{title}</h2>
           <button disabled={busy} aria-label={t('關閉彈窗')} onClick={close}>
             <Icon name="close" />
@@ -122,7 +122,7 @@ export function ImageViewer({ preview, close }: { preview: Preview; close: () =>
   }
   return (
     <Modal title={preview.name} close={close} full>
-      <div className={common.viewerTools}>
+      <div className={styles.viewerTools}>
         <button aria-label={t('縮小')} onClick={() => zoom((z) => Math.max(0.05, (z ?? 1) / 1.25))}>
           <Icon name="minus" />
         </button>
@@ -146,7 +146,7 @@ export function ImageViewer({ preview, close }: { preview: Preview; close: () =>
       </div>
       <div
         ref={box}
-        className={common.viewer}
+        className={styles.viewer}
         onWheel={(e) =>
           zoom((z) => Math.min(8, Math.max(0.05, (z ?? 1) * (e.deltaY > 0 ? 0.9 : 1.1))))
         }
@@ -192,11 +192,11 @@ export function Toast({ toast, close }: { toast: ToastState; close: () => void }
     return () => clearTimeout(timer)
   }, [toast])
   return (
-    <div className={layout.toast} role="status">
+    <div className={styles.toast} role="status">
       <span>{toast.text}</span>
       {toast.undo && (
         <button
-          className={layout.toastUndo}
+          className={styles.toastUndo}
           onClick={() => {
             const undo = toast.undo!
             close()
@@ -206,7 +206,7 @@ export function Toast({ toast, close }: { toast: ToastState; close: () => void }
           {t('復原')}
         </button>
       )}
-      <button className={layout.toastClose} aria-label={t('關閉提示')} onClick={close}>
+      <button className={styles.toastClose} aria-label={t('關閉提示')} onClick={close}>
         <Icon name="close" />
       </button>
     </div>
@@ -240,7 +240,7 @@ export function Menu({
     }
   }, [open])
   return (
-    <div className={layout.menu} ref={ref}>
+    <div className={styles.menu} ref={ref}>
       <button
         aria-haspopup="menu"
         aria-expanded={open}
@@ -250,7 +250,7 @@ export function Menu({
         {label}
       </button>
       {open && (
-        <div className={layout.menuList} role="menu">
+        <div className={styles.menuList} role="menu">
           {items.map((item) => (
             <button
               key={item.label}

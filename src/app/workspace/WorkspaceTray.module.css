@@ -1,0 +1,16 @@
+.trayAlert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #edc369;
+  font-size: 12px;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background: #5f8f83;
+}
+.dotPending {
+  background: #e8b86b;
+}
