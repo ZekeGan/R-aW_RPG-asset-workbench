@@ -9,8 +9,13 @@ import { t, setLocale } from '../src/shared/i18n';
 afterEach(() => setLocale('zh-Hant'));
 
 const CJK = /[\u3400-\u9fff]/;
-/** Literals that are names, not messages. */
-const NOT_MESSAGES = new Set(['專案封面.png']);
+/** Literals that need no translation: a file name, and a startup notice. */
+// ALREADY_RUNNING in state.rs is shown before the renderer sends its locale, so it already
+// carries all four languages.
+const NOT_MESSAGES = new Set([
+  '專案封面.png',
+  'R-aW 已在執行，請使用已開啟的視窗。\nR-aW 已在运行，请使用已打开的窗口。\nR-aW is already running. Please use the open window.\nR-aW は既に起動しています。開いているウィンドウを使用してください。',
+]);
 
 /** String literals of Rust code, skipping comments, char literals and raw strings without CJK. */
 export function rustStrings(code: string): string[] {

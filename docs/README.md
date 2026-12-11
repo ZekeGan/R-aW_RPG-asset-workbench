@@ -1,6 +1,6 @@
 # 開發與 AI 接手入口
 
-使用者操作見 [README（預設英文）](../README.md)，繁中／簡中／日文由該頁互連，位於 docs/user。這裡是工程文件入口，目錄分工見文末；目前程式版號 0.6.0-rust.12（Electron 版與 Tauri 版並存，見 [Rust 重寫](architecture/RUST_REWRITE.md)，Tauri 版驗收見 [驗收清單](releasing/TAURI_ACCEPTANCE.md)），正在準備發行，尚未發布 1.0。各版摘要見 [版本索引](CHANGELOG.md)。
+使用者操作見 [README（預設英文）](../README.md)，繁中／簡中／日文由該頁互連，位於 docs/user。這裡是工程文件入口，目錄分工見文末；目前程式版號 0.6.0-rust.13（Electron 版與 Tauri 版並存，見 [Rust 重寫](architecture/RUST_REWRITE.md)，Tauri 版驗收見 [驗收清單](releasing/TAURI_ACCEPTANCE.md)），正在準備發行，尚未發布 1.0。各版摘要見 [版本索引](CHANGELOG.md)。
 
 ## 快速路徑（一般開發）
 
@@ -37,7 +37,9 @@ npm run dev
 
 上列是新環境完整流程，局部修改只跑相關驗證。Node／Electron 原生模組 ABI 不同，切回 Node 測試前先執行 `npm run native:node`；再開 Electron 前執行 `npm run native:electron`。不要同時重建兩種 ABI。Electron 啟動環境如帶有 `ELECTRON_RUN_AS_NODE`，只在該程序環境清除它。
 
-打包：`npm run native:electron` 完成後執行 `npm run pack:win`，產出 `release/win-unpacked` 目錄；不是安裝程式。必須分發完整目錄，並完成 [發行準備](releasing/RELEASE_PREPARATION.md)。文件更新不升版；每個完成的程式更新批次依 AGENTS 升版，不自行提交或發布。
+Tauri 版打包：`npm run pack:tauri`，產出 `release/R-aW_RPG-asset-workbench-<版號>-tauri-win-x64.zip`、同名 `.sha256` 與解壓前的資料夾。內含 EXE、四語說明、LICENSE、當版 UPDATE，以及由 `cargo metadata` 列出、實際編進 EXE 的 Rust crate 與打包進畫面的 npm 套件授權（`Documentation/THIRD_PARTY_NOTICES.md`）。
+
+Electron 版打包：`npm run native:electron` 完成後執行 `npm run pack:win`，產出 `release/win-unpacked` 目錄；不是安裝程式。必須分發完整目錄，並完成 [發行準備](releasing/RELEASE_PREPARATION.md)。文件更新不升版；每個完成的程式更新批次依 AGENTS 升版，不自行提交或發布。
 
 ## 目錄分工
 
