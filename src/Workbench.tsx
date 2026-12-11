@@ -14,16 +14,17 @@ import type {
   Preview,
 } from './contracts';
 import s from './workbench.module.css';
-import { VersionPanel } from './VersionPanel';
-import { OperationPanel } from './OperationPanel';
+import l from './layout.module.css';
 import { BatchPanel } from './BatchPanel';
-import { Icon, Modal, ImageViewer, value } from './ui';
+import { Icon, Modal, ImageViewer, Menu, Toast, value, type ToastState } from './ui';
 import { UploadDialog } from './UploadDialog';
 import { LocaleSelect } from './LocaleSelect';
-import { version as appVersion } from '../package.json';
 import { Thumbnail } from './Thumbnail';
 import { AssetPicker, ProjectSettings, DeleteProject } from './ProjectDialogs';
 import { Sidebar } from './Sidebar';
+import { TitleBar } from './TitleBar';
+import { Inspector, type Background } from './Inspector';
+import { ApplySheet, unfinished } from './ApplySheet';
 declare global {
   interface Window {
     catalog: CatalogBridge;
@@ -57,16 +58,30 @@ const labels: Record<string, string> = {
   failed: t('掃描失敗'),
   scanning: t('掃描中'),
 };
+type Status = 'all' | 'pending' | 'deployed' | 'warnings';
+const PAGE = 80;
+const stored = (key: string, fallback: string) => {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+const store = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+};
+const typing = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable);
+
 export default function Workbench() {
   const [large, setLarge] = useState<Preview | null>(null),
-    [upload, setUpload] = useState<{ asset: Asset; draft: ImportDraft } | null>(null);
-  const [deleting, setDeleting] = useState<Project | null>(null),
+    [upload, setUpload] = useState<{ asset: Asset; draft: ImportDraft } | null>(null),
+    [deleting, setDeleting] = useState<Project | null>(null),
     [addingAssets, setAddingAssets] = useState(false),
-    [quick, setQuick] = useState<{
-      asset: Asset;
-      kind: 'cancel' | 'remove';
-      version: string | null;
-    } | null>(null);
+    [toast, setToast] = useState<ToastState | null>(null);
   const [storage, setStorage] = useState<{ blocked: boolean; error: string | null }>({
     blocked: false,
     error: null,
@@ -92,18 +107,19 @@ export default function Workbench() {
     [assets, setAssets] = useState<Asset[]>([]),
     [states, setStates] = useState<Record<string, VersionState>>({}),
     [groups, setGroups] = useState<Group[]>([]),
+    [openOps, setOpenOps] = useState(0),
     [message, setMessage] = useState(t('載入專案…')),
     [busy, setBusy] = useState(false),
     [progress, setProgress] = useState<ScanProgress | null>(null);
-  const [candidate, setCandidate] = useState<ProjectDraft | null>(null);
-  const [batchFiles, setBatchFiles] = useState<BatchFile[] | null>(null);
-  const [batchBusy, setBatchBusy] = useState(false);
-  const [childBusy, setChildBusy] = useState(false);
-  const [availability, setAvailability] = useState<{ online: boolean; error: string | null }>({
-    online: false,
-    error: null,
-  });
-  const [scanPlan, setScanPlan] = useState<ScanPlan | null>(null);
+  const [candidate, setCandidate] = useState<ProjectDraft | null>(null),
+    [batchFiles, setBatchFiles] = useState<BatchFile[] | null>(null),
+    [batchBusy, setBatchBusy] = useState(false),
+    [childBusy, setChildBusy] = useState(false),
+    [availability, setAvailability] = useState<{ online: boolean; error: string | null }>({
+      online: false,
+      error: null,
+    }),
+    [scanPlan, setScanPlan] = useState<ScanPlan | null>(null);
   useEffect(() => {
     if (!project) return;
     let alive = true;
@@ -125,45 +141,53 @@ export default function Workbench() {
   }, [project?.id, project?.root]);
   const [creating, setCreating] = useState(false),
     [name, setName] = useState(''),
-    [confirmed, setConfirmed] = useState(false),
     [search, setSearch] = useState(''),
     [folder, setFolder] = useState(''),
     [group, setGroup] = useState(''),
-    [status, setStatus] = useState('all'),
-    [background, setBackground] = useState('checker'),
-    [color, setColor] = useState('#657080'),
-    [page, setPage] = useState(0),
-    [detail, setDetail] = useState<Asset | null>(null),
-    [operation, setOperation] = useState<'apply' | 'restore' | null>(null),
-    [selected, setSelected] = useState<string[]>([]),
-    [collapsed, setCollapsed] = useState(false);
+    [status, setStatus] = useState<Status>('all'),
+    [background, setBackground] = useState<Background>(
+      () => stored('raw-background', 'checker') as Background,
+    ),
+    [color, setColor] = useState(() => stored('raw-background-color', '#657080')),
+    [limit, setLimit] = useState(PAGE),
+    [current, setCurrent] = useState<string | null>(null),
+    [panel, setPanel] = useState(() => stored('raw-panel', 'open') === 'open'),
+    [panelWidth, setPanelWidth] = useState(() => Number(stored('raw-panel-width', '400')) || 400),
+    [sheet, setSheet] = useState<{ kind: 'apply' | 'restore'; ids: string[] } | null>(null),
+    [selected, setSelected] = useState<string[]>([]);
   const [exporting, setExporting] = useState(false),
     [exportScope, setExportScope] = useState('current'),
     [exportSource, setExportSource] = useState<'original' | 'active'>('original'),
     [batch, setBatch] = useState(false),
     [settings, setSettings] = useState(false),
-    [groupAction, setGroupAction] = useState<
-      'create' | 'rename' | 'add' | 'remove' | 'delete' | null
-    >(null),
+    [groupAction, setGroupAction] = useState<'create' | 'rename' | 'add' | 'delete' | null>(null),
     [groupName, setGroupName] = useState(''),
     [targetGroup, setTargetGroup] = useState('');
   const request = useRef(0),
     list = useRef<HTMLDivElement>(null),
-    scroll = useRef(0);
+    more = useRef<HTMLDivElement>(null),
+    searchBox = useRef<HTMLInputElement>(null);
+  useEffect(() => store('raw-background', background), [background]);
+  useEffect(() => store('raw-background-color', color), [color]);
+  useEffect(() => store('raw-panel', panel ? 'open' : 'closed'), [panel]);
+  useEffect(() => store('raw-panel-width', String(panelWidth)), [panelWidth]);
   async function refresh() {
     setProjects(value(await window.catalog.projects()));
   }
   async function refreshData(id = project?.id) {
     if (!id) return;
-    const [a, g, v] = await Promise.all([
+    const [a, g, v, o] = await Promise.all([
       window.catalog.assets(id),
       window.manager.groups(id),
       window.manager.states(id),
+      window.operations.list(id),
     ]);
     setAssets(value(a));
     setGroups(value(g));
     setStates(value(v));
+    setOpenOps(unfinished(value(o)).length);
   }
+  const notify = (next: ToastState) => setToast(next);
   useEffect(() => {
     void refresh()
       .then(() => setMessage(t('專案清單已讀取')))
@@ -179,18 +203,14 @@ export default function Workbench() {
     return () => clearInterval(timer);
   }, [busy]);
   useEffect(() => {
-    setPage(0);
+    setLimit(PAGE);
     setSelected([]);
-    scroll.current = 0;
+    list.current?.scrollTo(0, 0);
   }, [search, folder, group, status, project?.id]);
-  useEffect(() => {
-    if (!detail && !operation && list.current) list.current.scrollTop = scroll.current;
-  }, [detail, operation, batch]);
   async function openProject(p: Project) {
     const n = ++request.current;
     setBusy(true);
-    setDetail(null);
-    setOperation(null);
+    setSheet(null);
     setProject(p);
     setAvailability({ online: false, error: null });
     setScanPlan(null);
@@ -201,12 +221,14 @@ export default function Workbench() {
     setGroup('');
     setSearch('');
     setStatus('all');
+    setCurrent(null);
+    setToast(null);
     try {
       await refreshData(p.id);
       if (n === request.current) {
         const records = value(await window.operations.list(p.id));
-        if (records.some((o) => !['committed', 'recovered', 'cancelled'].includes(o.status))) {
-          setOperation('apply');
+        if (unfinished(records).length) {
+          setSheet({ kind: 'apply', ids: [] });
           setMessage(t('發現未完成操作，請確認恢復'));
         } else setMessage(t('專案資料已讀取'));
       }
@@ -221,7 +243,7 @@ export default function Workbench() {
     setBusy(true);
     setMessage(t('建立原始備份…'));
     try {
-      const p = value(await window.catalog.create(candidate.token, name, confirmed));
+      const p = value(await window.catalog.create(candidate.token, name, true));
       await refresh();
       if (p) {
         setCreating(false);
@@ -238,6 +260,9 @@ export default function Workbench() {
     }
   }
   const currentGroup = groups.find((g) => g.id === group);
+  const pendingIds = assets
+    .filter((a) => !a.error && states[a.id] && states[a.id].active !== states[a.id].deployed)
+    .map((a) => a.id);
   const filtered = assets.filter((a) => {
     const st = states[a.id],
       active = st?.versions.find((v) => v.id === st.active),
@@ -247,27 +272,41 @@ export default function Workbench() {
       (!group || currentGroup?.assetIds.includes(a.id)) &&
       a.path.toLowerCase().includes(search.toLowerCase()) &&
       (status === 'all' ||
-        (status === 'pending' && !!st && st.active !== st.deployed) ||
+        (status === 'pending' && pendingIds.includes(a.id)) ||
         (status === 'warnings' && warning) ||
-        (status === 'empty' && !st?.active) ||
         (status === 'deployed' && !!st?.deployed))
     );
   });
-  const shown = filtered.slice(page * 30, page * 30 + 30),
+  const shown = filtered.slice(0, limit),
     eligible = filtered.filter((a) => !a.error),
-    allSelected = eligible.length > 0 && eligible.every((a) => selected.includes(a.id));
-  const remember = () => {
-    scroll.current = list.current?.scrollTop ?? scroll.current;
-  };
-  const locked =
-    busy ||
-    childBusy ||
-    !!operation ||
+    allSelected = eligible.length > 0 && eligible.every((a) => selected.includes(a.id)),
+    focused = assets.find((a) => a.id === current) ?? null;
+  // Continuous scrolling: more rows render as the end of the list comes into view.
+  useEffect(() => {
+    const end = more.current;
+    if (!end) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setLimit((n) => n + PAGE);
+      },
+      { root: list.current, rootMargin: '400px' },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [shown.length, filtered.length, project?.id, batch]);
+  const scanned = !!project && ['ready', 'warnings'].includes(project.status);
+  const dialogOpen =
+    !!sheet ||
     batch ||
-    batchBusy ||
+    settings ||
+    !!groupAction ||
+    addingAssets ||
     !!upload ||
     !!large ||
-    storage.blocked;
+    !!scanPlan ||
+    exporting ||
+    !!deleting;
+  const locked = busy || childBusy || batchBusy || dialogOpen || storage.blocked;
   async function openImage(asset: Asset, version: string | null) {
     setBusy(true);
     try {
@@ -276,7 +315,7 @@ export default function Workbench() {
         v = state?.versions.find((v) => v.id === version);
       setLarge({
         ...p,
-        name: `${asset.path} · ${v ? `V${v.number}` : t('原圖')} · ${state?.deployed === version ? t('遊戲目前版本') : t('預覽版本')}`,
+        name: `${asset.path} · ${v ? `V${v.number}` : t('原圖')}${state?.deployed === version ? t(' · 遊戲中') : ''}`,
       });
     } catch (e) {
       setMessage(t(String(e)));
@@ -289,7 +328,8 @@ export default function Workbench() {
     if (files.length !== 1) return; // Multiple files bubble to the batch workflow.
     e.preventDefault();
     e.stopPropagation();
-    if (locked || settings || groupAction || addingAssets || quick || asset.error) return;
+    if (locked || asset.error) return;
+    setCurrent(asset.id);
     setBusy(true);
     void window.versions
       .drop(asset.id, files)
@@ -330,31 +370,87 @@ export default function Workbench() {
       setBusy(false);
     }
   }
+  /** Removing from a group only unlinks, so it runs at once and the toast can put them back. */
+  async function removeFromGroup() {
+    if (!project || !currentGroup) return;
+    const ids = selected,
+      id = currentGroup.id,
+      projectId = project.id;
+    setBusy(true);
+    try {
+      setGroups(value(await window.manager.changeGroup(projectId, id, 'remove', ids)));
+      setSelected([]);
+      notify({
+        text: t('已從「{0}」移除 {1} 張', [currentGroup.name, ids.length]),
+        undo: async () => {
+          setGroups(value(await window.manager.changeGroup(projectId, id, 'add', ids)));
+        },
+      });
+    } catch (e) {
+      setMessage(t(String(e)));
+    } finally {
+      setBusy(false);
+    }
+  }
+  // Keyboard: ↑↓ move, Space enlarges, Ctrl+F searches, Ctrl+Z undoes, Escape folds the drawer.
+  useEffect(() => {
+    if (!project || batch) return;
+    const key = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"]')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        searchBox.current?.focus();
+        searchBox.current?.select();
+        return;
+      }
+      if (typing(e.target)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && toast?.undo) {
+        e.preventDefault();
+        const undo = toast.undo;
+        setToast(null);
+        void undo().catch((err) => setMessage(t(String(err))));
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (!filtered.length) return;
+        e.preventDefault();
+        const at = filtered.findIndex((a) => a.id === current),
+          next =
+            at < 0
+              ? 0
+              : Math.min(filtered.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)));
+        if (next >= limit) setLimit(next + PAGE);
+        setCurrent(filtered[next].id);
+        requestAnimationFrame(() =>
+          list.current
+            ?.querySelector(`[data-row="${filtered[next].id}"]`)
+            ?.scrollIntoView({ block: 'nearest' }),
+        );
+      } else if (e.key === ' ' && focused && !focused.error) {
+        e.preventDefault();
+        void openImage(focused, states[focused.id]?.active ?? null);
+      } else if (e.key === 'Escape' && panel && window.matchMedia('(max-width: 1100px)').matches) {
+        setPanel(false);
+      }
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  });
+  const status_tabs: [Status, string][] = [
+    ['all', t('全部')],
+    ['pending', t('待套用')],
+    ['deployed', t('遊戲中')],
+    ['warnings', t('有注意事項')],
+  ];
   return (
     <div
       className={s.app}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
-        if (
-          !project ||
-          detail ||
-          operation ||
-          batch ||
-          settings ||
-          groupAction ||
-          addingAssets ||
-          quick ||
-          upload ||
-          large ||
-          busy ||
-          storage.blocked
-        )
-          return;
+        if (!project || locked) return;
         const files = Array.from(e.dataTransfer.files);
         if (!files.length) return;
         if (files.length === 1) {
-          setMessage(t('請將單張圖片拖到目標素材的目前替換圖片欄'));
+          setMessage(t('請將單張圖片拖到目標素材的替換格'));
           return;
         }
         setBusy(true);
@@ -362,83 +458,88 @@ export default function Workbench() {
           .dropBatch(project.id, files)
           .then((r) => {
             setBatchFiles(value(r));
-            remember();
             setBatch(true);
           })
           .catch((e) => setMessage(t(String(e))))
           .finally(() => setBusy(false));
       }}
     >
-      <header className={s.top}>
-        <div className={s.brand} title="RPG Asset Workbench">
-          <img
-            src={new URL('../resources/icon.png', import.meta.url).href}
-            width="28"
-            height="28"
-            alt=""
-          />
-          <strong>R-aW</strong>
-        </div>
-        {project && (
+      <TitleBar>
+        {project ? (
           <>
             <button
+              className={l.barButton}
               disabled={busy || childBusy || batch || batchBusy || storage.blocked}
               onClick={() => {
                 setProject(null);
-                setDetail(null);
-                setOperation(null);
+                setSheet(null);
+                setToast(null);
               }}
             >
               {t('← 專案首頁')}
             </button>
-            <span className={s.projectName} title={project.name}>
+            <span className={l.projectName} title={project.name} data-tauri-drag-region>
               {project.name}
             </span>
+            {!batch && (
+              <>
+                <input
+                  ref={searchBox}
+                  className={l.search}
+                  aria-label={t('搜尋檔名')}
+                  placeholder={t('⌕ 搜尋檔名（Ctrl+F）')}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <div className={l.segmented} role="tablist" aria-label={t('狀態篩選')}>
+                  {status_tabs.map(([key, label]) => (
+                    <button
+                      key={key}
+                      role="tab"
+                      aria-selected={status === key}
+                      className={status === key ? s.active : ''}
+                      onClick={() => setStatus(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <button className={l.barButton} disabled={locked} onClick={() => setBatch(true)}>
+                  <Icon name="upload" />
+                  {t('批量匯入')}
+                </button>
+                <Menu
+                  label={<Icon name="more" />}
+                  disabled={locked}
+                  items={[
+                    {
+                      label: scanned ? t('重新掃描新增素材') : t('繼續掃描'),
+                      run: () => void prepareScan(),
+                      disabled: !availability.online,
+                    },
+                    {
+                      label: t('匯出圖片…'),
+                      run: () => {
+                        setExportScope(selected.length ? 'selected' : 'current');
+                        setExporting(true);
+                      },
+                    },
+                    {
+                      label: t('還原遊戲…'),
+                      run: () => setSheet({ kind: 'restore', ids: [] }),
+                      disabled: !availability.online,
+                    },
+                    { label: t('專案設定'), run: () => setSettings(true) },
+                  ]}
+                />
+              </>
+            )}
+            {busy && <small className={l.busy}>{t('處理中…')}</small>}
           </>
-        )}{' '}
-        <span className={s.version}>{appVersion}</span>
-        <div className={s.topActions}>
-          {!project && !creating && <LocaleSelect />}
-          <span className={s.saveState}>{busy ? t('處理中…') : t('本機專案')}</span>
-          {project ? (
-            <>
-              <button disabled={locked || !availability.online} onClick={() => void prepareScan()}>
-                {['ready', 'warnings'].includes(project.status)
-                  ? t('重新掃描新增素材')
-                  : t('繼續掃描')}
-              </button>
-              <button disabled={locked} onClick={() => setSettings(true)}>
-                <Icon name="settings" />
-                {t('專案設定')}
-              </button>
-              <button
-                disabled={locked || !availability.online}
-                onClick={() => {
-                  remember();
-                  setDetail(null);
-                  setOperation('restore');
-                }}
-              >
-                {t('↶ 還原遊戲')}
-              </button>
-              <button
-                className={s.primary}
-                disabled={
-                  locked || !availability.online || !['ready', 'warnings'].includes(project.status)
-                }
-                onClick={() => {
-                  remember();
-                  setDetail(null);
-                  setOperation('apply');
-                }}
-              >
-                <Icon name="upload" />
-                {t('套用到遊戲')}
-              </button>
-            </>
-          ) : null}
-        </div>
-      </header>
+        ) : (
+          !creating && <LocaleSelect />
+        )}
+      </TitleBar>
       {storage.blocked && (
         <div className={s.storageError} role="alert">
           <strong>{t('儲存失敗，修改已鎖定')}</strong>
@@ -470,7 +571,6 @@ export default function Workbench() {
           </button>
           <div className={s.createPage}>
             <h1>{t('建立新遊戲專案')}</h1>
-            <p>{t('選擇遊戲資料夾，將圖片保存為固定原始基準。')}</p>
             <section className={s.createCard}>
               <label>
                 {t('專案名稱')}
@@ -492,13 +592,10 @@ export default function Workbench() {
                     void (async () => {
                       setBusy(true);
                       setCandidate(null);
-                      setConfirmed(false);
                       try {
                         const result = value(await window.catalog.choose());
                         setCandidate(result);
-                        setMessage(
-                          result ? t('遊戲辨識完成，請確認來源後建立專案') : t('已取消選擇資料夾'),
-                        );
+                        setMessage(result ? t('遊戲辨識完成') : t('已取消選擇資料夾'));
                       } catch (e) {
                         setMessage(t(String(e)));
                       } finally {
@@ -522,27 +619,15 @@ export default function Workbench() {
                 </div>
               )}
               <div className={s.notice}>
-                {t(
-                  '建立後會保存原始圖片備份。請使用乾淨的遊戲測試副本；原始基準不會因後續替換而更新。',
-                )}
+                {t('請使用未修改過的遊戲：建立時保存的原圖就是之後還原的基準。')}
               </div>
-              <label style={{ display: 'flex', gap: '8px', justifyItems: 'center' }}>
-                <input
-                  type="checkbox"
-                  checked={confirmed}
-                  disabled={busy || !candidate}
-                  onChange={(e) => setConfirmed(e.target.checked)}
-                />
-
-                {t('我確認這是未修改的遊戲來源')}
-              </label>
               <div className={s.modalActions}>
                 <button disabled={busy} onClick={() => setCreating(false)}>
                   {t('取消')}
                 </button>
                 <button
                   className={s.primary}
-                  disabled={busy || storage.blocked || !candidate || !confirmed}
+                  disabled={busy || storage.blocked || !candidate}
                   onClick={() => void create()}
                 >
                   {t('建立專案')}
@@ -550,9 +635,7 @@ export default function Workbench() {
               </div>
               {busy && progress?.running && (
                 <p>
-                  {t('掃描中…')}
-                  {progress.processed}
-                  {t('筆')}{' '}
+                  {t('掃描中… {0} 筆', [progress.processed])}{' '}
                   <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
                 </p>
               )}
@@ -563,18 +646,14 @@ export default function Workbench() {
       ) : !project ? (
         <main className={s.home}>
           <div className={s.pageHeading}>
-            <div>
-              <h1>{t('遊戲專案')}</h1>
-              <p>{t('RPG Asset Workbench · RPG Maker 圖片素材管理工具')}</p>
-            </div>
+            <h1>{t('遊戲專案')}</h1>
             <button
               className={s.primary}
               disabled={busy}
               onClick={() => {
                 setName('');
-                setConfirmed(false);
                 setCandidate(null);
-                setMessage(t('選擇遊戲資料夾以辨識引擎'));
+                setMessage('');
                 setCreating(true);
               }}
             >
@@ -610,57 +689,21 @@ export default function Workbench() {
               </section>
             ))}
           </div>
-          {!projects.length && (
-            <div className={s.blank}>{t('尚無遊戲專案。建立專案後即可管理素材。')}</div>
-          )}
-        </main>
-      ) : operation ? (
-        <OperationPanel
-          onBusy={setChildBusy}
-          key={project.id + operation}
-          project={project}
-          assets={assets}
-          kind={operation}
-          online={availability.online}
-          back={() => {
-            setOperation(null);
-            void refreshData();
-          }}
-        />
-      ) : detail ? (
-        <main className={s.home}>
-          <button
-            className={s.back}
-            disabled={childBusy}
-            onClick={() => {
-              setDetail(null);
-              void refreshData();
-            }}
-          >
-            {t('← 返回列表')}
-          </button>
-          {detail.error ? (
-            <>
-              <h1>{detail.path}</h1>
-              <p className={s.warning}>{t(detail.error)}</p>
-            </>
-          ) : (
-            <VersionPanel
-              key={detail.id}
-              asset={detail}
-              onBusy={setChildBusy}
-              changed={() => void refreshData()}
-            />
-          )}
+          {!projects.length && <div className={s.blank}>{t('尚無遊戲專案。')}</div>}
         </main>
       ) : (
-        <div className={s.shell}>
+        <div
+          className={l.workspace}
+          data-panel={panel && focused && !batch ? 'open' : 'closed'}
+          style={{ '--panel-width': panelWidth + 'px' } as React.CSSProperties}
+        >
           <aside className={s.sidebar}>
             <Sidebar
               key={project.id}
               projectId={project.id}
               assets={assets}
               groups={groups}
+              pending={pendingIds}
               folder={folder}
               group={group}
               choose={(f, g) => {
@@ -671,12 +714,7 @@ export default function Workbench() {
                 setGroupName('');
                 setGroupAction('create');
               }}
-            />{' '}
-            <div className={s.sideBottom}>
-              <small>
-                {project.engine} · {labels[project.status]}
-              </small>
-            </div>
+            />
           </aside>
           {batch ? (
             <BatchPanel
@@ -689,50 +727,62 @@ export default function Workbench() {
                 setBatchBusy(false);
                 setBatchFiles(null);
               }}
-              done={() => void refreshData()}
+              done={(text) => {
+                setMessage(text);
+                void refreshData();
+              }}
             />
           ) : (
-            <main className={s.work}>
-              <div style={{ marginBottom: '8px' }}>
-                {!availability.online && (
-                  <section role="alert" className={s.warning}>
-                    <p>
-                      {availability.error ? t(availability.error) : t('正在檢查遊戲位置…')}
-                      {t('工具內已保存的圖片仍可查看。')}
-                    </p>
-                    <button disabled={busy} onClick={() => setSettings(true)}>
-                      {t('重新連結遊戲位置')}
+            <main className={l.work}>
+              <div className={l.listHead}>
+                <label className={l.selectAll}>
+                  <input
+                    type="checkbox"
+                    aria-label={t('全選目前篩選結果')}
+                    checked={allSelected}
+                    onChange={(e) => setSelected(e.target.checked ? eligible.map((a) => a.id) : [])}
+                  />
+                </label>
+                <h1>
+                  {currentGroup?.name || folder.replace(/^img\//, '') || t('全部素材')}
+                  <span>{t('{0} 張', [filtered.length])}</span>
+                </h1>
+                {selected.length > 0 ? (
+                  <div className={l.selectionActions}>
+                    <span>{t('已選 {0} 張', [selected.length])}</span>
+                    <button
+                      disabled={!groups.length || locked}
+                      onClick={() => {
+                        setTargetGroup(group || groups[0]?.id || '');
+                        setGroupAction('add');
+                      }}
+                    >
+                      {t('加入群組')}
                     </button>
-                  </section>
-                )}
-                {!['ready', 'warnings'].includes(project.status) && (
-                  <section role="status" className={s.warning}>
-                    {t('已保留掃描結果，可稍後繼續；目前尚無法套用到遊戲。')}
-                  </section>
-                )}
-              </div>
-              <div className={s.workHeading}>
-                <div>
-                  <small>
-                    {t('素材工作臺 ／')}
-                    {group ? t('自訂群組') : t('原始資料夾')}
-                  </small>
-                  <h1>
-                    {currentGroup?.name || folder.replace(/^img\//, '') || t('全部素材')}{' '}
-                    <span>{t('{0} 張素材', [filtered.length])}</span>
-                  </h1>
-                </div>
-                <div className={s.headingActions}>
-                  {group && (
-                    <>
-                      <button
-                        disabled={busy || storage.blocked}
-                        onClick={() => setAddingAssets(true)}
-                      >
+                    {group && (
+                      <button disabled={locked} onClick={() => void removeFromGroup()}>
+                        {t('從目前群組移除')}
+                      </button>
+                    )}
+                    <button
+                      disabled={locked}
+                      onClick={() => {
+                        setExportScope('selected');
+                        setExporting(true);
+                      }}
+                    >
+                      {t('匯出')}
+                    </button>
+                    <button onClick={() => setSelected([])}>{t('取消選取')}</button>
+                  </div>
+                ) : (
+                  group && (
+                    <div className={l.selectionActions}>
+                      <button disabled={locked} onClick={() => setAddingAssets(true)}>
                         {t('＋ 新增素材')}
                       </button>
                       <button
-                        disabled={busy || storage.blocked}
+                        disabled={locked}
                         onClick={() => {
                           setGroupName(currentGroup?.name || '');
                           setGroupAction('rename');
@@ -740,129 +790,45 @@ export default function Workbench() {
                       >
                         {t('重新命名群組')}
                       </button>
-                      <button onClick={() => setGroupAction('delete')}>
-                        {t('群組選單 · 刪除')}
+                      <button
+                        className={s.danger}
+                        disabled={locked}
+                        onClick={() => setGroupAction('delete')}
+                      >
+                        {t('刪除群組')}
                       </button>
-                    </>
-                  )}
-                  <button
-                    aria-expanded={!collapsed}
-                    aria-controls="workbench-toolbar"
-                    onClick={() => setCollapsed((c) => !c)}
-                  >
-                    {collapsed ? t('⌄ 展開工具列') : t('⌃ 收合工具列')}
+                    </div>
+                  )
+                )}
+                {focused && !panel && (
+                  <button className={l.iconButton} onClick={() => setPanel(true)}>
+                    {t('‹ 檢視面板')}
                   </button>
-                </div>
-              </div>
-              {!collapsed && (
-                <div id="workbench-toolbar" className={s.toolbar}>
-                  <input
-                    aria-label={t('搜尋檔名')}
-                    placeholder={t('⌕  搜尋檔名…')}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                  <select
-                    aria-label={t('狀態篩選')}
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                  >
-                    <option value="all">{t('全部狀態')}</option>
-                    <option value="pending">{t('待套用')}</option>
-                    <option value="warnings">{t('有注意事項')}</option>
-                    <option value="empty">{t('尚未替換')}</option>
-                    <option value="deployed">{t('已套用')}</option>
-                  </select>
-                  <select
-                    aria-label={t('預覽背景')}
-                    value={background}
-                    onChange={(e) => setBackground(e.target.value)}
-                  >
-                    <option value="checker">{t('棋盤格')}</option>
-                    <option value="white">{t('白色')}</option>
-                    <option value="black">{t('黑色')}</option>
-                    <option value="custom">{t('自訂')}</option>
-                  </select>
-                  {background === 'custom' && (
-                    <input
-                      type="color"
-                      aria-label={t('自訂背景色')}
-                      value={color}
-                      onChange={(e) => setColor(e.target.value)}
-                    />
-                  )}
-                  <div className={s.toolbarRight}>
-                    <button className={s.primary} onClick={() => setBatch(true)}>
-                      <Icon name="upload" />
-                      {t('批量匯入圖片')}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setExportScope(selected.length ? 'selected' : 'current');
-                        setExporting(true);
-                      }}
-                    >
-                      {t('⇩ 匯出')}
-                    </button>
-                  </div>
-                </div>
-              )}
-              <div className={s.selectionBar}>
-                <label>
-                  <input
-                    type="checkbox"
-                    aria-label={t('全選目前篩選結果')}
-                    checked={allSelected}
-                    onChange={(e) => setSelected(e.target.checked ? eligible.map((a) => a.id) : [])}
-                  />
-                  {t('已選 {0} 張', [selected.length])}
-                </label>
-                <div>
-                  <button
-                    disabled={!selected.length || !groups.length}
-                    onClick={() => {
-                      setTargetGroup(group || groups[0]?.id || '');
-                      setGroupAction('add');
-                    }}
-                  >
-                    {t('加入群組')}
-                  </button>
-                  {group && (
-                    <button disabled={!selected.length} onClick={() => setGroupAction('remove')}>
-                      {t('從目前群組移除')}
-                    </button>
-                  )}
-                  {collapsed && (
-                    <button
-                      onClick={() => {
-                        setExportScope(selected.length ? 'selected' : 'current');
-                        setExporting(true);
-                      }}
-                    >
-                      {t('匯出')}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className={s.tableHeader}>
-                <span />
-                <span>{t('原始圖片 · 固定基準')}</span>
-                <span>{t('目前替換圖片')}</span>
-                <span>{t('操作')}</span>
+                )}
               </div>
               <div
                 ref={list}
-                className={s.list}
+                className={l.list}
                 data-testid="asset-list"
                 data-bg={background}
                 style={{ '--preview-color': color } as React.CSSProperties}
               >
                 {shown.map((a) => {
                   const st = states[a.id],
-                    v = st?.versions.find((v) => v.id === st.active),
+                    active = st?.versions.find((v) => v.id === st.active),
+                    pending = !!st && st.active !== st.deployed,
                     deployed = st?.versions.find((v) => v.id === st.deployed);
                   return (
-                    <article key={a.id} className={s.row}>
+                    <article
+                      key={a.id}
+                      data-row={a.id}
+                      className={`${l.row} ${a.id === current ? l.current : ''}`}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('input')) return;
+                        setCurrent(a.id);
+                        setPanel(true);
+                      }}
+                    >
                       <input
                         type="checkbox"
                         aria-label={t('選取 ') + a.path}
@@ -874,169 +840,210 @@ export default function Workbench() {
                           )
                         }
                       />
-                      <div className={s.assetCell}>
-                        <Thumbnail asset={a} onOpen={() => void openImage(a, null)} />
-                        <div>
-                          <strong>{a.path.split('/').pop()}</strong>
-                          <small>{a.error ? t(a.error) : `${a.width} × ${a.height} · PNG`}</small>
-                          <small className={s.assetPath}>{a.path}</small>
-                        </div>
+                      <Thumbnail asset={a} className={l.thumb} onOpen={() => void openImage(a, null)} />
+                      <div className={l.rowName}>
+                        <strong>{a.path.split('/').pop()}</strong>
+                        <small title={a.path}>{a.path}</small>
+                        <small>
+                          {a.error ? (
+                            <span className={s.warning}>{t(a.error)}</span>
+                          ) : (
+                            `${a.width} × ${a.height}`
+                          )}
+                          {active && active.differences !== '[]' && (
+                            <span className={s.warning}>{t(' · ⚠ 規格不同')}</span>
+                          )}
+                        </small>
                       </div>
                       <div
-                        className={s.replacementDrop}
+                        className={l.drop}
                         data-drop-asset={a.id}
+                        title={t('把圖片拖到這裡替換')}
                         onDragOver={(e) => e.preventDefault()}
                         onDrop={(e) => dropReplacement(e, a)}
                       >
-                        {v ? (
-                          <div className={s.assetCell}>
-                            <Thumbnail
-                              asset={a}
-                              version={v.id}
-                              onOpen={() => void openImage(a, v.id)}
-                            />
-                            <div>
-                              <strong className={v.id === st.deployed ? s.success : s.warning}>
-                                V{v.number} · {v.id === st.deployed ? t('已套用') : t('待套用')}
-                              </strong>
-                              <small className={v.differences === '[]' ? s.success : s.warning}>
-                                {v.differences === '[]'
-                                  ? t('✓ 圖片規格一致')
-                                  : t('⚠ 已接受圖片差異')}
-                              </small>
-                              <small>
-                                {t('遊戲')}
-                                {deployed ? 'V' + deployed.number : t('原圖')}
-                                {t('→ 選用 V')}
-                                {v.number}
-                              </small>
-                              <small>{t('{0} 筆上傳紀錄', [st.versions.length])}</small>
-                            </div>
-                          </div>
-                        ) : deployed ? (
-                          <div className={s.assetCell}>
-                            <Thumbnail asset={a} onOpen={() => void openImage(a, null)} />
-                            <div>
-                              <strong className={s.warning}>{t('原圖 · 待套用')}</strong>
-                              <small>
-                                {t('遊戲 V')}
-                                {deployed.number}
-                                {t('→ 原圖')}
-                              </small>
-                            </div>
-                          </div>
+                        {active ? (
+                          <Thumbnail
+                            asset={a}
+                            version={active.id}
+                            className={l.thumb}
+                            onOpen={() => void openImage(a, active.id)}
+                          />
+                        ) : st?.deployed ? (
+                          <Thumbnail
+                            asset={a}
+                            className={l.thumb}
+                            onOpen={() => void openImage(a, null)}
+                          />
                         ) : (
-                          <div className={s.empty}>
-                            <Icon name="image" />
-                            <span>{t('尚未選用')}</span>
-                            <small>{t('無替換版本')}</small>
-                          </div>
+                          <span className={l.dropHint}>{t('拖入替換圖')}</span>
                         )}
                       </div>
-                      <div className={s.rowActions}>
-                        <button
-                          onClick={() => {
-                            remember();
-                            setDetail(a);
-                          }}
-                        >
-                          {t('詳細內容 →')}
-                        </button>
-                        {st && st.active !== st.deployed && (
-                          <>
-                            <button
-                              disabled={busy || storage.blocked}
-                              onClick={() =>
-                                setQuick({ asset: a, kind: 'cancel', version: st.deployed })
-                              }
-                            >
-                              {t('取消待套用')}
-                            </button>
-                            {v && (
-                              <button
-                                className={s.danger}
-                                disabled={busy || storage.blocked}
-                                onClick={() =>
-                                  setQuick({ asset: a, kind: 'remove', version: v.id })
-                                }
-                              >
-                                {t('刪除版本')}
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
+                      <span
+                        className={`${l.chip} ${a.error ? l.chipError : pending ? l.chipPending : deployed ? l.chipGame : ''}`}
+                      >
+                        {a.error
+                          ? t('無法讀取')
+                          : pending
+                            ? t('{0} 待套用', [active ? `V${active.number}` : t('原圖')])
+                            : deployed
+                              ? t('遊戲中 {0}', [`V${deployed.number}`])
+                              : t('原圖')}
+                      </span>
                     </article>
                   );
                 })}
                 {!shown.length && <div className={s.blank}>{t('目前範圍沒有素材')}</div>}
-              </div>
-              <div className={s.pager}>
-                <span>{t('顯示 {0} / {1} 張素材', [shown.length, filtered.length])}</span>
-                <div>
-                  <button
-                    disabled={page === 0}
-                    onClick={() => {
-                      setPage((p) => p - 1);
-                      list.current?.scrollTo(0, 0);
-                    }}
-                  >
-                    {t('上一頁')}
-                  </button>
-                  <span>
-                    {page + 1} / {Math.max(1, Math.ceil(filtered.length / 30))}
-                  </span>
-                  <button
-                    disabled={(page + 1) * 30 >= filtered.length}
-                    onClick={() => {
-                      setPage((p) => p + 1);
-                      list.current?.scrollTo(0, 0);
-                    }}
-                  >
-                    {t('下一頁')}
-                  </button>
-                </div>
+                {shown.length < filtered.length && <div ref={more} className={l.more} />}
               </div>
             </main>
           )}
+          {panel && focused && !batch && (
+            <>
+              <div
+                className={l.resizer}
+                role="separator"
+                aria-orientation="vertical"
+                aria-label={t('調整檢視面板寬度')}
+                onPointerDown={(e) => {
+                  const startX = e.clientX,
+                    start = panelWidth;
+                  const move = (m: PointerEvent) =>
+                    setPanelWidth(Math.min(720, Math.max(300, start + startX - m.clientX)));
+                  const up = () => {
+                    window.removeEventListener('pointermove', move);
+                    window.removeEventListener('pointerup', up);
+                  };
+                  window.addEventListener('pointermove', move);
+                  window.addEventListener('pointerup', up);
+                }}
+              />
+              <Inspector
+                key={focused.id}
+                asset={focused}
+                state={states[focused.id]}
+                online={availability.online}
+                locked={locked}
+                background={background}
+                color={color}
+                setBackground={setBackground}
+                setColor={setColor}
+                refresh={() => refreshData()}
+                notify={notify}
+                onBusy={setChildBusy}
+                openLarge={(a, v) => void openImage(a, v)}
+                restore={(id) => setSheet({ kind: 'restore', ids: [id] })}
+                close={() => setPanel(false)}
+              />
+            </>
+          )}
         </div>
       )}
-      <footer className={s.statusBar} role="status">
-        {busy && progress?.running
-          ? t('處理 {0} 筆 · 注意 {1} 筆 · {2}', [
-              progress.processed,
-              progress.errors,
-              progress.current,
-            ])
-          : message}
-        {busy && progress?.running && (
-          <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
+      <footer className={l.tray}>
+        <span className={l.trayMessage} role="status">
+          {busy && progress?.running
+            ? t('處理 {0} 筆 · 注意 {1} 筆 · {2}', [
+                progress.processed,
+                progress.errors,
+                progress.current,
+              ])
+            : message}
+          {busy && progress?.running && (
+            <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
+          )}
+        </span>
+        {project && !creating && (
+          <>
+            {!availability.online && (
+              <span className={l.trayAlert} role="alert">
+                {availability.error ? t(availability.error) : t('正在檢查遊戲位置…')}
+                <button disabled={locked} onClick={() => setSettings(true)}>
+                  {t('重新連結')}
+                </button>
+              </span>
+            )}
+            {availability.online && !scanned && (
+              <span className={l.trayAlert}>{t('掃描尚未完成，暫時無法套用')}</span>
+            )}
+            <span className={`${l.dot} ${pendingIds.length ? l.dotPending : ''}`} />
+            <strong>
+              {openOps
+                ? t('有未完成的操作')
+                : pendingIds.length
+                  ? t('{0} 張待套用', [pendingIds.length])
+                  : t('沒有待套用')}
+            </strong>
+            <button
+              className={s.primary}
+              disabled={
+                locked || !availability.online || (!openOps && (!pendingIds.length || !scanned))
+              }
+              onClick={() => setSheet({ kind: 'apply', ids: [] })}
+            >
+              {openOps ? t('處理未完成操作') : t('檢視並套用 →')}
+            </button>
+          </>
         )}
       </footer>
+      {toast && <Toast toast={toast} close={() => setToast(null)} />}
       {large && <ImageViewer preview={large} close={() => setLarge(null)} />}
+      {sheet && project && (
+        <ApplySheet
+          key={sheet.kind + sheet.ids.join()}
+          project={project}
+          assets={assets}
+          states={states}
+          kind={sheet.kind}
+          preselected={sheet.ids}
+          online={availability.online}
+          onBusy={setChildBusy}
+          close={() => {
+            setSheet(null);
+            void refreshData();
+          }}
+          done={async (text) => {
+            setSheet(null);
+            setMessage(text);
+            notify({ text });
+            await refreshData();
+          }}
+        />
+      )}
       {upload && (
         <UploadDialog
           asset={upload.asset}
           draft={upload.draft}
           close={() => setUpload(null)}
-          done={refreshData}
+          done={async (next) => {
+            const asset = upload.asset,
+              previous = states[asset.id]?.active ?? null,
+              created = next.versions.find((v) => v.id === next.active);
+            await refreshData();
+            notify({
+              text: t('{0} 已匯入 {1}', [
+                asset.path.split('/').pop(),
+                created ? `V${created.number}` : t('原圖'),
+              ]),
+              undo: async () => {
+                value(await window.versions.select(asset.id, previous));
+                await refreshData();
+              },
+            });
+          }}
           onBusy={setChildBusy}
         />
       )}
       {scanPlan && project && (
         <Modal title={t('確認掃描差異')} busy={busy} close={() => setScanPlan(null)}>
-          <p>{t('只保存下列新增路徑。既有變更不覆寫基準，來源缺失不刪除工具資料。')}</p>
-          <div
-            style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '0 0 8px 8px' }}
-          >
+          <div className={l.scanPlan}>
             {(['added', 'changed', 'missing'] as const).map((kind) => (
-              <details key={kind} open>
+              <details key={kind} open={kind === 'added'}>
                 <summary>
                   {
                     {
-                      added: t('新增'),
-                      changed: t('既有變更／無可用基準'),
-                      missing: t('來源缺失'),
+                      added: t('新增（會保存）'),
+                      changed: t('既有變更（不覆寫基準）'),
+                      missing: t('來源缺失（保留工具資料）'),
                     }[kind]
                   }
                   （{scanPlan[kind].length}）
@@ -1054,7 +1061,6 @@ export default function Workbench() {
               <span className={s.spinner} aria-hidden="true" />
               <div>
                 <strong>{t('掃描中…')}</strong>
-                <small>{t('處理中，請勿關閉')}</small>
                 {progress?.running && (
                   <small>
                     {t('處理 {0} 筆 · 注意 {1} 筆 · {2}', [
@@ -1067,12 +1073,12 @@ export default function Workbench() {
               </div>
             </div>
           )}
-          <div style={{ display: 'flex', gap: 5 }}>
+          <div className={s.modalActions}>
             <button disabled={busy} onClick={() => setScanPlan(null)}>
               {t('取消')}
             </button>
-
             <button
+              className={s.primary}
               disabled={busy}
               onClick={() => {
                 if (busy) return;
@@ -1088,7 +1094,7 @@ export default function Workbench() {
                     await refreshData(updated.id);
                     setMessage(
                       updated.status === 'cancelled'
-                        ? t('已保留掃描結果，可稍後繼續；目前尚無法套用到遊戲。')
+                        ? t('掃描已取消，可稍後繼續')
                         : t('掃描結果已保存'),
                     );
                   })
@@ -1112,10 +1118,7 @@ export default function Workbench() {
           <label>
             {t('範圍')}
             <select value={exportScope} onChange={(e) => setExportScope(e.target.value)}>
-              <option value="selected">
-                {t('勾選的素材（')}
-                {selected.length}）
-              </option>
+              <option value="selected">{t('勾選的素材（{0}）', [selected.length])}</option>
               <option value="current">{t('目前篩選範圍')}</option>
               <option value="project">{t('整個專案')}</option>
             </select>
@@ -1126,11 +1129,10 @@ export default function Workbench() {
               value={exportSource}
               onChange={(e) => setExportSource(e.target.value as 'original' | 'active')}
             >
-              <option value="original">{t('固定原圖')}</option>
-              <option value="active">{t('目前選用版本（無選用則原圖）')}</option>
+              <option value="original">{t('原圖')}</option>
+              <option value="active">{t('選用版本（無選用則原圖）')}</option>
             </select>
           </label>
-          <p>{t('保留原始相對路徑，不可讀取的素材不列入匯出。')}</p>
           <div className={s.modalActions}>
             <button disabled={busy} onClick={() => setExporting(false)}>
               {t('取消')}
@@ -1175,7 +1177,6 @@ export default function Workbench() {
               {t('選擇目的地並匯出')}
             </button>
           </div>
-          <p>{message}</p>
         </Modal>
       )}
       {groupAction && (
@@ -1185,7 +1186,6 @@ export default function Workbench() {
               create: t('建立群組'),
               rename: t('重新命名群組'),
               add: t('加入群組'),
-              remove: t('從群組移除素材'),
               delete: t('刪除群組'),
             }[groupAction]
           }
@@ -1196,6 +1196,7 @@ export default function Workbench() {
             <label>
               {t('群組名稱')}
               <input
+                autoFocus
                 value={groupName}
                 maxLength={80}
                 onChange={(e) => setGroupName(e.target.value)}
@@ -1214,24 +1215,23 @@ export default function Workbench() {
               ))}
             </select>
           ) : (
-            <p>{t('只移除群組關聯，不會刪除圖片、歷史或遊戲檔案。')}</p>
+            <p>{currentGroup?.name}</p>
           )}
           <div className={s.modalActions}>
             <button disabled={busy} onClick={() => setGroupAction(null)}>
               {t('取消')}
             </button>
             <button
-              className={s.primary}
+              className={groupAction === 'delete' ? s.danger : s.primary}
               disabled={
                 busy ||
                 ((groupAction === 'create' || groupAction === 'rename') && !groupName.trim())
               }
               onClick={() => void groupSubmit()}
             >
-              {t('確認')}
+              {groupAction === 'delete' ? t('刪除群組') : t('確認')}
             </button>
           </div>
-          <p>{message}</p>
         </Modal>
       )}
       {settings && project && (
@@ -1274,48 +1274,6 @@ export default function Workbench() {
           }}
         />
       )}
-      {quick && (
-        <Modal
-          title={quick.kind === 'remove' ? t('永久刪除待套用版本？') : t('取消待套用？')}
-          busy={busy}
-          close={() => setQuick(null)}
-        >
-          <p>{quick.asset.path}</p>
-          <p>
-            {quick.kind === 'remove'
-              ? t('刪除此版本圖片與上傳紀錄，且無法復原。選用將回到遊戲目前版本。')
-              : t('選用回到遊戲目前版本，保留所有上傳歷史。')}
-            {t('此操作不寫入遊戲。')}
-          </p>
-          <div className={s.modalActions}>
-            <button disabled={busy} onClick={() => setQuick(null)}>
-              {t('返回')}
-            </button>
-            <button
-              className={quick.kind === 'remove' ? s.danger : s.primary}
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                void (
-                  quick.kind === 'remove'
-                    ? window.versions.remove(quick.asset.id, quick.version!, true)
-                    : window.versions.select(quick.asset.id, quick.version)
-                )
-                  .then((r) => {
-                    value(r);
-                    setQuick(null);
-                    return refreshData();
-                  })
-                  .catch((e) => setMessage(t(String(e))))
-                  .finally(() => setBusy(false));
-              }}
-            >
-              {quick.kind === 'remove' ? t('永久刪除版本') : t('確認取消待套用')}
-            </button>
-          </div>
-          <p role="alert">{message}</p>
-        </Modal>
-      )}{' '}
     </div>
   );
 }

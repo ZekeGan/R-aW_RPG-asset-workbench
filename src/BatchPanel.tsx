@@ -1,8 +1,14 @@
 import { t } from './i18n';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Asset, BatchFile, ImportDraft, Preview } from './contracts';
-import { value, ImageViewer } from './ui';
+import { value, ImageViewer, Modal, usePreview } from './ui';
 import s from './workbench.module.css';
+import l from './layout.module.css';
+
+type Tab = 'needs' | 'ready' | 'all';
+const folderOf = (path: string) => path.split('/').slice(0, -1).join('/');
+
+/** Batch import: automatic pairing, with only the rows that need a decision up front. */
 export function BatchPanel({
   projectId,
   assets,
@@ -14,20 +20,21 @@ export function BatchPanel({
   projectId: string;
   assets: Asset[];
   close: () => void;
-  done: () => void;
+  done: (message: string) => void;
   initialFiles: BatchFile[] | null;
   onBusy: (busy: boolean) => void;
 }) {
-  const [large, setLarge] = useState<Preview | null>(null);
-  const [files, setFiles] = useState<BatchFile[]>([]),
+  const [large, setLarge] = useState<Preview | null>(null),
+    [files, setFiles] = useState<BatchFile[]>([]),
     [checks, setChecks] = useState<Record<string, ImportDraft>>({}),
     [accepted, setAccepted] = useState<Record<string, boolean>>({}),
+    [tab, setTab] = useState<Tab>('needs'),
+    [scope, setScope] = useState(''),
+    [reviewing, setReviewing] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   const initialized = useRef(false);
-  useEffect(() => {
-    onBusy(busy);
-  }, [busy]);
+  useEffect(() => onBusy(busy), [busy]);
   useEffect(() => {
     if (initialized.current || !initialFiles) return;
     initialized.current = true;
@@ -38,6 +45,7 @@ export function BatchPanel({
     setFiles(rows);
     setChecks({});
     setAccepted({});
+    setTab('needs');
     for (const f of rows) if (f.assetId && !f.error) await inspect(f, f.assetId);
   }
   async function inspect(f: BatchFile, id: string | null) {
@@ -60,27 +68,41 @@ export function BatchPanel({
     setError('');
     try {
       const rows = value(await window.manager.chooseBatch(projectId));
-      if (rows) {
-        setFiles(rows);
-        setChecks({});
-        setAccepted({});
-        for (const f of rows) if (f.assetId && !f.error) await inspect(f, f.assetId);
-      }
+      if (rows) await acceptRows(rows);
     } catch (e) {
       setError(t(String(e)));
     } finally {
       setBusy(false);
     }
   }
-  const selected = files.filter((f) => f.assetId),
-    duplicate = new Set(selected.map((f) => f.assetId)).size !== selected.length,
-    invalid = selected.some(
-      (f) =>
-        f.error || !checks[f.token] || (checks[f.token].differences.length && !accepted[f.token]),
-    );
+  const usable = useMemo(() => assets.filter((a) => !a.error), [assets]),
+    folders = useMemo(() => [...new Set(usable.map((a) => folderOf(a.path)))].sort(), [usable]);
+  const counts = new Map<string, number>();
+  for (const f of files) if (f.assetId) counts.set(f.assetId, (counts.get(f.assetId) ?? 0) + 1);
+  /** Why a row cannot be imported yet, or null when it is ready. */
+  const problem = (f: BatchFile): string | null => {
+    if (f.error) return t(f.error);
+    if (!f.assetId) return f.candidates.length > 1 ? t('多個候選，請選擇') : t('找不到對應素材');
+    if ((counts.get(f.assetId) ?? 0) > 1) return t('同一素材被配對多次');
+    const c = checks[f.token];
+    if (!c) return t('檢查中…');
+    if (c.differences.length && !accepted[f.token]) return t('規格不同，需要接受');
+    return null;
+  };
+  const ready = files.filter((f) => !problem(f)),
+    needs = files.filter((f) => problem(f)),
+    differing = files.filter(
+      (f) => f.assetId && checks[f.token]?.differences.length && !accepted[f.token],
+    ),
+    shown = tab === 'needs' ? needs : tab === 'ready' ? ready : files;
+  const choose = (f: BatchFile, id: string | null) => {
+    setFiles((rows) => rows.map((r) => (r.token === f.token ? { ...r, assetId: id } : r)));
+    setBusy(true);
+    void inspect(f, id).finally(() => setBusy(false));
+  };
   return (
     <section
-      className={s.batchPage}
+      className={l.batch}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -96,89 +118,109 @@ export function BatchPanel({
           .finally(() => setBusy(false));
       }}
     >
-      <h1>{t('批量匯入與配對')}</h1>
-      <p>
-        {t(
-          '拖入圖片，或選擇圖片資料夾。完整相對路徑優先，其次全專案唯一檔名；多個候選請手動指定。支援 PNG、JPG、WebP，JPG 與 WebP 會轉成 PNG。',
-        )}
-      </p>
-      <div className={s.dropZone}>
-        <p>{t('拖曳圖片到此處，或選擇圖片資料夾')}</p>
-        <button className={s.primary} disabled={busy} onClick={() => void load()}>
+      <div className={l.batchHead}>
+        <h1>{t('批量匯入')}</h1>
+        <button disabled={busy} onClick={() => void load()}>
           {t('選擇圖片資料夾')}
         </button>
+        <label className={l.inline}>
+          {t('配對範圍')}
+          <select value={scope} onChange={(e) => setScope(e.target.value)}>
+            <option value="">{t('全部資料夾')}</option>
+            {folders.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      <div className={s.batchTable}>
-        <div className={s.batchRow}>
-          <strong>{t('匯入圖片')}</strong>
-          <strong>{t('配對原圖')}</strong>
-          <strong>{t('檢查結果')}</strong>
-          <strong>{t('操作')}</strong>
+      {!files.length ? (
+        <div className={s.dropZone}>
+          <p>{t('拖曳多張圖片到此處，或選擇圖片資料夾')}</p>
         </div>
-        {files.map((f) => (
-          <div key={f.token} className={s.batchRow}>
-            <div>
-              {!f.error && <BatchSource file={f} open={setLarge} />}
-              {f.error && <small className={s.warning}>{t(f.error)}</small>}
-              <strong>{f.path}</strong>
-            </div>
-            <div className={s.batchTarget}>
-              {f.assetId && <BatchOriginal id={f.assetId} />}
-              <select
-                aria-label={t('配對 ') + f.path}
-                disabled={busy || !!f.error}
-                value={f.assetId ?? ''}
-                onChange={(e) => {
-                  const id = e.target.value || null;
-                  setFiles((rows) =>
-                    rows.map((r) => (r.token === f.token ? { ...r, assetId: id } : r)),
-                  );
-                  setBusy(true);
-                  void inspect(f, id).finally(() => setBusy(false));
-                }}
+      ) : (
+        <>
+          <div className={l.tabs} role="tablist">
+            {(
+              [
+                ['needs', t('需要處理'), needs.length],
+                ['ready', t('已就緒'), ready.length],
+                ['all', t('全部'), files.length],
+              ] as const
+            ).map(([key, name, n]) => (
+              <button
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                className={tab === key ? s.active : ''}
+                onClick={() => setTab(key)}
               >
-                <option value="">{t('略過／手動指定')}</option>
-                {assets
-                  .filter((a) => !a.error)
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.path}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            <div>
-              <small>
-                {f.error
-                  ? t(f.error)
-                  : checks[f.token]
-                    ? checks[f.token].differences.map((d) => t(d)).join('；') || t('圖片規格一致')
-                    : f.candidates.length > 1
-                      ? t('多個候選，請手動指定')
-                      : t('未配對')}
-              </small>
-            </div>
-            {!!checks[f.token]?.differences.length && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!accepted[f.token]}
-                  disabled={busy}
-                  onChange={(e) => setAccepted((a) => ({ ...a, [f.token]: e.target.checked }))}
-                />
-                {t('接受差異')}
-              </label>
+                {name} {n}
+              </button>
+            ))}
+            {differing.length > 0 && (
+              <button disabled={busy} onClick={() => setReviewing(true)}>
+                {t('全部接受差異（{0}）', [differing.length])}
+              </button>
             )}
           </div>
-        ))}
-      </div>
+          <div className={l.batchList}>
+            {shown.map((f) => {
+              const why = problem(f),
+                diff = checks[f.token]?.differences ?? [];
+              return (
+                <div key={f.token} className={`${l.batchRow} ${why ? l.batchNeeds : ''}`}>
+                  <BatchSource file={f} open={setLarge} />
+                  <span className={l.batchName} title={f.path}>
+                    {f.path}
+                  </span>
+                  <span aria-hidden="true">→</span>
+                  <AssetCombo
+                    label={t('配對 ') + f.path}
+                    assets={usable}
+                    value={f.assetId}
+                    candidates={f.candidates}
+                    scope={scope}
+                    disabled={busy || !!f.error}
+                    onChange={(id) => choose(f, id)}
+                  />
+                  <span className={l.batchState}>
+                    {why ? (
+                      <small className={s.warning}>{why}</small>
+                    ) : (
+                      <small className={s.success}>
+                        {diff.length ? t('已接受差異') : t('圖片規格一致')}
+                      </small>
+                    )}
+                    {diff.length > 0 && (
+                      <small title={diff.map((d) => t(d)).join('；')}>
+                        {diff.map((d) => t(d)).join('；')}
+                      </small>
+                    )}
+                  </span>
+                  {diff.length > 0 && !accepted[f.token] && (
+                    <button
+                      disabled={busy}
+                      onClick={() => setAccepted((a) => ({ ...a, [f.token]: true }))}
+                    >
+                      {t('接受')}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {!shown.length && (
+              <p className={s.blank}>
+                {tab === 'needs' ? t('沒有需要處理的圖片。') : t('沒有圖片。')}
+              </p>
+            )}
+          </div>
+        </>
+      )}
       {large && <ImageViewer preview={large} close={() => setLarge(null)} />}
-      {duplicate && <p className={s.warning}>{t('同一素材被配對多次，請修正。')}</p>}
-      <p role="status">{error}</p>
+      {error && <p role="status">{error}</p>}
       <div className={s.modalActions}>
-        <span>
-          {t('{0} 張待匯入 · {1} 張略過', [selected.length, files.length - selected.length])}
-        </span>
         <button
           disabled={busy}
           onClick={() => {
@@ -190,14 +232,14 @@ export function BatchPanel({
         </button>
         <button
           className={s.primary}
-          disabled={busy || !selected.length || duplicate || invalid}
+          disabled={busy || !ready.length}
           onClick={() => {
             setBusy(true);
             setError('');
             void window.manager
               .commitBatch(
                 projectId,
-                selected.map((f) => ({
+                ready.map((f) => ({
                   token: f.token,
                   assetId: f.assetId!,
                   accepted: !!accepted[f.token],
@@ -205,25 +247,187 @@ export function BatchPanel({
               )
               .then((r) => {
                 value(r);
-                done();
-                close();
+                const left = files.filter((f) => !ready.includes(f));
+                const message = t('已匯入 {0} 張；尚未匯入的在下方繼續處理', [ready.length]);
+                if (!left.length) {
+                  done(t('已匯入 {0} 張', [ready.length]));
+                  close();
+                } else {
+                  done(message);
+                  setFiles(left);
+                  setTab('needs');
+                }
               })
               .catch((e) => setError(t(String(e))))
               .finally(() => setBusy(false));
           }}
         >
-          {t('確認整批匯入')}
+          {t('匯入 {0} 張', [ready.length])}
         </button>
       </div>
+      {reviewing && (
+        <Modal title={t('接受全部差異？')} close={() => setReviewing(false)} wide>
+          <div className={l.reviewList}>
+            {differing.map((f) => (
+              <p key={f.token}>
+                <strong>{f.path}</strong>
+                <br />
+                {checks[f.token].differences.map((d) => t(d)).join('；')}
+              </p>
+            ))}
+          </div>
+          <div className={s.modalActions}>
+            <button onClick={() => setReviewing(false)}>{t('取消')}</button>
+            <button
+              className={s.primary}
+              onClick={() => {
+                setAccepted((a) => ({
+                  ...a,
+                  ...Object.fromEntries(differing.map((f) => [f.token, true])),
+                }));
+                setReviewing(false);
+              }}
+            >
+              {t('接受 {0} 張', [differing.length])}
+            </button>
+          </div>
+        </Modal>
+      )}
     </section>
   );
 }
+
+/**
+ * Searchable target picker: suggested matches first (with thumbnails), then the other assets
+ * grouped by folder, folded until opened or searched.
+ */
+function AssetCombo({
+  label,
+  assets,
+  value: current,
+  candidates,
+  scope,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  assets: Asset[];
+  value: string | null;
+  candidates: string[];
+  scope: string;
+  disabled: boolean;
+  onChange: (id: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false),
+    [query, setQuery] = useState(''),
+    [expanded, setExpanded] = useState<string[]>([]),
+    ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+  const selected = assets.find((a) => a.id === current),
+    q = query.trim().toLowerCase(),
+    inScope = assets.filter((a) => !scope || a.path.startsWith(scope + '/')),
+    suggested = candidates
+      .map((id) => assets.find((a) => a.id === id))
+      .filter((a): a is Asset => !!a),
+    matching = inScope.filter((a) => !q || a.path.toLowerCase().includes(q)),
+    groups = new Map<string, Asset[]>();
+  for (const a of matching) {
+    const f = folderOf(a.path);
+    groups.set(f, [...(groups.get(f) ?? []), a]);
+  }
+  const pick = (id: string | null) => {
+    onChange(id);
+    setOpen(false);
+    setQuery('');
+  };
+  const item = (a: Asset, thumb = false) => (
+    <button
+      key={a.id}
+      role="option"
+      aria-selected={a.id === current}
+      className={a.id === current ? s.active : ''}
+      onClick={() => pick(a.id)}
+    >
+      {thumb && <ComboThumb id={a.id} />}
+      <span title={a.path}>{a.path.split('/').pop()}</span>
+      <small>{folderOf(a.path)}</small>
+    </button>
+  );
+  return (
+    <div className={l.combo} ref={ref}>
+      <button
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {selected ? selected.path : t('選擇素材…')}
+      </button>
+      {open && (
+        <div className={l.comboList} role="listbox" aria-label={label}>
+          <input
+            autoFocus
+            aria-label={t('搜尋素材')}
+            placeholder={t('輸入檔名搜尋…')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {suggested.length > 0 && !q && (
+            <>
+              <small className={l.comboGroup}>{t('建議')}</small>
+              {suggested.map((a) => item(a, true))}
+            </>
+          )}
+          {[...groups].map(([folder, rows]) => {
+            const shown = q || groups.size === 1 || expanded.includes(folder);
+            return (
+              <React.Fragment key={folder}>
+                <button
+                  className={l.comboGroup}
+                  aria-expanded={!!shown}
+                  onClick={() =>
+                    setExpanded((x) =>
+                      x.includes(folder) ? x.filter((y) => y !== folder) : [...x, folder],
+                    )
+                  }
+                >
+                  {shown ? '▾' : '▸'} {folder} ({rows.length})
+                </button>
+                {shown && rows.map((a) => item(a))}
+              </React.Fragment>
+            );
+          })}
+          {!matching.length && <small>{t('沒有符合條件的素材')}</small>}
+          {current && (
+            <button className={l.comboClear} onClick={() => pick(null)}>
+              {t('不匯入這張')}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ComboThumb({ id }: { id: string }) {
+  const src = usePreview(id, null);
+  return <span className={l.comboThumb}>{src && <img src={src} alt="" />}</span>;
+}
+
 function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => void }) {
   const ref = useRef<HTMLDivElement>(null),
     [preview, setPreview] = useState<Preview | null>(null),
-    [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   useEffect(() => {
+    if (file.error) return;
     let alive = true,
       started = false;
     const observer = new IntersectionObserver(
@@ -233,11 +437,9 @@ function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => vo
         void window.manager
           .previewBatch(file.token)
           .then((r) => {
-            if (alive) setPreview(value(r));
+            if (alive && r.ok) setPreview(r.value);
           })
-          .catch((e) => {
-            if (alive) setError(t(String(e)));
-          });
+          .catch(() => {});
       },
       { rootMargin: '100px' },
     );
@@ -248,8 +450,8 @@ function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => vo
     };
   }, [file.token]);
   return (
-    <div ref={ref}>
-      {preview ? (
+    <div ref={ref} className={l.batchThumb}>
+      {preview && (
         <button
           className={s.batchPreview}
           disabled={busy}
@@ -259,33 +461,13 @@ function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => vo
             void window.manager
               .previewBatch(file.token, true)
               .then((r) => open(value(r)))
-              .catch((e) => setError(t(String(e))))
+              .catch(() => {})
               .finally(() => setBusy(false));
           }}
         >
-          <img width="100" src={preview.dataUrl} alt={file.name} />
+          <img src={preview.dataUrl} alt={file.name} />
         </button>
-      ) : (
-        <small>{t('載入圖片…')}</small>
       )}
-      <small role="status">{error}</small>
     </div>
   );
-}
-function BatchOriginal({ id }: { id: string }) {
-  const [src, setSrc] = useState('');
-  useEffect(() => {
-    let alive = true;
-    setSrc('');
-    void window.versions
-      .preview(id, null)
-      .then((r) => {
-        if (alive && r.ok) setSrc(r.value.dataUrl);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [id]);
-  return src ? <img width="100" src={src} alt={t('配對原圖')} /> : <span>{t('載入原圖…')}</span>;
 }

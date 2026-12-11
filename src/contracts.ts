@@ -170,5 +170,13 @@ export interface ManagerBridge {
   relink: (projectId: string) => Promise<Result<Project | null>>;
   fullPreview: (assetId: string, versionId: string | null) => Promise<Result<Preview>>;
 }
+/** The frameless window's own title-bar controls. */
+export interface WindowBridge {
+  minimize: () => Promise<void>;
+  toggleMaximize: () => Promise<void>;
+  close: () => Promise<void>;
+  isMaximized: () => Promise<boolean>;
+  onResized: (listener: () => void) => Promise<() => void>;
+}
 export type CoverChoice =
   { kind: 'keep' | 'reset' } | { kind: 'asset'; id: string } | { kind: 'import'; token: string };

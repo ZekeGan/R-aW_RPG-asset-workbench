@@ -1,6 +1,6 @@
 import { t } from './i18n';
 import React, { useState } from 'react';
-import type { Asset, ImportDraft } from './contracts';
+import type { Asset, ImportDraft, VersionState } from './contracts';
 import { Modal, value } from './ui';
 import s from './workbench.module.css';
 export function UploadDialog({
@@ -13,7 +13,7 @@ export function UploadDialog({
   asset: Asset;
   draft: ImportDraft;
   close: () => void;
-  done: () => Promise<void>;
+  done: (next: VersionState) => Promise<void>;
   onBusy: (busy: boolean) => void;
 }) {
   const [accepted, setAccepted] = useState(false),
@@ -25,8 +25,7 @@ export function UploadDialog({
     setError('');
     try {
       if (commit) {
-        value(await window.versions.commit(draft.token, accepted));
-        await done();
+        await done(value(await window.versions.commit(draft.token, accepted)));
       } else value(await window.versions.discard(draft.token));
       close();
     } catch (e) {
@@ -62,7 +61,6 @@ export function UploadDialog({
           </label>
         </>
       )}
-      <p>{t('保存為新版本並選用，不會直接寫入遊戲。')}</p>
       <p role="alert">{error}</p>
       <div className={s.modalActions}>
         <button disabled={busy} onClick={() => void run(false)}>

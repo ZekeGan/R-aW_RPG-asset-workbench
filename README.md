@@ -31,10 +31,10 @@ Extract the **entire ZIP** into a writable folder and open `RPG Asset Workbench.
 
 1. Back up the game independently and create the project from a trusted, unmodified copy.
 2. Let the first scan finish. That scan becomes the fixed original baseline; cancelling preserves progress for resuming, but an incomplete scan cannot be applied.
-3. Browse or search the workbench. Click an original or replacement preview to inspect it at full size.
-4. Drop one image onto an asset to create a replacement version, or use batch import and review every match before confirming.
-5. Selecting a version only stages the change. Open **Apply to game**, review the targets, and confirm before any game file is written.
-6. Selecting the original also creates a pending change. Apply it to restore that asset while keeping replacement history.
+3. Browse or search the workbench. Click an asset to open it in the inspector on the right: compare (side by side, slider or flip), upload, switch versions and export. Click a preview to see it full size.
+4. Drop one image onto an asset's replacement slot, or drop several (or use **Batch import**): files are paired automatically and only the ones that need a decision are listed first.
+5. Switching versions only stages the change, and the notice that follows can undo it. The tray at the bottom counts pending changes; **Review and apply** lists them, lets you untick any, and writes only what you apply.
+6. Choosing the original also stages a change. To put an asset already in the game back to its original, use **Restore this one to the original** in the inspector or **Restore game…** in the ⋯ menu.
 
 ### Three rules to remember
 
@@ -62,7 +62,7 @@ The home-screen language control switches between English, Traditional Chinese, 
 
 ## Project status
 
-The current source version is **0.7.5**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
+The current source version is **0.7.6**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
 
 Humans lead the project direction, requirements, decisions, and acceptance; AI handles software development.
 
@@ -72,4 +72,4 @@ Use this repository's Issues, if enabled. Include the R-aW, Windows, and RPG Mak
 
 Licensed under the [MIT License with the Commons Clause](LICENSE), Copyright © 2026 Zeke Gan. You may use and modify the software, but may not sell the software or a paid product/service whose main value is the software; renaming it or changing the logo does not change that restriction. Using R-aW to create commercial games is allowed. Versions through 0.5.11 remain under plain MIT. Third-party components and game assets keep their own licenses.
 
-[Version notes](docs/updates/UPDATE_0.7.5.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_0.7.6.md) · [Developer and AI documentation](docs/README.md)
