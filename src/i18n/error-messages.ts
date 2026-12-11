@@ -116,6 +116,7 @@ const rows = String.raw`
 寫入後驗證失敗|Post-write verification failed|書き込み後の検証に失敗しました
 操作類型無效|Invalid operation type|操作の種類が無効です
 掃描尚未完成，請先繼續掃描；目前無法套用到遊戲|Scan incomplete. Resume scanning before applying to the game.|スキャンが未完了です。ゲームに適用する前にスキャンを再開してください。
+選取的素材沒有待套用變更|A selected asset has no pending change|選択した素材に適用待ちの変更がありません
 沒有可操作項目或選擇重複|No eligible items or duplicate selection|操作できる項目がないか、選択が重複しています
 跨專案操作遭拒|Cross-project operation blocked|プロジェクトをまたぐ操作は禁止されています
 素材沒有已部署替換|Asset has no deployed replacement|素材に適用済みの置換画像がありません
