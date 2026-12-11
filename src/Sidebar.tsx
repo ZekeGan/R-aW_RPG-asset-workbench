@@ -9,6 +9,7 @@ export function Sidebar({
   assets,
   groups,
   pending,
+  live,
   folder,
   group,
   choose,
@@ -19,6 +20,8 @@ export function Sidebar({
   groups: Group[];
   /** Assets whose selection is not in the game yet, shown as a count beside each folder. */
   pending: string[];
+  /** Assets whose selected version is the one in the game. */
+  live: string[];
   folder: string;
   group: string;
   choose: (folder: string, group: string) => void;
@@ -49,10 +52,24 @@ export function Sidebar({
       }),
     ),
   ].sort();
-  const badge = (ids: string[]) => {
-    const n = ids.filter((id) => pending.includes(id)).length;
-    return n ? <span className={l.badge} title={t('{0} 張待套用', [n])}>{n}</span> : null;
+  const pendingSet = new Set(pending),
+    liveSet = new Set(live);
+  /** Yellow pending count, green in-game count (both hidden at 0), then the grey total. */
+  const counts = (ids: string[]) => {
+    const p = ids.filter((id) => pendingSet.has(id)).length,
+      g = ids.filter((id) => liveSet.has(id)).length;
+    return (
+      <span
+        className={l.counts}
+        title={p || g ? t('{0} 張待套用、{1} 張遊戲中', [p, g]) : undefined}
+      >
+        {p > 0 && <span className={l.badge}>{p}</span>}
+        {g > 0 && <span className={l.badgeLive}>{g}</span>}
+        <small>{ids.length}</small>
+      </span>
+    );
   };
+  const arrow = (open: boolean) => <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />;
   return (
     <>
       <button
@@ -60,7 +77,7 @@ export function Sidebar({
         aria-expanded={!closed.includes('originals')}
         onClick={() => toggle('originals')}
       >
-        {closed.includes('originals') ? '▸' : '▾'}
+        {arrow(!closed.includes('originals'))}
         {t('原始資料夾')}
       </button>
       {!closed.includes('originals') && (
@@ -68,8 +85,7 @@ export function Sidebar({
           <button className={!folder && !group ? s.active : ''} onClick={() => choose('', '')}>
             <Icon name="folder" />
             {t('全部素材')}
-            {badge(assets.map((a) => a.id))}
-            <span>{assets.length}</span>
+            {counts(assets.map((a) => a.id))}
           </button>
           {folders
             .filter(
@@ -91,7 +107,7 @@ export function Sidebar({
                       aria-expanded={!closed.includes(f)}
                       onClick={() => toggle(f)}
                     >
-                      {closed.includes(f) ? '▸' : '▾'}
+                      {arrow(!closed.includes(f))}
                     </button>
                   ) : (
                     <span className={s.treeSpacer} />
@@ -103,8 +119,7 @@ export function Sidebar({
                   >
                     <Icon name="folder" />
                     <span className={s.folderName}>{f.split('/').pop()}</span>
-                    {badge(assets.filter((a) => a.path.startsWith(f + '/')).map((a) => a.id))}
-                    <small>{assets.filter((a) => a.path.startsWith(f + '/')).length}</small>
+                    {counts(assets.filter((a) => a.path.startsWith(f + '/')).map((a) => a.id))}
                   </button>
                 </div>
               );
@@ -117,7 +132,7 @@ export function Sidebar({
         aria-expanded={!closed.includes('groups')}
         onClick={() => toggle('groups')}
       >
-        {closed.includes('groups') ? '▸' : '▾'}
+        {arrow(!closed.includes('groups'))}
         {t('自訂群組')}
       </button>
       {!closed.includes('groups') && (
@@ -128,12 +143,15 @@ export function Sidebar({
               className={group === g.id ? s.active : ''}
               onClick={() => choose('', g.id)}
             >
-              ▱ <span className={s.folderName}>{g.name}</span>
-              {badge(g.assetIds)}
-              <small>{g.assetIds.length}</small>
+              <Icon name="group" />
+              <span className={s.folderName}>{g.name}</span>
+              {counts(g.assetIds)}
             </button>
           ))}
-          <button onClick={create}>{t('＋ 建立群組')}</button>
+          <button onClick={create}>
+            <Icon name="plus" />
+            {t('建立群組')}
+          </button>
         </>
       )}
     </>

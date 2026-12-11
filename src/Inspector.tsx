@@ -1,7 +1,7 @@
 import { t, getLocale } from './i18n';
 import React, { useEffect, useState } from 'react';
 import type { Asset, ImportDraft, VersionState } from './contracts';
-import { Modal, value, usePreview, type ToastState } from './ui';
+import { Icon, Modal, value, usePreview, type ToastState } from './ui';
 import { Thumbnail } from './Thumbnail';
 import s from './workbench.module.css';
 import l from './layout.module.css';
@@ -152,12 +152,12 @@ export function Inspector({
       <div className={l.inspectorHead}>
         <div>
           <h2 title={asset.path}>{asset.path.split('/').pop()}</h2>
-          <small>
-            {asset.error ? t(asset.error) : `${asset.path} · ${asset.width} × ${asset.height}`}
+          <small title={asset.path}>
+            {asset.error ? t(asset.error) : `${asset.width} × ${asset.height}`}
           </small>
         </div>
         <button className={l.iconButton} aria-label={t('收合檢視面板')} onClick={close}>
-          ›
+          <Icon name="chevronRight" />
         </button>
       </div>
       <div className={l.compareTools}>
@@ -284,7 +284,8 @@ export function Inspector({
               void run(async () => setDraft(value(await window.versions.choose(asset.id))))
             }
           >
-            {t('↥ 上傳替換圖片')}
+            <Icon name="upload" size={16} />
+            {t('上傳替換圖片')}
           </button>
           {state?.deployed && (
             <button disabled={disabled || !online} onClick={() => restore(asset.id)}>
@@ -307,12 +308,19 @@ export function Inspector({
             <div className={l.versionInfo}>
               <strong>
                 V{v.number}
-                {v.id === state?.active && <span className={l.markActive}>{t('● 選用')}</span>}
-                {v.id === state?.deployed && <span className={l.markGame}>{t('◆ 遊戲中')}</span>}
+                {v.id === state?.active && <span className={l.markActive}><Icon name="dot" size={10} />
+{t('選用')}</span>}
+                {v.id === state?.deployed && <span className={l.markGame}><Icon name="diamond" size={10} />
+{t('遊戲中')}</span>}
               </strong>
               <small title={v.name}>
                 {v.width} × {v.height} · {new Date(v.created).toLocaleDateString(getLocale())}
-                {v.differences !== '[]' && ' · ⚠'}
+                {v.differences !== '[]' && (
+                  <span className={s.warning} title={t('規格不同')}>
+                    {' · '}
+                    <Icon name="alert" size={12} />
+                  </span>
+                )}
               </small>
             </div>
             <div className={l.versionActions}>
@@ -345,10 +353,11 @@ export function Inspector({
           <div className={l.versionInfo}>
             <strong>
               {t('原圖')}
-              {state && !state.active && <span className={l.markActive}>{t('● 選用')}</span>}
-              {state && !state.deployed && <span className={l.markGame}>{t('◆ 遊戲中')}</span>}
+              {state && !state.active && <span className={l.markActive}><Icon name="dot" size={10} />
+{t('選用')}</span>}
+              {state && !state.deployed && <span className={l.markGame}><Icon name="diamond" size={10} />
+{t('遊戲中')}</span>}
             </strong>
-            <small>{t('固定基準，不會被覆寫')}</small>
           </div>
           <div className={l.versionActions}>
             {!!state?.active && (
@@ -361,10 +370,12 @@ export function Inspector({
       </section>
       <div className={l.actions}>
         <button disabled={disabled} onClick={() => void exportOne('original')}>
-          {t('⇩ 匯出原圖')}
+          <Icon name="download" size={16} />
+          {t('匯出原圖')}
         </button>
         <button disabled={disabled} onClick={() => void exportOne('active')}>
-          {t('⇩ 匯出選用版本')}
+          <Icon name="download" size={16} />
+          {t('匯出選用版本')}
         </button>
       </div>
       {(busy || error) && (

@@ -12,24 +12,56 @@
   border-bottom: 1px solid #394147;
   user-select: none;
 }
-.brand {
-  display: flex;
+/* Title bar: nothing wraps; items keep their size and the drag area keeps 48px. */
+.titleBar > * {
+  flex: none;
+  white-space: nowrap;
+}
+.titleBar button {
+  white-space: nowrap;
+}
+.titleBar button.logo {
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+}
+.titleBar button.logo:hover:not(:disabled) {
+  background: #2f383e;
+}
+.titleBar button.barIcon {
+  width: 32px;
+  min-height: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.titleBar button.barButton {
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  margin-right: 6px;
+  gap: 6px;
 }
-.brand strong {
-  font-size: 15px;
-  color: #a4e0d1;
+.titleBar .windowControls button:focus-visible {
+  outline: none;
+  background: #3a464d;
 }
-.brand small {
-  font-size: 10px;
-  color: #84938f;
+.statusSelect {
+  width: 120px;
 }
-.dragFill {
-  flex: 1;
+.withIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.titleBar > .dragFill {
+  flex: 1 1 48px;
   align-self: stretch;
-  min-width: 24px;
+  min-width: 48px;
 }
 .windowControls {
   display: flex;
@@ -52,13 +84,14 @@
   color: white;
 }
 .titleBar button.barButton,
-.titleBar input,
 .titleBar select {
   min-height: 30px;
   padding: 4px 10px;
 }
-.projectName {
-  max-width: 180px;
+.titleBar > .projectName {
+  flex: 0 1 auto;
+  min-width: 40px;
+  max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -66,7 +99,26 @@
 }
 .search {
   width: 220px;
-  flex: 0 1 220px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  min-height: 30px;
+  border: 1px solid #465057;
+  border-radius: 6px;
+  background: #171c1f;
+  color: #84938f;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  outline: none;
+}
+.search:focus-within {
+  border-color: #5fb7a2;
 }
 .busy {
   white-space: nowrap;
@@ -154,12 +206,12 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: var(--side-width, 220px) minmax(0, 1fr);
   overflow: hidden;
   position: relative;
 }
 .workspace[data-panel='open'] {
-  grid-template-columns: 220px minmax(0, 1fr) 6px var(--panel-width, 400px);
+  grid-template-columns: var(--side-width, 220px) minmax(0, 1fr) 6px var(--panel-width, 400px);
 }
 .work {
   display: flex;
@@ -315,7 +367,8 @@
 .resizer:hover {
   background: #3b4a47;
 }
-.badge {
+.badge,
+.badgeLive {
   min-width: 20px;
   padding: 0 6px;
   border-radius: 10px;
@@ -544,6 +597,9 @@
 }
 .markActive,
 .markGame {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   margin-left: 8px;
   font-size: 11px;
   font-weight: 600;
@@ -763,6 +819,9 @@
 
 /* Narrow windows: the inspector becomes a drawer over the list. */
 @media (max-width: 1100px) {
+  .workspace {
+    --side-width: 200px !important;
+  }
   .workspace[data-panel='open'] {
     grid-template-columns: 200px minmax(0, 1fr);
   }
@@ -780,5 +839,45 @@
   }
   .search {
     width: 140px;
+  }
+}
+
+.rowFolder {
+  margin-left: 6px;
+  font-weight: 400;
+  color: #84938f;
+}
+
+.badgeLive {
+  background: #5fb7a2;
+  color: #0d2a24;
+}
+.counts {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.counts > small {
+  min-width: 22px;
+  text-align: right;
+  color: #84938f;
+}
+/* Sidebar width handle: sits on the sidebar's right edge. */
+.sideResizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--side-width, 220px) - 3px);
+  width: 6px;
+  cursor: col-resize;
+  z-index: 5;
+}
+.sideResizer:hover {
+  background: #3b4a4780;
+}
+@media (max-width: 1100px) {
+  .sideResizer {
+    display: none;
   }
 }

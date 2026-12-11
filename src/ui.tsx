@@ -94,7 +94,7 @@ export function Modal({
         <div className={s.modalHeading}>
           <h2>{title}</h2>
           <button disabled={busy} aria-label={t('關閉彈窗')} onClick={close}>
-            ×
+            <Icon name="close" />
           </button>
         </div>
         {children}
@@ -133,9 +133,9 @@ export function ImageViewer({ preview, close }: { preview: Preview; close: () =>
   return (
     <Modal title={preview.name} close={close} full>
       <div className={s.viewerTools}>
-        <button onClick={() => zoom((z) => Math.max(0.05, (z ?? 1) / 1.25))}>−</button>
+        <button aria-label={t('縮小')} onClick={() => zoom((z) => Math.max(0.05, (z ?? 1) / 1.25))}><Icon name="minus" /></button>
         <span>{Math.round((scale ?? 1) * 100)}%</span>
-        <button onClick={() => zoom((z) => Math.min(8, (z ?? 1) * 1.25))}>＋</button>
+        <button aria-label={t('放大')} onClick={() => zoom((z) => Math.min(8, (z ?? 1) * 1.25))}><Icon name="plus" /></button>
         <button onClick={() => zoom(() => 1)}>100%</button>
         <button
           onClick={() => {
@@ -211,7 +211,7 @@ export function Toast({ toast, close }: { toast: ToastState; close: () => void }
         </button>
       )}
       <button className={l.toastClose} aria-label={t('關閉提示')} onClick={close}>
-        ×
+        <Icon name="close" />
       </button>
     </div>
   );
@@ -294,51 +294,54 @@ export function usePreview(assetId: string | null, version: string | null) {
   }, [key]);
   return src;
 }
-export function Icon({
-  name,
-}: {
-  name:
-    | 'image'
-    | 'folder'
-    | 'upload'
-    | 'home'
-    | 'check'
-    | 'settings'
-    | 'language'
-    | 'more'
-    | 'minimize'
-    | 'maximize'
-    | 'restore'
-    | 'close';
-}) {
-  const paths = {
-    more: 'M5 12h.01 M12 12h.01 M19 12h.01',
-    minimize: 'M5 12h14',
-    maximize: 'M5 5h14v14H5z',
-    restore: 'M8 8h11v11H8z M5 16V5h11',
-    close: 'M6 6l12 12 M18 6L6 18',
-    language: 'M3 5h12 M9 3v2 M12 5c-1 6-4 9-9 11 M5 8c1 3 3 5 6 7 M13 21l4-10 4 10 M15 17h4',
-    image: 'M3 3h18v18H3z M3 17l6-6 4 4 3-3 5 5 M8 7h.01',
-    folder: 'M3 6h7l2 2h9v12H3z',
-    upload: 'M12 16V3 M7 8l5-5 5 5 M4 14v7h16v-7',
-    home: 'M3 11l9-8 9 8 M6 9v12h12V9 M10 21v-7h4v7',
-    check: 'M4 12l5 5L20 6',
-    settings:
-      'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',
-  };
+const iconPaths = {
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01',
+  minimize: 'M5 12h14',
+  maximize: 'M5 5h14v14H5z',
+  restore: 'M8 8h11v11H8z M5 16V5h11',
+  close: 'M6 6l12 12 M18 6L6 18',
+  language: 'M3 5h12 M9 3v2 M12 5c-1 6-4 9-9 11 M5 8c1 3 3 5 6 7 M13 21l4-10 4 10 M15 17h4',
+  image: 'M3 3h18v18H3z M3 17l6-6 4 4 3-3 5 5 M8 7h.01',
+  folder: 'M3 6h7l2 2h9v12H3z',
+  group: 'M4 7h10l3 3v9H4z M8 4h9l3 3v9',
+  upload: 'M12 16V3 M7 8l5-5 5 5 M4 14v7h16v-7',
+  download: 'M12 3v13 M7 11l5 5 5-5 M4 14v7h16v-7',
+  home: 'M3 11l9-8 9 8 M6 9v12h12V9 M10 21v-7h4v7',
+  check: 'M4 12l5 5L20 6',
+  plus: 'M12 5v14 M5 12h14',
+  minus: 'M5 12h14',
+  search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14 M16 16l5 5',
+  alert: 'M12 3l10 18H2z M12 10v5 M12 18h.01',
+  arrowLeft: 'M19 12H5 M11 6l-6 6 6 6',
+  arrowRight: 'M5 12h14 M13 6l6 6-6 6',
+  chevronLeft: 'M15 6l-6 6 6 6',
+  chevronRight: 'M9 6l6 6-6 6',
+  chevronDown: 'M6 9l6 6 6-6',
+  filter: 'M4 5h16l-6 8v6l-4-2v-4z',
+  settings:
+    'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2',
+  // Filled status marks.
+  dot: 'M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10',
+  diamond: 'M12 5l7 7-7 7-7-7z',
+};
+export type IconName = keyof typeof iconPaths;
+/** Line icons in one style (24 grid, 1.7 stroke, current text color); `dot` and `diamond` are filled. */
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  const filled = name === 'dot' || name === 'diamond';
   return (
     <svg
-      width="18"
-      height="18"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth="1.7"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      style={{ flex: 'none' }}
     >
-      <path d={paths[name]} />
+      <path d={iconPaths[name]} />
     </svg>
   );
 }

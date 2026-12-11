@@ -81,7 +81,6 @@ const rows = String.raw`
 全部素材|All assets|すべての素材
 展開收合 {0}|Expand/collapse {0}|{0} を展開／折りたたむ
 自訂群組|Custom groups|カスタムグループ
-＋ 建立群組|＋ Create group|＋ グループ作成
 處理中…|Processing…|処理中…
 無法預覽|Preview unavailable|プレビュー不可
 放大圖片|Enlarge image|画像を拡大
@@ -94,8 +93,7 @@ const rows = String.raw`
 我接受以上差異|I accept these differences|上記の差異を承認します
 確認匯入|Confirm import|インポートを確定
 匯出 {0}；略過 {1}；失敗 {2} {3}|Exported {0}; skipped {1}; failed {2} {3}|エクスポート {0}、スキップ {1}、失敗 {2} {3}
-⇩ 匯出原圖|⇩ Export original|⇩ 元画像を書き出す
-↥ 上傳替換圖片|↥ Upload replacement|↥ 置換画像をアップロード
+匯出原圖|Export original|元画像を書き出す
 預覽 V{0}|Preview V{0}|V{0} をプレビュー
 確認|Confirm|確認
 清理未完成，請重試刪除|Cleanup incomplete; retry deletion|削除処理が未完了です。再試行してください
@@ -107,39 +105,35 @@ const rows = String.raw`
 掃描中|Scanning|スキャン中
 載入專案…|Loading projects…|プロジェクトを読み込み中…
 無法檢查遊戲位置|Cannot check game location|ゲームの場所を確認できません
-專案清單已讀取|Project list loaded|プロジェクト一覧を読み込みました
 發現未完成操作，請確認恢復|Unfinished operation found; confirm recovery|未完了の操作があります。復旧を確認してください
-專案資料已讀取|Project loaded|プロジェクトを読み込みました
 建立原始備份…|Creating original backups…|元画像のバックアップを作成中…
 · 原始基準已保存|· Original baseline saved|· 元画像の基準を保存済み
 已取消選擇資料夾|Folder selection cancelled|フォルダー選択をキャンセルしました
 請選擇群組|Select a group|グループを選択してください
 群組變更已保存|Group changes saved|グループの変更を保存しました
-← 專案首頁|← Projects|← プロジェクト一覧
 重新掃描新增素材|Scan for new assets|追加素材をスキャン
 繼續掃描|Resume scan|スキャンを再開
 儲存失敗，修改已鎖定|Save failed; changes are locked|保存に失敗しました。変更はロックされています
 儲存檢查已通過|Storage check passed|保存先の検証に成功しました
 重試儲存檢查|Retry storage check|保存先の検証を再試行
-← 返回專案清單|← Back to projects|← プロジェクト一覧に戻る
+返回專案清單|Back to projects|プロジェクト一覧に戻る
 建立新遊戲專案|Create game project|ゲームプロジェクトを作成
 留空則使用遊戲名稱|Leave blank to use game name|空欄の場合はゲーム名を使用
 遊戲資料夾|Game folder|ゲームフォルダー
 尚未選擇遊戲資料夾|No game folder selected|ゲームフォルダーが未選択
 選擇資料夾|Choose folder|フォルダーを選択
-✓ 已辨識 RPG Maker|✓ Detected RPG Maker|✓ 検出した RPG Maker
+已辨識 RPG Maker|Detected RPG Maker|検出した RPG Maker
 標準加密圖片|Standard encrypted images|標準暗号化画像
 未加密圖片|Unencrypted images|暗号化なしの画像
 建立專案|Create project|プロジェクトを作成
 掃描中…|Scanning…|スキャン中…
 取消掃描|Cancel scan|スキャンをキャンセル
 遊戲專案|Game projects|ゲームプロジェクト
-＋ 建立專案|＋ Create project|＋ プロジェクト作成
-開啟專案 →|Open project →|プロジェクトを開く →
+開啟專案|Open project|プロジェクトを開く
 重試刪除|Retry deletion|削除を再試行
 刪除專案|Delete project|プロジェクトを削除
 正在檢查遊戲位置…|Checking game location…|ゲームの場所を確認中…
-＋ 新增素材|＋ Add assets|＋ 素材を追加
+新增素材|Add assets|素材を追加
 搜尋檔名|Search filenames|ファイル名を検索
 狀態篩選|Filter by status|状態で絞り込み
 預覽背景|Preview background|プレビュー背景
@@ -233,15 +227,12 @@ const rows = String.raw`
 捨棄|Discard|破棄
 還原這張為原圖|Restore this one to the original|この画像を元画像に復元
 版本|Versions|バージョン
-● 選用|● Selected|● 選択中
-◆ 遊戲中|◆ In game|◆ ゲーム内
 換成這版|Use this version|このバージョンに切り替え
 刪除 V{0}|Delete V{0}|V{0} を削除
 刪除|Delete|削除
 預覽原圖|Preview original|元画像をプレビュー
-固定基準，不會被覆寫|Fixed baseline, never overwritten|固定の基準。上書きされません
 換回原圖|Use the original|元画像に戻す
-⇩ 匯出選用版本|⇩ Export selected version|⇩ 選択中のバージョンをエクスポート
+匯出選用版本|Export selected version|選択中のバージョンをエクスポート
 永久刪除此版本？|Delete this version permanently?|このバージョンを完全に削除しますか？
 圖片與上傳紀錄會被刪除，且無法復原。|The image and its upload record are deleted and cannot be recovered.|画像とアップロード履歴が削除され、元に戻せません。
 {0} 張待套用|{0} pending|{0} 枚が適用待ち
@@ -254,7 +245,7 @@ const rows = String.raw`
 · 遊戲中| · in game| · ゲーム内
 已從「{0}」移除 {1} 張|Removed {1} from "{0}"|「{0}」から {1} 枚を外しました
 請將單張圖片拖到目標素材的替換格|Drop a single image on the target asset's replacement slot|1枚の画像は対象素材の差し替え枠にドロップしてください
-⌕ 搜尋檔名（Ctrl+F）|⌕ Search file names (Ctrl+F)|⌕ ファイル名を検索（Ctrl+F）
+搜尋檔名（Ctrl+F）|Search file names (Ctrl+F)|ファイル名を検索（Ctrl+F）
 匯出圖片…|Export images…|画像をエクスポート…
 還原遊戲…|Restore game…|ゲームを復元…
 遊戲辨識完成|Game detected|ゲームを認識しました
@@ -262,19 +253,26 @@ const rows = String.raw`
 掃描中… {0} 筆|Scanning… {0}|スキャン中… {0} 件
 尚無遊戲專案。|No game projects yet.|ゲームプロジェクトはまだありません。
 取消選取|Clear selection|選択を解除
-‹ 檢視面板|‹ Inspector|‹ 詳細パネル
-· ⚠ 規格不同| · ⚠ different format| · ⚠ 仕様が異なる
+檢視面板|Inspector|詳細パネル
+規格不同|different format|仕様が異なる
 把圖片拖到這裡替換|Drop an image here to replace|ここに画像をドロップして差し替え
 拖入替換圖|Drop replacement|差し替え画像をドロップ
 無法讀取|Unreadable|読み込めません
 {0} 待套用|{0} pending|{0} 適用待ち
 調整檢視面板寬度|Resize the inspector|詳細パネルの幅を調整
+{0} 張待套用、{1} 張遊戲中|{0} pending, {1} in the game|適用待ち {0} 枚、ゲーム内 {1} 枚
+回到專案首頁|Back to projects|プロジェクト一覧に戻る
+回到專案首頁 · RPG Asset Workbench {0}|Back to projects · RPG Asset Workbench {0}|プロジェクト一覧に戻る · RPG Asset Workbench {0}
+縮小|Zoom out|縮小
+放大|Zoom in|拡大
+調整資料夾欄寬度|Resize the folder list|フォルダー一覧の幅を調整
+拖動調整寬度，雙擊恢復預設|Drag to resize, double-click to reset|ドラッグで幅を調整、ダブルクリックで元に戻す
 重新連結|Relink|再リンク
 掃描尚未完成，暫時無法套用|Scan unfinished; applying is unavailable|スキャン未完了のため、適用できません
 有未完成的操作|Unfinished operation|未完了の操作があります
 沒有待套用|Nothing pending|適用待ちはありません
 處理未完成操作|Resolve unfinished operation|未完了の操作を処理
-檢視並套用 →|Review and apply →|確認して適用 →
+檢視並套用|Review and apply|確認して適用
 新增（會保存）|New (will be saved)|新規（保存されます）
 既有變更（不覆寫基準）|Changed (baseline kept)|変更あり（基準は上書きしません）
 來源缺失（保留工具資料）|Missing (tool data kept)|元ファイルなし（ツールのデータは保持）

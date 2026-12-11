@@ -6,15 +6,29 @@ import l from './layout.module.css';
 /**
  * The frameless window's title bar. Empty space and plain text drag the window and a double
  * click maximizes it (`data-tauri-drag-region`); buttons and inputs inside do not drag. The
- * window controls stay usable while the app is busy.
+ * logo returns to the project list. The window controls stay usable while the app is busy.
  */
-export function TitleBar({ children }: { children?: React.ReactNode }) {
+export function TitleBar({
+  home,
+  homeDisabled = false,
+  children,
+}: {
+  home?: () => void;
+  homeDisabled?: boolean;
+  children?: React.ReactNode;
+}) {
   const [maximized, setMaximized] = useState(false);
   useEffect(() => {
     if (!window.shell) return;
     let off: (() => void) | undefined,
       alive = true;
-    const check = () => void window.shell.isMaximized().then((m) => alive && setMaximized(m));
+    const check = () =>
+      void window.shell.isMaximized().then((m) => {
+        if (!alive) return;
+        setMaximized(m);
+        // A maximized window drops the 1px outline drawn in global.css.
+        document.documentElement.toggleAttribute('data-maximized', m);
+      });
     check();
     void window.shell.onResized(check).then((f) => {
       if (alive) off = f;
@@ -27,17 +41,15 @@ export function TitleBar({ children }: { children?: React.ReactNode }) {
   }, []);
   return (
     <header className={l.titleBar} data-tauri-drag-region>
-      <div className={l.brand} data-tauri-drag-region title="RPG Asset Workbench">
-        <img
-          src={new URL('../resources/icon.png', import.meta.url).href}
-          width="22"
-          height="22"
-          alt=""
-          data-tauri-drag-region
-        />
-        <strong data-tauri-drag-region>R-aW</strong>
-        <small data-tauri-drag-region>{appVersion}</small>
-      </div>
+      <button
+        className={l.logo}
+        title={t('回到專案首頁 · RPG Asset Workbench {0}', [appVersion])}
+        aria-label={t('回到專案首頁')}
+        disabled={!home || homeDisabled}
+        onClick={home}
+      >
+        <img src={new URL('../resources/icon.png', import.meta.url).href} width="22" height="22" alt="" />
+      </button>
       {children}
       <div className={l.dragFill} data-tauri-drag-region />
       <div className={l.windowControls}>

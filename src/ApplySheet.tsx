@@ -1,7 +1,7 @@
 import { t } from './i18n';
 import React, { useEffect, useState } from 'react';
 import type { Asset, OperationRecord, Project, VersionState } from './contracts';
-import { Modal, value, usePreview } from './ui';
+import { Icon, Modal, value, usePreview } from './ui';
 import s from './workbench.module.css';
 import l from './layout.module.css';
 
@@ -141,13 +141,13 @@ export function ApplySheet({
                 onChange={(e) => toggle(a.id, e.target.checked)}
               />
               <SheetImage asset={a} version={st.deployed} />
-              <span aria-hidden="true">→</span>
+              <Icon name="arrowRight" size={16} />
               <SheetImage asset={a} version={kind === 'apply' ? st.active : null} />
               <span className={l.sheetPath} title={a.path}>
                 {a.path}
               </span>
               <small>
-                {from ? `V${from.number}` : t('原圖')} → {to ? `V${to.number}` : t('原圖')}
+                {from ? `V${from.number}` : t('原圖')} {'→'} {to ? `V${to.number}` : t('原圖')}
               </small>
             </label>
           );

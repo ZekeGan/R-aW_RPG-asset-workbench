@@ -1,7 +1,7 @@
 import { t } from './i18n';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Asset, BatchFile, ImportDraft, Preview } from './contracts';
-import { value, ImageViewer, Modal, usePreview } from './ui';
+import { Icon, value, ImageViewer, Modal, usePreview } from './ui';
 import s from './workbench.module.css';
 import l from './layout.module.css';
 
@@ -175,7 +175,7 @@ export function BatchPanel({
                   <span className={l.batchName} title={f.path}>
                     {f.path}
                   </span>
-                  <span aria-hidden="true">→</span>
+                  <Icon name="arrowRight" size={16} />
                   <AssetCombo
                     label={t('配對 ') + f.path}
                     assets={usable}
@@ -399,7 +399,8 @@ function AssetCombo({
                     )
                   }
                 >
-                  {shown ? '▾' : '▸'} {folder} ({rows.length})
+                  <Icon name={shown ? 'chevronDown' : 'chevronRight'} size={14} />
+                  {folder} ({rows.length})
                 </button>
                 {shown && rows.map((a) => item(a))}
               </React.Fragment>
