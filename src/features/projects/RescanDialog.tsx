@@ -3,7 +3,7 @@ import type { ScanPlan, ScanProgress } from '../../shared/contracts'
 import { Modal } from '../../shared/ui'
 import { ScanMeter } from '../../shared/ScanMeter'
 import common from '../../styles/common.module.css'
-import layout from '../../styles/layout.module.css'
+import styles from './RescanDialog.module.css'
 
 /** "Scan for new assets": what the rescan would add, then the scan itself with its progress. */
 export function RescanDialog({
@@ -23,7 +23,7 @@ export function RescanDialog({
 }) {
   return (
     <Modal title={t('確認掃描差異')} busy={busy} close={close}>
-      <div className={layout.scanPlan}>
+      <div className={styles.scanPlan}>
         {(['added', 'changed', 'missing'] as const).map((kind) => (
           <details key={kind} open={kind === 'added'}>
             <summary>
@@ -45,8 +45,8 @@ export function RescanDialog({
         ))}
       </div>
       {busy && (
-        <div className={common.scanFeedback} role="status" aria-live="polite">
-          <span className={common.spinner} aria-hidden="true" />
+        <div className={styles.scanFeedback} role="status" aria-live="polite">
+          <span className={styles.spinner} aria-hidden="true" />
           <div>
             <strong>{t('掃描中…')}</strong>
             {progress?.running && <ScanMeter progress={progress} />}

@@ -1,0 +1,48 @@
+/* ---- dropping a game folder on the project list ---- */
+.dropOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #12171acc;
+  pointer-events: none;
+  animation: dropIn 0.12s ease-out;
+  --tone: #5fb7a2;
+}
+.dropOverlay[data-tone='warn'] {
+  --tone: #e8b86b;
+}
+.dropOverlay[data-tone='off'] {
+  --tone: #84938f;
+}
+.dropOverlay::before {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  border: 2px dashed var(--tone);
+  border-radius: 12px;
+}
+.dropCard {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: min(560px, 80vw);
+  text-align: center;
+  color: var(--tone);
+}
+.dropCard strong {
+  font-size: 22px;
+}
+.dropCard span {
+  color: #dbe5e1;
+}
+.dropCard small {
+  color: #84938f;
+  word-break: break-all;
+}
+@keyframes dropIn {
+  from {
+    opacity: 0;
+  }
+}

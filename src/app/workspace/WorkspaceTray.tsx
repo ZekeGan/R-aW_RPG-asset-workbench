@@ -2,7 +2,7 @@ import { t } from '../../i18n'
 import { Icon } from '../../shared/ui'
 import type { Workspace } from './useWorkspace'
 import common from '../../styles/common.module.css'
-import layout from '../../styles/layout.module.css'
+import styles from './WorkspaceTray.module.css'
 
 /**
  * The right side of the bottom tray while a project is open: location and scan alerts, how much is
@@ -19,7 +19,7 @@ export function WorkspaceTray({ workspace }: { workspace: Workspace }) {
   return (
     <>
       {!availability.online && (
-        <span className={layout.trayAlert} role="alert">
+        <span className={styles.trayAlert} role="alert">
           {availability.error ? t(availability.error) : t('正在檢查遊戲位置…')}
           <button disabled={locked} onClick={() => workspace.setSettings(true)}>
             {t('重新連結')}
@@ -27,14 +27,14 @@ export function WorkspaceTray({ workspace }: { workspace: Workspace }) {
         </span>
       )}
       {!scanned && (
-        <span className={layout.trayAlert} role="alert">
+        <span className={styles.trayAlert} role="alert">
           {t('第一次掃描沒有完成，請刪除專案後重新建立')}
           <button disabled={locked} onClick={() => workspace.askDelete(project)}>
             {t('刪除專案…')}
           </button>
         </span>
       )}
-      <span className={`${layout.dot} ${pending ? layout.dotPending : ''}`} />
+      <span className={`${styles.dot} ${pending ? styles.dotPending : ''}`} />
       <strong>{summary}</strong>
       <button
         className={common.primary}

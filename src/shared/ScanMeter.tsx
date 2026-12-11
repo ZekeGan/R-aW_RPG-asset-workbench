@@ -2,7 +2,7 @@ import { t, getLocale } from '../i18n'
 import { api } from './tauri-bridge'
 import { useEffect, useState } from 'react'
 import type { ScanProgress } from './contracts'
-import layout from '../styles/layout.module.css'
+import styles from './ScanMeter.module.css'
 
 /**
  * Scan progress, polled every 400 ms while `scanning` is true. `clear` forgets the last value
@@ -29,9 +29,9 @@ const n = (x: number) => x.toLocaleString(getLocale())
 export function ScanMeter({ progress }: { progress: ScanProgress }) {
   const { processed, total, errors } = progress
   return (
-    <div className={layout.meter}>
+    <div className={styles.meter}>
       <div
-        className={layout.meterTrack}
+        className={styles.meterTrack}
         role="progressbar"
         aria-label={t('掃描進度')}
         aria-valuemin={0}
@@ -39,7 +39,7 @@ export function ScanMeter({ progress }: { progress: ScanProgress }) {
         aria-valuenow={total ? processed : undefined}
       >
         <div
-          className={layout.meterFill}
+          className={styles.meterFill}
           data-indeterminate={total ? undefined : ''}
           style={total ? { width: `${Math.min(100, (processed / total) * 100)}%` } : undefined}
         />

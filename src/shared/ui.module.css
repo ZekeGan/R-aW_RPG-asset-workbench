@@ -1,0 +1,129 @@
+.wide {
+  width: 1050px;
+}
+.modalHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+.modalHeading > button {
+  font-size: 20px;
+  background: none;
+  border: 0;
+  padding: 0 5px;
+  min-height: 24px;
+}
+.viewerTools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.viewer {
+  height: 65vh;
+  overflow: auto;
+  background: repeating-conic-gradient(#343b41 0% 25%, #262c32 0% 50%) 0/20px 20px;
+  cursor: grab;
+  touch-action: none;
+}
+.viewer img {
+  display: block;
+  margin: auto;
+  user-select: none;
+}
+@media (max-width: 850px) {
+  .viewerTools {
+    flex-wrap: wrap;
+  }
+}
+.fullModal {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  overflow: hidden;
+}
+.fullModal .modalHeading {
+  flex: none;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+}
+.fullModal .modalHeading h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+}
+.fullModal .viewer {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.fullModal .viewerTools {
+  flex: none;
+}
+
+/* ---- menu & toast ---- */
+.menu {
+  position: relative;
+}
+.menu > button {
+  min-height: 30px !important;
+  padding: 4px 8px !important;
+}
+.menuList {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 50;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: #242b30;
+  border: 1px solid #4b585e;
+  border-radius: 7px;
+  box-shadow: 0 12px 32px #0008;
+}
+.menuList button {
+  justify-content: flex-start !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+.menuList button:hover:not(:disabled) {
+  background: #303d3b !important;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 6px 6px 6px 16px;
+  border-radius: 8px;
+  background: #e8edef;
+  color: #1b2024;
+  box-shadow: 0 10px 30px #0009;
+}
+.toast button {
+  border: 0 !important;
+  background: transparent !important;
+  color: #1b2024 !important;
+  min-height: 30px !important;
+}
+.toast .toastUndo {
+  color: #1f6f5c !important;
+  font-weight: 700;
+}

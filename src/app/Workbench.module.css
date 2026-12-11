@@ -1,0 +1,45 @@
+.storageError {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #493227;
+  border-bottom: 1px solid #805b43;
+  flex: none;
+  font-size: 12px;
+}
+.storageError span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.storageError button {
+  flex: none;
+}
+
+/* ---- bottom tray ---- */
+.tray {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 16px;
+  background: #232a2f;
+  border-top: 1px solid #465057;
+}
+.trayMessage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #93afa4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tray button {
+  min-height: 30px !important;
+  padding: 4px 12px !important;
+}

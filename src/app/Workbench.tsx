@@ -19,7 +19,7 @@ import { WorkspaceView } from './workspace/WorkspaceView'
 import { WorkspaceTray } from './workspace/WorkspaceTray'
 import { WorkspaceDialogs } from './workspace/WorkspaceDialogs'
 import common from '../styles/common.module.css'
-import layout from '../styles/layout.module.css'
+import styles from './Workbench.module.css'
 
 /**
  * The whole window: the title bar, then one of three pages (project list, create page, open
@@ -173,7 +173,7 @@ export default function Workbench() {
         {project ? <WorkspaceToolbar workspace={workspace} /> : !creating && <LocaleSelect />}
       </TitleBar>
       {storage.blocked && (
-        <div className={common.storageError} role="alert">
+        <div className={styles.storageError} role="alert">
           <strong>{t('儲存失敗，修改已鎖定')}</strong>
           <span>{storage.error && t(storage.error)}</span>
           <button disabled={busy} onClick={() => void retryStorage()}>
@@ -197,8 +197,8 @@ export default function Workbench() {
         failed={showError}
       />{' '}
       {page}
-      <footer className={layout.tray}>
-        <span className={layout.trayMessage} role="status">
+      <footer className={styles.tray}>
+        <span className={styles.trayMessage} role="status">
           {message}
         </span>
         {project && !creating && <WorkspaceTray workspace={workspace} />}

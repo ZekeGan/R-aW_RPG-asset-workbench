@@ -6,6 +6,7 @@ import { Thumbnail } from './Thumbnail'
 import type { Background } from './Inspector'
 import common from '../../styles/common.module.css'
 import layout from '../../styles/layout.module.css'
+import styles from './AssetList.module.css'
 
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const folderOf = (path: string) => path.slice(path.indexOf('/') + 1, path.lastIndexOf('/'))
@@ -38,36 +39,36 @@ function AssetRow({
   const deployed = st?.versions.find((v) => v.id === st.deployed)
   // The replacement slot shows the selected version, else the original when a version is in the
   // game, else a drop hint.
-  let slot = <span className={layout.dropHint}>{t('拖入替換圖')}</span>
+  let slot = <span className={styles.dropHint}>{t('拖入替換圖')}</span>
   if (active) {
     slot = (
       <Thumbnail
         asset={a}
         version={active.id}
-        className={layout.thumb}
+        className={styles.thumb}
         onOpen={() => openImage(active.id)}
       />
     )
   } else if (st?.deployed) {
-    slot = <Thumbnail asset={a} className={layout.thumb} onOpen={() => openImage(null)} />
+    slot = <Thumbnail asset={a} className={styles.thumb} onOpen={() => openImage(null)} />
   }
   let chipClass = ''
   let chipText = t('原圖')
   if (a.error) {
-    chipClass = layout.chipError
+    chipClass = styles.chipError
     chipText = t('無法讀取')
   } else if (pending) {
-    chipClass = layout.chipPending
+    chipClass = styles.chipPending
     chipText = t('{0} 待套用', [active ? `V${active.number}` : t('原圖')])
   } else if (deployed) {
-    chipClass = layout.chipGame
+    chipClass = styles.chipGame
     chipText = t('遊戲中 {0}', [`V${deployed.number}`])
   }
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- ↑↓ move the current row from the keyboard (useWorkspace)
     <article
       data-row={a.id}
-      className={`${layout.row} ${current ? layout.current : ''}`}
+      className={`${styles.row} ${current ? styles.current : ''}`}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('input')) return
         select()
@@ -80,11 +81,11 @@ function AssetRow({
         checked={selected}
         onChange={(e) => setChecked(e.target.checked)}
       />
-      <Thumbnail asset={a} className={layout.thumb} onOpen={() => openImage(null)} />
-      <div className={layout.rowName} title={a.path}>
+      <Thumbnail asset={a} className={styles.thumb} onOpen={() => openImage(null)} />
+      <div className={styles.rowName} title={a.path}>
         <strong>
           {fileName(a.path)}
-          {showFolder && <small className={layout.rowFolder}>{folderOf(a.path)}</small>}
+          {showFolder && <small className={styles.rowFolder}>{folderOf(a.path)}</small>}
         </strong>
         <small>
           {a.error ? (
@@ -102,7 +103,7 @@ function AssetRow({
         </small>
       </div>
       <div
-        className={layout.drop}
+        className={styles.drop}
         data-drop-asset={a.id}
         title={t('把圖片拖到這裡替換')}
         onDragOver={(e) => e.preventDefault()}
@@ -110,7 +111,7 @@ function AssetRow({
       >
         {slot}
       </div>
-      <span className={`${layout.chip} ${chipClass}`}>{chipText}</span>
+      <span className={`${styles.chip} ${chipClass}`}>{chipText}</span>
     </article>
   )
 }
@@ -204,9 +205,9 @@ export function AssetList({
     return () => observer.disconnect()
   }, [shown.length, filtered.length, showMore, listRef])
   return (
-    <main className={layout.work}>
-      <div className={layout.listHead}>
-        <label className={layout.selectAll}>
+    <main className={styles.work}>
+      <div className={styles.listHead}>
+        <label className={styles.selectAll}>
           <input
             type="checkbox"
             aria-label={t('全選目前篩選結果')}
@@ -219,7 +220,7 @@ export function AssetList({
           <span>{t('{0} 張', [filtered.length])}</span>
         </h1>
         {selected.length > 0 ? (
-          <div className={layout.selectionActions}>
+          <div className={styles.selectionActions}>
             <span>{t('已選 {0} 張', [selected.length])}</span>
             <button disabled={!hasGroups || locked} onClick={addToGroup}>
               {t('加入群組')}
@@ -236,7 +237,7 @@ export function AssetList({
           </div>
         ) : (
           group && (
-            <div className={layout.selectionActions}>
+            <div className={styles.selectionActions}>
               <button disabled={locked} onClick={addAssets}>
                 <Icon name="plus" />
                 {t('新增素材')}
@@ -259,7 +260,7 @@ export function AssetList({
       </div>
       <div
         ref={listRef}
-        className={layout.list}
+        className={styles.list}
         data-testid="asset-list"
         data-bg={background}
         style={{ '--preview-color': color } as React.CSSProperties}
@@ -281,7 +282,7 @@ export function AssetList({
           />
         ))}
         {!shown.length && <div className={common.blank}>{t('目前範圍沒有素材')}</div>}
-        {shown.length < filtered.length && <div ref={more} className={layout.more} />}
+        {shown.length < filtered.length && <div ref={more} className={styles.more} />}
       </div>
     </main>
   )

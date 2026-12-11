@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react'
 import type { Asset, OperationRecord, Project, VersionState } from '../../shared/contracts'
 import { Icon, Modal, value, usePreview } from '../../shared/ui'
 import common from '../../styles/common.module.css'
-import layout from '../../styles/layout.module.css'
+import styles from './ApplySheet.module.css'
 
 export const operationLabels: Record<string, string> = {
   committed: t('操作完成'),
@@ -105,7 +105,7 @@ export function ApplySheet({
         </p>
       )}
       {open.map((o) => (
-        <section key={o.id} className={common.recoveryCard}>
+        <section key={o.id} className={styles.recoveryCard}>
           <h3 className={common.warning}>{operationLabels[o.status] || o.status}</h3>
           <p>{o.error ? t(o.error) : t('發現未完成操作。恢復後回到該次操作開始前的版本。')}</p>
           <button
@@ -123,7 +123,7 @@ export function ApplySheet({
           </button>
         </section>
       ))}
-      <div className={layout.sheetHead}>
+      <div className={styles.sheetHead}>
         <label className={common.checkLabel}>
           <input
             type="checkbox"
@@ -135,13 +135,13 @@ export function ApplySheet({
           {t('已選 {0} / {1} 張', [count, rows.length])}
         </label>
       </div>
-      <div className={layout.sheetList}>
+      <div className={styles.sheetList}>
         {rows.map((a) => {
           const st = states[a.id]
           const from = st.versions.find((v) => v.id === st.deployed)
           const to = kind === 'apply' ? st.versions.find((v) => v.id === st.active) : undefined
           return (
-            <label key={a.id} className={layout.sheetRow}>
+            <label key={a.id} className={styles.sheetRow}>
               <input
                 type="checkbox"
                 aria-label={t('操作 ') + a.path}
@@ -152,7 +152,7 @@ export function ApplySheet({
               <SheetImage asset={a} version={st.deployed} />
               <Icon name="arrowRight" size={16} />
               <SheetImage asset={a} version={kind === 'apply' ? st.active : null} />
-              <span className={layout.sheetPath} title={a.path}>
+              <span className={styles.sheetPath} title={a.path}>
                 {a.path}
               </span>
               <small>
@@ -191,7 +191,7 @@ export function ApplySheet({
         </button>
       </div>
       {records.length > 0 && (
-        <details className={common.operationLog}>
+        <details className={styles.operationLog}>
           <summary>{t('操作紀錄（{0}）', [records.length])}</summary>
           {records.map((o) => (
             <p key={o.id}>
@@ -208,5 +208,5 @@ export function ApplySheet({
 
 function SheetImage({ asset, version }: { asset: Asset; version: string | null }) {
   const src = usePreview(asset.id, version)
-  return <span className={layout.sheetImage}>{src && <img src={src} alt="" />}</span>
+  return <span className={styles.sheetImage}>{src && <img src={src} alt="" />}</span>
 }

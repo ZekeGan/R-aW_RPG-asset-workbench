@@ -20,7 +20,9 @@ src/                    React 介面（在 WebView2 中執行）
   shared/               共用：tauri-bridge.ts（匯出 `api`：api.catalog／versions／operations／manager／shell → Tauri 指令；翻譯錯誤；拖放轉譯）、
                         contracts.ts（前端與 Rust 之間的資料型別，Rust 以 serde 對應）、ui.tsx、LocaleSelect.tsx、preview-cache.ts（縮圖快取）、
                         ScanMeter.tsx（掃描進度與輪詢）、usePersistentState.ts（記在 localStorage 的設定）、useWindowWidth.ts
-  styles/               global.css、common.module.css、layout.module.css
+  styles/               global.css（變數、捲軸、基本元素）、common.module.css（跨功能共用：按鈕、卡片、對話框、
+                        清單等 `.app` 底下的樣式）、layout.module.css（工作臺外框、比對面板、分段按鈕等跨元件的版面）；
+                        只屬於一個元件的樣式放在元件旁的同名 `*.module.css`
   i18n/                 四語翻譯：index.ts（t、語言）、messages.ts、error-messages.ts
 src-tauri/              Tauri 外殼（raw-app）
   src/main.rs           視窗、資料夾鎖（單一執行個體）、關閉守門

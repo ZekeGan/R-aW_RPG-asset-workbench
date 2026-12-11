@@ -5,6 +5,7 @@ import { Icon } from '../../shared/ui'
 import { ScanMeter } from '../../shared/ScanMeter'
 import common from '../../styles/common.module.css'
 import layout from '../../styles/layout.module.css'
+import styles from './CreateProjectPage.module.css'
 
 /** The create page: name, game folder, then the first scan with its progress. */
 export function CreateProjectPage({
@@ -47,9 +48,9 @@ export function CreateProjectPage({
   }, [busy, cancel])
   return (
     <main className={common.home}>
-      <div className={common.createPage}>
+      <div className={styles.createPage}>
         <h1>{t('建立新遊戲專案')}</h1>
-        <section className={common.createCard}>
+        <section className={styles.createCard}>
           <label>
             {t('專案名稱')}
             <input
@@ -62,14 +63,14 @@ export function CreateProjectPage({
             />
           </label>
           <label>{t('遊戲資料夾')}</label>
-          <div className={common.folderPicker}>
+          <div className={styles.folderPicker}>
             <span className={common.path}>{candidate?.root || t('尚未選擇遊戲資料夾')}</span>
             <button disabled={busy || blocked} onClick={chooseFolder}>
               {t('選擇資料夾')}
             </button>
           </div>
           {candidate && (
-            <div className={common.detected}>
+            <div className={styles.detected}>
               <strong className={layout.withIcon}>
                 <Icon name="check" />
                 {t('已辨識 RPG Maker')} {candidate.engine}

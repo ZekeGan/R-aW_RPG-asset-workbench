@@ -4,7 +4,7 @@ import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'rea
 import type { Asset, BatchFile, ImportDraft, Preview } from '../../shared/contracts'
 import { Icon, value, ImageViewer, Modal, usePreview } from '../../shared/ui'
 import common from '../../styles/common.module.css'
-import layout from '../../styles/layout.module.css'
+import styles from './BatchPanel.module.css'
 
 type Tab = 'needs' | 'ready' | 'all'
 const folderOf = (path: string) => path.split('/').slice(0, -1).join('/')
@@ -154,7 +154,7 @@ export function BatchPanel({
   }
   return (
     <section
-      className={layout.batch}
+      className={styles.batch}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault()
@@ -170,12 +170,12 @@ export function BatchPanel({
           .finally(() => setBusy(false))
       }}
     >
-      <div className={layout.batchHead}>
+      <div className={styles.batchHead}>
         <h1>{t('批量匯入')}</h1>
         <button disabled={busy} onClick={() => void load()}>
           {t('選擇圖片資料夾')}
         </button>
-        <label className={layout.inline}>
+        <label className={styles.inline}>
           {t('配對範圍')}
           <select value={scope} onChange={(e) => setScope(e.target.value)}>
             <option value="">{t('全部資料夾')}</option>
@@ -188,12 +188,12 @@ export function BatchPanel({
         </label>
       </div>
       {!files.length ? (
-        <div className={common.dropZone}>
+        <div className={styles.dropZone}>
           <p>{t('拖曳多張圖片到此處，或選擇圖片資料夾')}</p>
         </div>
       ) : (
         <>
-          <div className={layout.tabs} role="tablist">
+          <div className={styles.tabs} role="tablist">
             {(
               [
                 ['needs', t('需要處理'), needs.length],
@@ -217,14 +217,14 @@ export function BatchPanel({
               </button>
             )}
           </div>
-          <div className={layout.batchList}>
+          <div className={styles.batchList}>
             {shown.map((f) => {
               const why = problem(f)
               const diff = checks[f.token]?.differences ?? []
               return (
-                <div key={f.token} className={`${layout.batchRow} ${why ? layout.batchNeeds : ''}`}>
+                <div key={f.token} className={`${styles.batchRow} ${why ? styles.batchNeeds : ''}`}>
                   <BatchSource file={f} open={setLarge} />
-                  <span className={layout.batchName} title={f.path}>
+                  <span className={styles.batchName} title={f.path}>
                     {f.path}
                   </span>
                   <Icon name="arrowRight" size={16} />
@@ -237,7 +237,7 @@ export function BatchPanel({
                     disabled={busy || !!f.error}
                     onChange={(id) => choose(f, id)}
                   />
-                  <span className={layout.batchState}>
+                  <span className={styles.batchState}>
                     {why ? (
                       <small className={common.warning}>{why}</small>
                     ) : (
@@ -292,7 +292,7 @@ export function BatchPanel({
       </div>
       {reviewing && (
         <Modal title={t('接受全部差異？')} close={() => setReviewing(false)} wide>
-          <div className={layout.reviewList}>
+          <div className={styles.reviewList}>
             {differing.map((f) => (
               <p key={f.token}>
                 <strong>{f.path}</strong>
@@ -386,7 +386,7 @@ function AssetCombo({
     </button>
   )
   return (
-    <div className={layout.combo} ref={ref}>
+    <div className={styles.combo} ref={ref}>
       <button
         aria-label={label}
         aria-haspopup="listbox"
@@ -397,7 +397,7 @@ function AssetCombo({
         {selected ? selected.path : t('選擇素材…')}
       </button>
       {open && (
-        <div className={layout.comboList} role="listbox" aria-label={label}>
+        <div className={styles.comboList} role="listbox" aria-label={label}>
           <input
             // oxlint-disable-next-line jsx-a11y/no-autofocus -- the list opened from its button starts in its search box
             autoFocus
@@ -408,7 +408,7 @@ function AssetCombo({
           />
           {suggested.length > 0 && !q && (
             <>
-              <small className={layout.comboGroup}>{t('建議')}</small>
+              <small className={styles.comboGroup}>{t('建議')}</small>
               {suggested.map((a) => item(a, true))}
             </>
           )}
@@ -417,7 +417,7 @@ function AssetCombo({
             return (
               <React.Fragment key={folder}>
                 <button
-                  className={layout.comboGroup}
+                  className={styles.comboGroup}
                   aria-expanded={!!shown}
                   onClick={() =>
                     setExpanded((x) =>
@@ -434,7 +434,7 @@ function AssetCombo({
           })}
           {!matching.length && <small>{t('沒有符合條件的素材')}</small>}
           {current && (
-            <button className={layout.comboClear} onClick={() => pick(null)}>
+            <button className={styles.comboClear} onClick={() => pick(null)}>
               {t('不匯入這張')}
             </button>
           )}
@@ -446,7 +446,7 @@ function AssetCombo({
 
 function ComboThumb({ id }: { id: string }) {
   const src = usePreview(id, null)
-  return <span className={layout.comboThumb}>{src && <img src={src} alt="" />}</span>
+  return <span className={styles.comboThumb}>{src && <img src={src} alt="" />}</span>
 }
 
 function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => void }) {
@@ -477,7 +477,7 @@ function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => vo
     }
   }, [file.token, file.error])
   return (
-    <div ref={ref} className={layout.batchThumb}>
+    <div ref={ref} className={styles.batchThumb}>
       {preview && (
         <button
           className={common.batchPreview}

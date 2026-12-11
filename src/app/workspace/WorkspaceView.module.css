@@ -1,0 +1,18 @@
+/* Sidebar width handle: sits on the sidebar's right edge. */
+.sideResizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--side-width, 220px) - 3px);
+  width: 6px;
+  cursor: col-resize;
+  z-index: 5;
+}
+.sideResizer:hover {
+  background: #3b4a4780;
+}
+@media (max-width: 1100px) {
+  .sideResizer {
+    display: none;
+  }
+}

@@ -1,0 +1,114 @@
+.sidebar {
+  padding: 20px 12px;
+  background: #1c2125;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sidebar h3 {
+  color: var(--muted);
+  font-weight: 400;
+  padding: 0 8px;
+  margin-bottom: 8px;
+}
+.sidebar button {
+  justify-content: flex-start;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.sidebar button > span:last-child {
+  margin-left: auto;
+}
+.sidebar .folderName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar small {
+  margin-left: auto;
+}
+.sidebar hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 16px 0;
+}
+@media (max-width: 850px) {
+  .sidebar {
+    padding: 14px 6px;
+  }
+  .sidebar button {
+    font-size: 11px;
+    padding: 7px;
+  }
+}
+.sidebar .sectionToggle {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #84938f;
+  padding: 10px 10px 4px;
+}
+/* Expand arrows show only while the sidebar is hovered or focused. */
+.sidebar .sectionToggle svg,
+.sidebar .treeToggle svg {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.sidebar:hover .sectionToggle svg,
+.sidebar:hover .treeToggle svg,
+.sidebar :focus-visible svg {
+  opacity: 1;
+}
+.folderBranch {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.folderBranch > button:last-child {
+  min-width: 0;
+  flex: 1;
+}
+.sidebar .treeToggle {
+  width: 20px;
+  min-width: 20px;
+  padding: 3px;
+  flex: none;
+}
+.treeSpacer {
+  width: 20px;
+  flex: none;
+}
+.badge,
+.badgeLive {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #e8b86b;
+  color: #2b1f08;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.badgeLive {
+  background: #5fb7a2;
+  color: #0d2a24;
+}
+.counts {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.counts > small {
+  min-width: 22px;
+  text-align: right;
+  color: #84938f;
+}

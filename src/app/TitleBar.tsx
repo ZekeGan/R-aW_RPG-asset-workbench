@@ -3,7 +3,7 @@ import { api } from '../shared/tauri-bridge'
 import React, { useEffect, useState } from 'react'
 import { Icon } from '../shared/ui'
 import { version as appVersion } from '../../package.json'
-import layout from '../styles/layout.module.css'
+import styles from './TitleBar.module.css'
 /**
  * The frameless window's title bar. Empty space and plain text drag the window and a double
  * click maximizes it (`data-tauri-drag-region`); buttons and inputs inside do not drag. The
@@ -40,9 +40,9 @@ export function TitleBar({
     }
   }, [])
   return (
-    <header className={layout.titleBar} data-tauri-drag-region>
+    <header className={styles.titleBar} data-tauri-drag-region>
       <button
-        className={layout.logo}
+        className={styles.logo}
         title={t('回到專案首頁 · RPG Asset Workbench {0}', [appVersion])}
         aria-label={t('回到專案首頁')}
         disabled={!home || homeDisabled}
@@ -56,8 +56,8 @@ export function TitleBar({
         />
       </button>
       {children}
-      <div className={layout.dragFill} data-tauri-drag-region />
-      <div className={layout.windowControls}>
+      <div className={styles.dragFill} data-tauri-drag-region />
+      <div className={styles.windowControls}>
         <button aria-label={t('最小化')} onClick={() => void api.shell.minimize()}>
           <Icon name="minimize" />
         </button>
@@ -68,7 +68,7 @@ export function TitleBar({
           <Icon name={maximized ? 'restore' : 'maximize'} />
         </button>
         <button
-          className={layout.closeWindow}
+          className={styles.closeWindow}
           aria-label={t('關閉')}
           onClick={() => void api.shell.close()}
         >

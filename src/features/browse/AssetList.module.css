@@ -1,0 +1,145 @@
+.work {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 12px 16px 0;
+}
+.listHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+}
+.listHead h1 {
+  font-size: 19px !important;
+  margin-right: auto !important;
+}
+.listHead h1 span {
+  margin-left: 10px;
+  font-size: 13px;
+  font-weight: 400;
+  color: #a4afb8;
+}
+.selectAll {
+  display: flex;
+  padding: 0 8px;
+}
+.selectionActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.selectionActions button {
+  min-height: 28px !important;
+  padding: 3px 10px !important;
+  font-size: 12px !important;
+}
+.list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid #394147;
+}
+.row {
+  display: grid;
+  grid-template-columns: 28px 76px minmax(0, 1fr) 76px 128px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-bottom: 1px solid #2c3439;
+  cursor: pointer;
+}
+.row:hover {
+  background: #232a2f;
+}
+.row.current {
+  background: #263330;
+  box-shadow: inset 3px 0 0 #a4e0d1;
+}
+.row > input {
+  justify-self: center;
+}
+.thumb {
+  width: 72px !important;
+  height: 60px !important;
+}
+.list[data-bg='white'] .thumb {
+  background: white;
+}
+.list[data-bg='black'] .thumb {
+  background: black;
+}
+.list[data-bg='custom'] .thumb {
+  background: var(--preview-color);
+}
+.rowName {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rowName strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.rowName small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drop {
+  width: 76px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+}
+.drop:hover {
+  outline: 1px dashed #536f66;
+}
+.dropHint {
+  width: 72px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11px;
+  color: #84938f;
+  border: 1px dashed #4a565f;
+  border-radius: 4px;
+}
+.chip {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #2c3439;
+  color: #a4afb8;
+}
+.chipPending {
+  background: #4a3a1c;
+  color: #f0c98a;
+}
+.chipGame {
+  background: #244a41;
+  color: #a4e0d1;
+}
+.chipError {
+  background: #5a2a24;
+  color: #ffb4a8;
+}
+.more {
+  height: 40px;
+}
+
+.rowFolder {
+  margin-left: 6px;
+  font-weight: 400;
+  color: #84938f;
+}
