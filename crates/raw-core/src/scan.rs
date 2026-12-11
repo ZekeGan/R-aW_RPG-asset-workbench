@@ -113,14 +113,66 @@ pub struct ScanState {
 }
 
 impl ScanState {
-    /// Create the state at startup. A project left `scanning` by a previous run is marked
-    /// `interrupted` so it can be resumed by a confirmed rescan.
-    pub fn open(conn: &Connection) -> Result<ScanState> {
-        conn.execute(
-            "UPDATE projects SET status=? WHERE status=?",
-            rusqlite::params![ProjectStatus::Interrupted, ProjectStatus::Scanning],
+    /// Create the state at startup. A first scan never finishes half-way (user decision
+    /// 2026-12-11), so a project left `scanning` by a crash is removed with its backups.
+    /// One that already holds versions can only come from an older release's resumed scan;
+    /// it is kept as `interrupted` so nothing the user imported is lost.
+    pub fn open(conn: &Connection, data_root: &Path) -> Result<ScanState> {
+        let mut stmt = conn.prepare(
+            "SELECT id, EXISTS(SELECT 1 FROM versions v JOIN assets a ON a.id=v.asset_id WHERE a.project_id=p.id)
+             FROM projects p WHERE status=?",
         )?;
+        let left: Vec<(String, bool)> = stmt
+            .query_map([ProjectStatus::Scanning], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        for (id, has_versions) in left {
+            if has_versions {
+                conn.execute(
+                    "UPDATE projects SET status=? WHERE id=?",
+                    rusqlite::params![ProjectStatus::Interrupted, id],
+                )?;
+            } else {
+                discard_project(conn, data_root, &id)?;
+            }
+        }
+        sweep_orphans(conn, data_root);
         Ok(ScanState::default())
+    }
+}
+
+/// Remove a project whose first scan did not finish: its rows, then its backup folder. Only
+/// tool data is touched. A folder that cannot be removed now is left for [`sweep_orphans`].
+fn discard_project(conn: &Connection, data_root: &Path, id: &str) -> Result<()> {
+    let tx = conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM assets WHERE project_id=?", [id])?;
+    tx.execute("DELETE FROM project_codecs WHERE project_id=?", [id])?;
+    tx.execute("DELETE FROM projects WHERE id=?", [id])?;
+    tx.commit()?;
+    if let Ok(folder) = confined(data_root, &format!("projects/{id}")) {
+        let _ = fs::remove_dir_all(folder);
+    }
+    Ok(())
+}
+
+/// Remove project folders left by a discarded first scan: no catalog row, and nothing but
+/// original backups inside. A folder holding anything else (versions, say) is never touched,
+/// because without its row there would be no other copy.
+fn sweep_orphans(conn: &Connection, data_root: &Path) {
+    let Ok(entries) = fs::read_dir(data_root.join("projects")) else { return };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let known = conn
+            .query_row("SELECT EXISTS(SELECT 1 FROM projects WHERE id=?)", [&name], |r| r.get::<_, bool>(0))
+            .unwrap_or(true);
+        if known || !entry.file_type().is_ok_and(|t| t.is_dir()) {
+            continue;
+        }
+        let only_originals = fs::read_dir(entry.path()).is_ok_and(|inner| {
+            inner.flatten().all(|e| e.file_name() == "originals" && e.file_type().is_ok_and(|t| t.is_dir()))
+        });
+        if only_originals && let Ok(folder) = confined(data_root, &format!("projects/{name}")) {
+            let _ = fs::remove_dir_all(folder);
+        }
     }
 }
 
@@ -255,7 +307,7 @@ impl<'a> Scanner<'a> {
     /// Each worker reads, decodes and hashes a file, then writes, flushes and re-reads its
     /// backup before reporting it, so a database row never points at a backup that is not on
     /// disk. Storage failures (and, for a confirmed rescan, a source that changed since the
-    /// plan) abort the scan; files already reported are still registered, so it can resume.
+    /// plan) abort the scan; files already reported are registered, and the caller removes them.
     fn back_up(&self, project_id: &str, source: &Source, folder: &Path, paths: &[String]) -> Result<()> {
         let control = &self.state.control;
         let next = AtomicUsize::new(0);
@@ -327,10 +379,11 @@ impl<'a> Scanner<'a> {
         let _running = control.start("辨識遊戲…");
         let mut id = None;
         let result = self.create_inner(selected, name, &mut id);
+        // All or nothing: a cancelled or failed first scan leaves no project behind.
         if result.is_err()
             && let Some(id) = &id
         {
-            self.set_status(id, ProjectStatus::Failed)?;
+            discard_project(self.conn(), &self.managed()?, id)?;
         }
         result
     }
@@ -372,9 +425,10 @@ impl<'a> Scanner<'a> {
             expected: None,
         };
         self.back_up(&id, &source, &folder, &paths)?;
-        let status = if control.is_cancelled() {
-            ProjectStatus::Cancelled
-        } else if control.errors.load(Ordering::Relaxed) > 0 {
+        if control.is_cancelled() {
+            bail!("已取消建立專案");
+        }
+        let status = if control.errors.load(Ordering::Relaxed) > 0 {
             ProjectStatus::Warnings
         } else {
             ProjectStatus::Ready
@@ -455,6 +509,9 @@ impl<'a> Scanner<'a> {
     pub fn scan_plan(&mut self, id: &str) -> Result<ScanPlan> {
         catalog::validate_game(self.conn(), id)?;
         let project = catalog::project(self.conn(), id)?;
+        if !project.status.is_complete() {
+            bail!("這個專案的第一次掃描沒有完成，請刪除專案後重新建立");
+        }
         let assets = catalog::assets(self.conn(), id)?;
         let paths = list_game_images(Path::new(&project.root))?;
         let mut plan = ScanPlan { token: crate::new_id(), added: vec![], changed: vec![], missing: vec![] };
@@ -485,20 +542,36 @@ impl<'a> Scanner<'a> {
         if draft.project_id != id || draft.root != project.root {
             bail!("掃描確認已過期");
         }
-        let resume = !project.status.is_complete();
-        if resume && (!draft.plan.changed.is_empty() || !draft.plan.missing.is_empty()) {
-            bail!("已保存素材與來源不一致，不能續掃；基準保持不變");
-        }
         let control = Arc::clone(&self.state.control);
         let _running = control.start("核對來源…");
-        let result = self.commit_inner(id, &draft, resume);
-        if result.is_err() && resume {
-            self.set_status(id, ProjectStatus::Failed)?;
+        let before: HashSet<String> = catalog::assets(self.conn(), id)?.into_iter().map(|a| a.id).collect();
+        let result = self.commit_inner(id, &draft);
+        // All or nothing: a cancelled or failed rescan takes back the assets it added.
+        if result.is_err() {
+            self.take_back(id, &before)?;
         }
         result
     }
 
-    fn commit_inner(&self, id: &str, draft: &ScanDraft, resume: bool) -> Result<Project> {
+    /// Remove assets added since `before`, with their backups. New assets have no versions.
+    fn take_back(&self, id: &str, before: &HashSet<String>) -> Result<()> {
+        let added: Vec<Asset> =
+            catalog::assets(self.conn(), id)?.into_iter().filter(|a| !before.contains(&a.id)).collect();
+        let tx = self.conn().unchecked_transaction()?;
+        for a in &added {
+            tx.execute("DELETE FROM assets WHERE id=?", [&a.id])?;
+        }
+        tx.commit()?;
+        let managed = self.managed()?;
+        for a in added.iter().filter(|a| a.hash.is_some()) {
+            if let Ok(path) = confined(&managed, &format!("projects/{id}/originals/{}.png", a.id)) {
+                let _ = fs::remove_file(path);
+            }
+        }
+        Ok(())
+    }
+
+    fn commit_inner(&self, id: &str, draft: &ScanDraft) -> Result<Project> {
         catalog::validate_game(self.conn(), id)?;
         let root = Path::new(&draft.root);
         let paths = list_game_images(root)?;
@@ -513,18 +586,16 @@ impl<'a> Scanner<'a> {
                 bail!("來源已變更，請重新確認：{path}");
             }
         }
-        if resume {
-            self.set_status(id, ProjectStatus::Scanning)?;
-        }
         let folder = confined(&self.managed()?, &format!("projects/{id}/originals"))?;
         let engine = catalog::project(self.conn(), id)?.engine;
         let key = catalog::codec(self.conn(), id)?.and_then(|c: Codec| c.key);
         let control = &self.state.control;
         let source = Source { root: root.to_path_buf(), engine, key, expected: Some(&draft.hashes) };
         self.back_up(id, &source, &folder, &draft.plan.added)?;
-        let status = if resume && control.is_cancelled() {
-            ProjectStatus::Cancelled
-        } else if catalog::assets(self.conn(), id)?.iter().any(|a| a.error.is_some()) {
+        if control.is_cancelled() {
+            bail!("已取消重新掃描，沒有新增素材");
+        }
+        let status = if catalog::assets(self.conn(), id)?.iter().any(|a| a.error.is_some()) {
             ProjectStatus::Warnings
         } else {
             ProjectStatus::Ready
@@ -586,7 +657,7 @@ pub fn stored_root(path: &Path) -> Result<String> {
 mod tests {
     use super::*;
     use crate::model::Engine;
-    use crate::testing::{GameSpec, PNG, Workspace, copy_dir, read};
+    use crate::testing::{GameSpec, PNG, PNG_B, Workspace, copy_dir, read};
 
     const SAME: &[(&str, &[u8])] = &[("img/pictures/same.png", PNG), ("img/faces/same.png", PNG)];
 
@@ -771,45 +842,118 @@ mod tests {
     }
 
     #[test]
-    fn reopening_marks_an_unfinished_scan_interrupted() {
+    fn reopening_discards_an_unfinished_first_scan_with_its_backups() {
         let mut w = Workspace::new();
         let (p, _) = w.ready("game");
         w.store.conn.execute("UPDATE projects SET status='scanning'", []).unwrap();
-        ScanState::open(&w.store.conn).unwrap();
+        ScanState::open(&w.store.conn, &w.data).unwrap();
+        assert!(catalog::projects(&w.store.conn).unwrap().is_empty());
+        assert_eq!(count_assets(&w), 0);
+        assert!(!w.data.join("projects").join(&p).exists());
+    }
+
+    #[test]
+    fn reopening_keeps_an_unfinished_project_that_already_has_versions() {
+        let mut w = Workspace::new();
+        let (p, _) = w.ready("game");
+        let a = w.assets(&p)[0].id.clone();
+        w.versions().import_batch(&[crate::versions::ImportItem { asset_id: a, bytes: crate::testing::EDIT.to_vec(), name: "e.png".into(), accepted: true, large_accepted: false }]).unwrap();
+        w.store.conn.execute("UPDATE projects SET status='scanning'", []).unwrap();
+        ScanState::open(&w.store.conn, &w.data).unwrap();
         assert_eq!(catalog::project(&w.store.conn, &p).unwrap().status, ProjectStatus::Interrupted);
         assert_eq!(w.assets(&p).len(), 2);
     }
 
     #[test]
-    fn stops_after_cancellation_and_resumes_with_a_confirmed_scan() {
+    fn reopening_sweeps_orphan_backup_folders_but_never_versions() {
+        let w = Workspace::new();
+        let orphan = w.data.join("projects/orphan");
+        fs::create_dir_all(orphan.join("originals")).unwrap();
+        fs::write(orphan.join("originals/x.png"), PNG).unwrap();
+        let kept = w.data.join("projects/kept");
+        fs::create_dir_all(kept.join("originals")).unwrap();
+        fs::create_dir_all(kept.join("versions")).unwrap();
+        ScanState::open(&w.store.conn, &w.data).unwrap();
+        assert!(!orphan.exists());
+        assert!(kept.join("versions").exists());
+    }
+
+    fn count_assets(w: &Workspace) -> i64 {
+        w.store.conn.query_row("SELECT COUNT(*) FROM assets", [], |r| r.get(0)).unwrap()
+    }
+
+    /// Cancel from another thread once the scan has made progress, as the UI would.
+    fn cancel_after_first_file(w: &Workspace) -> std::thread::JoinHandle<()> {
+        let control = Arc::clone(&w.scan.control);
+        std::thread::spawn(move || {
+            // Wait for this scan to start: counters still hold the previous run until then.
+            while !control.progress().running || control.progress().processed < 1 {
+                std::thread::yield_now();
+            }
+            control.cancel();
+        })
+    }
+
+    #[test]
+    fn a_cancelled_first_scan_leaves_no_project() {
         let mut w = Workspace::new();
         let g = w.game("game", &GameSpec::default());
         for i in 0..150 {
             fs::write(g.join(format!("img/pictures/{i}.png")), PNG).unwrap();
         }
-        // Cancel from another thread once the scan has made progress, as the UI would.
-        let control = Arc::clone(&w.scan.control);
-        let canceller = std::thread::spawn(move || {
-            while control.progress().processed < 1 {
-                std::thread::yield_now();
-            }
-            control.cancel();
-        });
-        let p = w.scanner().create(&g, "", true).unwrap();
+        let canceller = cancel_after_first_file(&w);
+        let err = w.scanner().create(&g, "", true).unwrap_err();
         canceller.join().unwrap();
-        assert_eq!(p.status, ProjectStatus::Cancelled);
-        let saved = w.assets(&p.id);
-        assert!(saved.len() < 152, "cancel should stop early");
+        assert!(err.to_string().contains("已取消"));
+        assert!(catalog::projects(&w.store.conn).unwrap().is_empty());
+        assert_eq!(count_assets(&w), 0);
+        assert_eq!(fs::read_dir(w.data.join("projects")).map_or(0, |d| d.count()), 0);
         assert!(!w.scan.control.progress().running);
-        let plan = w.scanner().scan_plan(&p.id).unwrap();
-        assert_eq!(plan.added.len(), 152 - saved.len());
-        let resumed = w.scanner().scan_commit(&p.id, &plan.token).unwrap();
-        assert_eq!(resumed.status, ProjectStatus::Ready);
-        let all = w.assets(&p.id);
-        assert_eq!(all.len(), 152);
-        for a in &saved {
-            assert_eq!(all.iter().find(|x| x.id == a.id), Some(a));
+        // The same folder can be scanned again from scratch.
+        assert_eq!(w.scanner().create(&g, "", true).unwrap().status, ProjectStatus::Ready);
+    }
+
+    #[test]
+    fn a_failed_first_scan_leaves_no_project() {
+        let mut w = Workspace::new();
+        let g = w.game("game", &GameSpec::default());
+        // Backups cannot be stored: the projects folder is a file.
+        fs::write(w.data.join("projects"), "").unwrap();
+        assert!(w.scanner().create(&g, "", true).is_err());
+        assert!(catalog::projects(&w.store.conn).unwrap().is_empty());
+        assert_eq!(count_assets(&w), 0);
+    }
+
+    #[test]
+    fn a_cancelled_rescan_takes_back_what_it_added() {
+        let mut w = Workspace::new();
+        let (p, g) = w.ready("game");
+        let before = w.assets(&p);
+        for i in 0..150 {
+            fs::write(g.join(format!("img/pictures/n{i}.png")), PNG).unwrap();
         }
+        let token = w.scanner().scan_plan(&p).unwrap().token;
+        let canceller = cancel_after_first_file(&w);
+        let err = w.scanner().scan_commit(&p, &token).unwrap_err();
+        canceller.join().unwrap();
+        assert!(err.to_string().contains("已取消"));
+        assert_eq!(w.assets(&p), before);
+        let backups = fs::read_dir(w.data.join("projects").join(&p).join("originals")).unwrap().count();
+        assert_eq!(backups, before.len());
+        assert_eq!(catalog::project(&w.store.conn, &p).unwrap().status, ProjectStatus::Ready);
+    }
+
+    #[test]
+    fn a_rescan_whose_source_changed_takes_back_what_it_added() {
+        let mut w = Workspace::new();
+        let (p, g) = w.ready("game");
+        let before = w.assets(&p);
+        fs::write(g.join("img/pictures/n1.png"), PNG).unwrap();
+        fs::write(g.join("img/pictures/n2.png"), PNG).unwrap();
+        let token = w.scanner().scan_plan(&p).unwrap().token;
+        fs::write(g.join("img/pictures/n2.png"), PNG_B).unwrap();
+        assert!(w.scanner().scan_commit(&p, &token).is_err());
+        assert_eq!(w.assets(&p), before);
     }
 
     #[test]
@@ -851,22 +995,17 @@ mod tests {
     }
 
     #[test]
-    fn incomplete_project_resumes_after_move_and_blocks_early_apply() {
+    fn an_unfinished_legacy_project_refuses_rescans_and_apply() {
         let mut w = Workspace::new();
         let (p, g) = w.ready("game");
         w.store.conn.execute("UPDATE projects SET status='cancelled'", []).unwrap();
-        fs::write(g.join("img/pictures/new.png"), PNG).unwrap();
         let moved = w.dir.0.join("moved");
         copy_dir(&g, &moved);
         w.scanner().relink(&p, &moved).unwrap();
         let err = w.operations().execute(&p, crate::operations::OperationKind::Apply, &[]).unwrap_err();
-        assert!(err.to_string().contains("掃描尚未完成"));
-        let token = w.scanner().scan_plan(&p).unwrap().token;
-        assert_eq!(w.scanner().scan_commit(&p, &token).unwrap().status, ProjectStatus::Ready);
-        let saved = w.assets(&p);
-        assert_eq!(saved.len(), 3);
-        fs::write(w.original_path(&p, &saved[0].id), "corrupt").unwrap();
-        assert!(w.scanner().scan_plan(&p).unwrap_err().to_string().contains("損壞"));
+        assert!(err.to_string().contains("第一次掃描沒有完成"));
+        let err = w.scanner().scan_plan(&p).unwrap_err();
+        assert!(err.to_string().contains("刪除專案後重新建立"));
     }
 
     #[test]

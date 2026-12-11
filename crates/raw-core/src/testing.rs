@@ -157,7 +157,7 @@ impl Workspace {
         let data = dir.0.join("tool");
         fs::create_dir_all(&data).unwrap();
         let store = Store::open(&data.join("catalog.sqlite")).unwrap();
-        let scan = crate::scan::ScanState::open(&store.conn).unwrap();
+        let scan = crate::scan::ScanState::open(&store.conn, &data).unwrap();
         Workspace { store, data, scan, dir }
     }
 
@@ -166,7 +166,7 @@ impl Workspace {
     pub(crate) fn open(root: PathBuf) -> Self {
         let data = root.join("tool");
         let store = Store::open(&data.join("catalog.sqlite")).unwrap();
-        let scan = crate::scan::ScanState::open(&store.conn).unwrap();
+        let scan = crate::scan::ScanState::open(&store.conn, &data).unwrap();
         Workspace { store, data, scan, dir: TempDir(root) }
     }
 
