@@ -10,7 +10,7 @@
 
 > 請先閱讀根目錄 AGENTS.md 與 docs/handoff-2026-10-23/HANDOFF.md，依指引完成只讀交接核對，回報目前狀態、已確認需求與待辦。先不要修改代碼、安裝套件、升版或執行 Git 寫入；等我授權後再開發。
 
-完整接手文字在[首次指引](../../docs/handoff-2026-10-23/FIRST_CODEX_MESSAGE.md)。先交接不需要npm ci或建置。
+完整接手文字在[首次指引](../handoff-2026-10-23/FIRST_CODEX_MESSAGE.md)。先交接不需要npm ci或建置。
 
 ## 本機修改與Git
 
@@ -20,11 +20,11 @@
 
 ## 文件入口
 
-- [交接總覽](../../docs/handoff-2026-10-23/HANDOFF.md)
-- [23項待辦](../../docs/handoff-2026-10-23/BACKLOG.md)
-- [已確認決策](../../docs/handoff-2026-10-23/DECISIONS.md)
-- [未決項](../../docs/handoff-2026-10-23/OPEN_ITEMS.md)
-- [Mockup對應](../../docs/handoff-2026-10-23/MOCKUP_MAP.md)
-- [實作與測試狀態](../../docs/handoff-2026-10-23/STATUS_AND_TESTS.md)
-- [Git接手流程](../../docs/handoff-2026-10-23/GIT_AND_CODEX.md)
+- [交接總覽](../handoff-2026-10-23/HANDOFF.md)
+- [23項待辦](../handoff-2026-10-23/BACKLOG.md)
+- [已確認決策](../handoff-2026-10-23/DECISIONS.md)
+- [未決項](../handoff-2026-10-23/OPEN_ITEMS.md)
+- [Mockup對應](../handoff-2026-10-23/MOCKUP_MAP.md)
+- [實作與測試狀態](../handoff-2026-10-23/STATUS_AND_TESTS.md)
+- [Git接手流程](../handoff-2026-10-23/GIT_AND_CODEX.md)
 

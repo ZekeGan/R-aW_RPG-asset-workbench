@@ -8,33 +8,33 @@ typecheck、build、隔離 Windows Electron fixture smoke 通過。測試暫緩 
 
 # 0.5.4 ZIP 校驗修正 — 2026-10-25
 
-使用者回報 0.5.3 文件／12 份授權檔已成功準備，ZIP 建立後因缺少 `Get-FileHash` 而失敗。0.5.4 改用 .NET SHA-256；`pack:zip`、typecheck、完整 7 檔 87 項測試通過。ZIP 可開啟，必要文件與 12 份授權檔存在，app.asar 版號 0.5.4，Windows `certutil` 算得的 SHA-256 與 `.sha256` 相同；原生模組切回 Electron。乾淨 Windows／升級／LGPL 發行義務仍待驗收。見 [發行準備](development/RELEASE_PREPARATION.md)。
+使用者回報 0.5.3 文件／12 份授權檔已成功準備，ZIP 建立後因缺少 `Get-FileHash` 而失敗。0.5.4 改用 .NET SHA-256；`pack:zip`、typecheck、完整 7 檔 87 項測試通過。ZIP 可開啟，必要文件與 12 份授權檔存在，app.asar 版號 0.5.4，Windows `certutil` 算得的 SHA-256 與 `.sha256` 相同；原生模組切回 Electron。乾淨 Windows／升級／LGPL 發行義務仍待驗收。見 [發行準備](RELEASE_PREPARATION.md)。
 
 # 0.5.3 發行腳本驗證狀態 — 2026-10-25
 
-12 個套件授權檔、PowerShell 腳本語法、版本一致性與四語 README 引用靜態檢查通過。自動審核用量限制使新的 Node／npm 打包與測試尚未執行，0.5.3 ZIP、授權包完整性、SHA-256 與乾淨環境仍是 NOT RUN。詳見 [發行準備](development/RELEASE_PREPARATION.md)。以下為歷史結果。
+12 個套件授權檔、PowerShell 腳本語法、版本一致性與四語 README 引用靜態檢查通過。自動審核用量限制使新的 Node／npm 打包與測試尚未執行，0.5.3 ZIP、授權包完整性、SHA-256 與乾淨環境仍是 NOT RUN。詳見 [發行準備](RELEASE_PREPARATION.md)。以下為歷史結果。
 
 # 0.5.2 圖示驗證 — 2026-10-25
 
-typecheck、build、pack:win 通過；ICO 七種尺寸及透明 PNG、封裝內圖示與版號檢查通過，已實際擷取並檢視 EXE 圖示。未重跑無關功能測試，也不視為乾淨環境或簽章驗收。見 [更新紀錄](UPDATE_0.5.2.md)。
+typecheck、build、pack:win 通過；ICO 七種尺寸及透明 PNG、封裝內圖示與版號檢查通過，已實際擷取並檢視 EXE 圖示。未重跑無關功能測試，也不視為乾淨環境或簽章驗收。見 [更新紀錄](../updates/UPDATE_0.5.2.md)。
 
 # 使用者回報與發行文件 — 2026-10-25
 
-使用者回報手動測試完成、無重大問題；另回報排除 PATH 中 Node 後打包程式正常。未提供逐項紀錄與成品 hash，不把此摘要視為乾淨 Windows 或全部發行門檻通過。本輪整理四語文件、開發入口與 MIT 授權，僅檢查文件／metadata，沒有重跑應用測試。未完成項目見 [發行準備](development/RELEASE_PREPARATION.md)。以下保留歷史測試結果。
+使用者回報手動測試完成、無重大問題；另回報排除 PATH 中 Node 後打包程式正常。未提供逐項紀錄與成品 hash，不把此摘要視為乾淨 Windows 或全部發行門檻通過。本輪整理四語文件、開發入口與 MIT 授權，僅檢查文件／metadata，沒有重跑應用測試。未完成項目見 [發行準備](RELEASE_PREPARATION.md)。以下保留歷史測試結果。
 
 # 0.5.1 群組與版面驗證 — 2026-10-25
 
-typecheck、build、受影響的 27 項測試及四語 Electron fixture UI 驗收通過。包含改名、語言圖示、歷史窄視窗及預覽頂端對齊；詳見 [更新紀錄](UPDATE_0.5.1.md)。未重跑無關資料層回歸，人工發行清單仍需實測。以下為歷史結果。
+typecheck、build、受影響的 27 項測試及四語 Electron fixture UI 驗收通過。包含改名、語言圖示、歷史窄視窗及預覽頂端對齊；詳見 [更新紀錄](../updates/UPDATE_0.5.1.md)。未重跑無關資料層回歸，人工發行清單仍需實測。以下為歷史結果。
 
 # 四語與拖放驗證 — 2026-10-24
 
-同日捲軸修正：typecheck、build 與 Electron 四語 fixture UI 通過，增加根頁面雙軸溢出／body 邊距／捲軸寬度一致性檢查。畫面證據沿用更新後的 evidence/languages-drag，詳見 [捲軸修正紀錄](NEXT_REQUESTS.md)。本次未重跑無關資料層完整測試。
+同日捲軸修正：typecheck、build 與 Electron 四語 fixture UI 通過，增加根頁面雙軸溢出／body 邊距／捲軸寬度一致性檢查。畫面證據沿用更新後的 evidence/languages-drag，詳見 [捲軸修正紀錄](../history/NEXT_REQUESTS.md)。本次未重跑無關資料層完整測試。
 
-typecheck、build、完整 7 檔 86 項測試通過；後續翻譯修正追加 4 項字典測試通過。Windows Electron 隔離四語／拖放驗收及本輪修改程式檔案格式檢查通過。範圍、截圖與未測事項見 [開發紀錄](DEVELOPMENT_LANGUAGES.md)。不代表真實遊戲或發行安裝包已驗收。以下為歷史結果。
+typecheck、build、完整 7 檔 86 項測試通過；後續翻譯修正追加 4 項字典測試通過。Windows Electron 隔離四語／拖放驗收及本輪修改程式檔案格式檢查通過。範圍、截圖與未測事項見 [開發紀錄](../history/DEVELOPMENT_LANGUAGES.md)。不代表真實遊戲或發行安裝包已驗收。以下為歷史結果。
 
 # 下一版專案管理／工作臺驗證 — 2026-10-24
 
-typecheck、build、本次修改檔案的 Prettier 檢查通過。完整回歸 5 檔 77 項通過；追加遊戲路徑重疊刪除保護後，受影響的版本／專案測試 29 項通過（目前共 78 項，未無故重跑其他測試）。隔離 Windows Electron UI 驗收通過。功能、證據與限制詳見 [本輪開發紀錄](DEVELOPMENT_NEXT.md)。以下為歷史結果。
+typecheck、build、本次修改檔案的 Prettier 檢查通過。完整回歸 5 檔 77 項通過；追加遊戲路徑重疊刪除保護後，受影響的版本／專案測試 29 項通過（目前共 78 項，未無故重跑其他測試）。隔離 Windows Electron UI 驗收通過。功能、證據與限制詳見 [本輪開發紀錄](../history/DEVELOPMENT_NEXT.md)。以下為歷史結果。
 
 # 0.5 核心開發驗證 — 2026-10-23
 
@@ -42,7 +42,7 @@ Windows x64、Node 24.13.0、npm 11.6.2、Electron 45.0.0。package 版號仍為
 
 本輪 typecheck、5 檔 70 項自動測試、build、Electron 原生模組重建通過。隔離自製 MZ fixture 的真實 Electron main/preload/renderer IPC 通過，含回原圖、增量、離線／重連、配對獨立頁與真實 File 橋接；原生選檔使用測試替身，未測檔案總管拖放手勢或真實遊戲四格。
 
-format:check 只有未修改的 .prettierrc.json、INTEGRATION_MANIFEST.json 格式警告，全專案格式檢查不記 PASS。完整範圍、限制及重跑步驟見 [開發記錄](DEVELOPMENT_0.5.md)；Electron 證據見 [ui-0.5.json](evidence/ui-0.5.json)。以下保留歷史結果。
+format:check 只有未修改的 .prettierrc.json、INTEGRATION_MANIFEST.json 格式警告，全專案格式檢查不記 PASS。完整範圍、限制及重跑步驟見 [開發記錄](../history/DEVELOPMENT_0.5.md)；Electron 證據見 [ui-0.5.json](evidence/ui-0.5.json)。以下保留歷史結果。
 
 # 0.4.0 驗證紀錄 — 2026-10-22
 
