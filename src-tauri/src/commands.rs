@@ -13,10 +13,10 @@ use raw_core::drafts::{DropCheck, ProjectDraft, check_drop};
 use raw_core::exporter::{ConflictPolicy, ExportResult, ExportSource, Exporter};
 use raw_core::fs::stable_read;
 use raw_core::groups::GroupAction;
-use raw_core::model::{Asset, Group, Project};
+use raw_core::model::{Asset, Group, Project, ProjectStatus};
 use raw_core::operations::{Operation, OperationKind, assert_editable};
 use raw_core::png::{MAX_BYTES, validate_png};
-use raw_core::projects::{CoverChange, CoverSource};
+use raw_core::projects::{CoverChange, CoverSource, TrashedProject};
 use raw_core::scan::{ScanPlan, ScanProgress};
 use raw_core::upload::{Upload, conversion_note, upload};
 use raw_core::versions::{ImportItem, VersionState};
@@ -79,7 +79,11 @@ fn original_preview(c: &Core, asset_id: &str) -> Result<Preview> {
 
 #[tauri::command]
 pub async fn catalog_projects(app: App<'_>) -> Reply<Vec<Project>> {
-    read(&app, |_, c| catalog::projects(&c.store.conn)).await
+    // Projects in "Recently deleted" are listed separately (`manager_trashed`).
+    read(&app, |_, c| {
+        Ok(catalog::projects(&c.store.conn)?.into_iter().filter(|p| p.status != ProjectStatus::Trashed).collect())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -405,6 +409,27 @@ pub async fn manager_project_save(app: App<'_>, id: String, name: String, cover:
         Ok(saved)
     })
     .await
+}
+
+/// Move a project to "Recently deleted" (no confirmation: it can be restored).
+#[tauri::command]
+pub async fn manager_project_trash(app: App<'_>, id: String) -> Reply<()> {
+    write(&app, move |_, c| {
+        c.projects().trash(&id)?;
+        c.discard_drafts();
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn manager_project_restore(app: App<'_>, id: String) -> Reply<Project> {
+    write(&app, move |_, c| c.projects().restore(&id)).await
+}
+
+#[tauri::command]
+pub async fn manager_trashed(app: App<'_>) -> Reply<Vec<TrashedProject>> {
+    read(&app, |_, c| c.projects().trashed()).await
 }
 
 #[tauri::command]

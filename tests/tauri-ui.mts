@@ -168,6 +168,26 @@ try {
   await drag('drop', [game]);
   await row.getByText('遊戲中 V1', { exact: true }).waitFor();
 
+  step('deleting moves the project to Recently deleted and can be undone');
+  await button('回到專案首頁').click();
+  await button('刪除專案').click();
+  await page.getByText('已將「UI 測試遊戲」移到最近刪除').waitFor();
+  await page.getByText('最近刪除（1）').waitFor();
+  await button('復原').click();
+  await button('開啟專案').waitFor();
+  await page.getByText('最近刪除（1）').waitFor({ state: 'detached' });
+
+  step('permanent deletion from Recently deleted keeps the game');
+  await button('刪除專案').click();
+  await page.getByText('最近刪除（1）').click();
+  if (process.env.RAW_UI_SHOT) await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-trash.png') });
+  await button('永久刪除').click();
+  await page.getByLabel('我了解將失去原圖備份與還原能力').check();
+  await page.getByRole('dialog').getByRole('button', { name: '永久刪除' }).click();
+  await page.getByText('尚無遊戲專案').waitFor();
+  if (sha(await readFile(join(game, 'img/pictures/a.png'))) !== sha(await readFile(replacement)))
+    throw Error('deleting the project changed the game');
+
   step('dialogs and page errors');
   const log = await readFile(answers + '.log', 'utf8');
   for (const kind of ['pick_folder', 'pick_image'])

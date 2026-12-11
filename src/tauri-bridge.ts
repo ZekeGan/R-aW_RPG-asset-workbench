@@ -158,6 +158,9 @@ const manager: ManagerBridge = {
   chooseCover: (id) => call('manager_cover_choose', { id }),
   discardCover: () => call('manager_cover_discard'),
   saveProject: (id, name, cover) => call('manager_project_save', { id, name, cover }),
+  trashProject: (id) => call('manager_project_trash', { id }),
+  restoreProject: (id) => call('manager_project_restore', { id }),
+  trashed: () => call('manager_trashed'),
   deleteProject: (id, confirmed, abandonRecovery) =>
     call('manager_project_delete', { id, confirmed, abandonRecovery }),
   dropBatch: async (id, files) => {

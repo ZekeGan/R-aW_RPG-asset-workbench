@@ -89,8 +89,10 @@ pub fn has_unfinished(conn: &Connection, project_id: &str) -> Result<bool> {
 /// TypeScript also checks an in-memory `busy` flag. In Rust the shell holds the core behind
 /// one lock, so two writes can never interleave; the type system enforces that instead.
 pub fn assert_editable(conn: &Connection, project_id: &str) -> Result<()> {
-    if catalog::find_project(conn, project_id)?.map(|p| p.status) == Some(ProjectStatus::Deleting) {
-        bail!("專案刪除未完成，請返回首頁重試刪除");
+    match catalog::find_project(conn, project_id)?.map(|p| p.status) {
+        Some(ProjectStatus::Deleting) => bail!("專案刪除未完成，請返回首頁重試刪除"),
+        Some(ProjectStatus::Trashed) => bail!("專案在最近刪除裡，請先還原"),
+        _ => {}
     }
     if has_unfinished(conn, project_id)? {
         bail!("專案有未完成操作，請先恢復");
@@ -329,8 +331,10 @@ impl<'a> Operations<'a> {
 
     /// Recover an unfinished operation (after a failure or a crash).
     pub fn recover(&self, project_id: &str, id: &str) -> Result<Operation> {
-        if catalog::find_project(self.conn(), project_id)?.map(|p| p.status) == Some(ProjectStatus::Deleting) {
-            bail!("專案刪除未完成，禁止恢復；請返回首頁重試刪除");
+        match catalog::find_project(self.conn(), project_id)?.map(|p| p.status) {
+            Some(ProjectStatus::Deleting) => bail!("專案刪除未完成，禁止恢復；請返回首頁重試刪除"),
+            Some(ProjectStatus::Trashed) => bail!("專案在最近刪除裡，請先還原"),
+            _ => {}
         }
         let op = match self.find(project_id, id)? {
             Some(op) if !SETTLED.contains(&op.status.as_str()) => op,

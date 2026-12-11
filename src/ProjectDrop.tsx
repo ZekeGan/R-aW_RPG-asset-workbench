@@ -112,6 +112,8 @@ function describe(
       return ['ok', 'folder', t('放開以建立專案'), `${shown.name} · RPG Maker ${shown.engine}`, shown.root];
     case 'existing':
       return ['ok', 'folder', t('放開以開啟專案'), shown.name, ''];
+    case 'trashed':
+      return ['warn', 'alert', t('這個遊戲在最近刪除裡'), t('請先在首頁還原「{0}」或永久刪除', [shown.name]), ''];
     case 'notGame':
       return ['warn', 'alert', t('這不是 RPG Maker 遊戲資料夾'), t('請拖入含有 Game.exe 或 index.html 的遊戲資料夾'), ''];
     case 'images':

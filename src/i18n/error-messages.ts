@@ -111,6 +111,10 @@ const rows = String.raw`
 群組不屬於此專案|Group does not belong to this project|このプロジェクトのグループではありません
 群組參數無效|Invalid group parameters|グループのパラメーターが無効です
 專案刪除未完成，請返回首頁重試刪除|Project cleanup is incomplete. Retry deletion from the home page.|プロジェクトの削除が未完了です。一覧から再試行してください。
+專案在最近刪除裡，請先還原|The project is in Recently deleted. Restore it first.|プロジェクトは「最近削除した項目」にあります。先に復元してください。
+專案已在刪除中|The project is already deleted.|プロジェクトはすでに削除されています。
+專案不在最近刪除裡|The project is not in Recently deleted.|プロジェクトは「最近削除した項目」にありません。
+這個遊戲在最近刪除裡，請先還原或永久刪除|This game is in Recently deleted. Restore it or delete it permanently first.|このゲームは「最近削除した項目」にあります。先に復元するか完全に削除してください。
 專案有未完成操作，請先恢復|Project has an unfinished operation. Recover it first.|未完了の操作があります。先に復旧してください。
 備份寫入驗證失敗|Backup write verification failed|バックアップ書き込みの検証に失敗しました
 偵測外部變更，禁止覆蓋|External change detected; overwrite blocked|外部変更を検出したため、上書きを禁止しました

@@ -398,13 +398,15 @@ impl<'a> Scanner<'a> {
         let game = detect_game(selected)?;
         self.assert_separate(&game.root, "遊戲位置與工具資料目錄不可重疊")?;
         let root = game.root_string();
-        let exists: Option<String> = rusqlite::OptionalExtension::optional(self.conn().query_row(
-            "SELECT id FROM projects WHERE root_key=?",
+        let exists: Option<ProjectStatus> = rusqlite::OptionalExtension::optional(self.conn().query_row(
+            "SELECT status FROM projects WHERE root_key=?",
             [root_key(&root)],
             |r| r.get(0),
         ))?;
-        if exists.is_some() {
-            bail!("這個遊戲位置已有專案，請開啟原專案");
+        match exists {
+            Some(ProjectStatus::Trashed) => bail!("這個遊戲在最近刪除裡，請先還原或永久刪除"),
+            Some(_) => bail!("這個遊戲位置已有專案，請開啟原專案"),
+            None => {}
         }
         let id = crate::new_id();
         *id_out = Some(id.clone());

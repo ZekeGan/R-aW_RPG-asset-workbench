@@ -1,4 +1,5 @@
-//! Project name, cover and permanent deletion. Port of `src/main/core/projects.ts`.
+//! Project name, cover, "Recently deleted" and permanent deletion. Port of
+//! `src/main/core/projects.ts`; the trash is new in 0.7.14.
 //!
 //! Deletion only cleans data the tool manages (`<data>/projects/<id>` and its rows); the game
 //! folder is never traversed, and the game keeps whatever state it is in.
@@ -9,13 +10,50 @@ use crate::fs::{confined, overlaps, write_new};
 use crate::model::{Project, ProjectStatus, js_len, js_trim};
 use crate::operations;
 use crate::png::validate_png;
-use crate::store::Store;
+use crate::store::{Store, enable_trash, has_table};
+use crate::time::iso_from_millis;
 use rusqlite::OptionalExtension;
+use serde::Serialize;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 const COVER_NAME: &str = "專案封面.png";
+
+/// How long a project stays in "Recently deleted" (user decision 2026-12-11: 30 days).
+pub const TRASH_DAYS: i64 = 30;
+const TRASH_MILLIS: i64 = TRASH_DAYS * 86_400_000;
+
+/// A project in "Recently deleted" (`TrashedProject` in contracts.ts).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TrashedProject {
+    pub id: String,
+    pub name: String,
+    pub root: String,
+    /// When it was moved there, and when it will be purged (ISO strings).
+    pub deleted: String,
+    pub purge: String,
+    /// Size of the tool data it still holds.
+    pub bytes: u64,
+}
+
+fn now_millis() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}
+
+/// Total size of the files under `path` (links are not followed).
+fn size_of(path: &Path) -> u64 {
+    let Ok(meta) = fs::symlink_metadata(path) else { return 0 };
+    if meta.is_dir() {
+        fs::read_dir(path).map_or(0, |entries| entries.flatten().map(|e| size_of(&e.path())).sum())
+    } else if meta.is_file() {
+        meta.len()
+    } else {
+        0
+    }
+}
 
 /// How [`Projects::save`] treats the cover. TypeScript encodes this as
 /// `undefined` / `null` / `Buffer`; an enum makes each case explicit.
@@ -189,6 +227,81 @@ impl<'a> Projects<'a> {
         self.project(id)
     }
 
+    /// Move a project to "Recently deleted". Nothing is removed and the game is untouched;
+    /// the project becomes read-only until [`Projects::restore`] or [`Projects::remove`].
+    pub fn trash(&self, id: &str) -> Result<()> {
+        let project = self.project(id)?;
+        if matches!(project.status, ProjectStatus::Deleting | ProjectStatus::Trashed) {
+            bail!("專案已在刪除中");
+        }
+        let tx = self.store.conn.unchecked_transaction()?;
+        enable_trash(&tx)?;
+        tx.execute(
+            "INSERT INTO project_trash(project_id,deleted,status) VALUES(?,?,?)",
+            rusqlite::params![id, now_millis(), project.status],
+        )?;
+        tx.execute("UPDATE projects SET status=? WHERE id=?", rusqlite::params![ProjectStatus::Trashed, id])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Bring a project back from "Recently deleted" with the status it had.
+    pub fn restore(&self, id: &str) -> Result<Project> {
+        self.project(id)?;
+        if !has_table(&self.store.conn, "project_trash")? {
+            bail!("專案不在最近刪除裡");
+        }
+        let status: Option<ProjectStatus> = self
+            .store
+            .conn
+            .query_row("SELECT status FROM project_trash WHERE project_id=?", [id], |r| r.get(0))
+            .optional()?;
+        let Some(status) = status else { bail!("專案不在最近刪除裡") };
+        let tx = self.store.conn.unchecked_transaction()?;
+        tx.execute("UPDATE projects SET status=? WHERE id=?", rusqlite::params![status, id])?;
+        tx.execute("DELETE FROM project_trash WHERE project_id=?", [id])?;
+        tx.commit()?;
+        catalog::project(&self.store.conn, id)
+    }
+
+    /// Projects in "Recently deleted", newest first, with their size on disk.
+    pub fn trashed(&self) -> Result<Vec<TrashedProject>> {
+        if !has_table(&self.store.conn, "project_trash")? {
+            return Ok(vec![]);
+        }
+        let mut stmt = self.store.conn.prepare(
+            "SELECT p.id, p.name, p.root, t.deleted FROM project_trash t JOIN projects p ON p.id=t.project_id
+             WHERE p.status=? ORDER BY t.deleted DESC",
+        )?;
+        let rows: Vec<(String, String, String, i64)> = stmt
+            .query_map([ProjectStatus::Trashed], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+            .collect::<rusqlite::Result<_>>()?;
+        let root = self.managed_root()?;
+        Ok(rows
+            .into_iter()
+            .map(|(id, name, game, deleted)| {
+                let bytes = confined(&root, &format!("projects/{id}")).map(|p| size_of(&p)).unwrap_or(0);
+                TrashedProject { id, name, root: game, deleted: iso_from_millis(deleted), purge: iso_from_millis(deleted + TRASH_MILLIS), bytes }
+            })
+            .collect())
+    }
+
+    /// Permanently delete projects that have been in "Recently deleted" for 30 days. Run at
+    /// startup; one that fails is left for the next start. Returns the ids removed.
+    pub fn purge_expired(&self) -> Vec<String> {
+        self.purge_older_than(now_millis() - TRASH_MILLIS)
+    }
+
+    fn purge_older_than(&self, cutoff: i64) -> Vec<String> {
+        let due: Vec<String> = self
+            .store
+            .conn
+            .prepare("SELECT project_id FROM project_trash WHERE deleted <= ?")
+            .and_then(|mut s| s.query_map([cutoff], |r| r.get(0))?.collect())
+            .unwrap_or_default();
+        due.into_iter().filter(|id| self.remove(id, true, true).is_ok()).collect()
+    }
+
     /// Permanently delete the project's managed files and records.
     ///
     /// Intent is recorded first (`status = deleting`), so a failure part-way can be retried
@@ -238,7 +351,11 @@ impl<'a> Projects<'a> {
                 [id],
             )?;
         }
-        for table in ["groups", "operations", "project_profiles", "project_codecs"] {
+        let trash = has_table(&tx, "project_trash")?;
+        for table in ["groups", "operations", "project_profiles", "project_codecs", "project_trash"] {
+            if table == "project_trash" && !trash {
+                continue;
+            }
             tx.execute(&format!("DELETE FROM {table} WHERE project_id=?"), [id])?;
         }
         tx.execute("DELETE FROM projects WHERE id=?", [id])?;
@@ -278,6 +395,53 @@ mod tests {
         for bad in ["", "   ", &"x".repeat(81)] {
             assert_eq!(p.save(&f.project, bad, CoverChange::Keep).unwrap_err().to_string(), "專案名稱需為 1–80 字");
         }
+    }
+
+    #[test]
+    fn trash_keeps_everything_blocks_edits_and_restores() {
+        let f = Fixture::new();
+        let p = Projects::new(&f.store, &f.data);
+        let before = catalog::project(&f.store.conn, &f.project).unwrap().status;
+        assert!(p.trashed().unwrap().is_empty(), "a version 1 file has no trash yet");
+        p.trash(&f.project).unwrap();
+        assert_eq!(f.store.user_version().unwrap(), 2, "first use upgrades the file");
+        assert_eq!(catalog::project(&f.store.conn, &f.project).unwrap().status, ProjectStatus::Trashed);
+        let listed = p.trashed().unwrap();
+        assert_eq!(listed.len(), 1);
+        assert!(listed[0].bytes > 0, "the originals are still there");
+        assert!(listed[0].purge > listed[0].deleted);
+        assert!(f.data.join("projects").join(&f.project).exists());
+        assert_eq!(read(&f.game.join("img/pictures/a.png")), PNG);
+        assert!(operations::assert_editable(&f.store.conn, &f.project).unwrap_err().to_string().contains("最近刪除"));
+        assert!(p.trash(&f.project).is_err());
+
+        let back = p.restore(&f.project).unwrap();
+        assert_eq!(back.status, before);
+        assert!(p.trashed().unwrap().is_empty());
+        operations::assert_editable(&f.store.conn, &f.project).unwrap();
+        assert!(p.restore(&f.project).is_err());
+    }
+
+    #[test]
+    fn purges_only_projects_past_thirty_days() {
+        let f = Fixture::new();
+        let (other, _, _) = f.add_project("other");
+        let p = Projects::new(&f.store, &f.data);
+        p.trash(&f.project).unwrap();
+        p.trash(&other).unwrap();
+        // The first one was deleted 31 days ago; the other just now.
+        f.store
+            .conn
+            .execute("UPDATE project_trash SET deleted=deleted-31*86400000 WHERE project_id=?", [&f.project])
+            .unwrap();
+        assert_eq!(p.purge_expired(), vec![f.project.clone()]);
+        assert!(catalog::find_project(&f.store.conn, &f.project).unwrap().is_none());
+        assert!(!f.data.join("projects").join(&f.project).exists());
+        assert_eq!(p.trashed().unwrap().len(), 1);
+        assert_eq!(read(&f.game.join("img/pictures/a.png")), PNG);
+        // Permanent deletion from the trash clears its trash row too.
+        p.remove(&other, true, true).unwrap();
+        assert_eq!(f.count("project_trash"), 0);
     }
 
     #[test]
