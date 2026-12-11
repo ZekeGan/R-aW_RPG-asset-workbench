@@ -22,10 +22,12 @@ export function useScanProgress(scanning: boolean) {
   return { progress, clear: () => setProgress(null) };
 }
 
+/** A count in the interface language's digit grouping. */
+const n = (x: number) => x.toLocaleString(getLocale());
+
 /** Scan progress: a bar and "done / total"; numbers are tabular so nothing shifts. */
 export function ScanMeter({ progress }: { progress: ScanProgress }) {
-  const { processed, total, errors } = progress,
-    n = (x: number) => x.toLocaleString(getLocale());
+  const { processed, total, errors } = progress;
   return (
     <div className={layout.meter}>
       <div
@@ -44,7 +46,7 @@ export function ScanMeter({ progress }: { progress: ScanProgress }) {
       </div>
       <small>
         {total ? t('{0} / {1} 張', [n(processed), n(total)]) : t('正在列出圖片…')}
-        {errors > 0 && ' · ' + t('注意 {0} 張', [n(errors)])}
+        {errors > 0 && ` · ${t('注意 {0} 張', [n(errors)])}`}
       </small>
     </div>
   );

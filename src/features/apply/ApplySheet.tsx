@@ -49,18 +49,21 @@ export function ApplySheet({
     return !a.error && st && (kind === 'apply' ? st.active !== st.deployed : !!st.deployed);
   });
   const [chosen, setChosen] = useState<string[]>(() =>
-      kind === 'apply' ? rows.map((a) => a.id) : preselected,
-    ),
-    [records, setRecords] = useState<OperationRecord[]>([]),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  const open = unfinished(records),
-    scanned = ['ready', 'warnings'].includes(project.status);
+    kind === 'apply' ? rows.map((a) => a.id) : preselected,
+  );
+  const [records, setRecords] = useState<OperationRecord[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const open = unfinished(records);
+  const scanned = ['ready', 'warnings'].includes(project.status);
   async function reload() {
     setRecords(value(await api.operations.list(project.id)));
   }
   useEffect(() => {
-    void reload().catch((e) => setError(t(String(e))));
+    void api.operations
+      .list(project.id)
+      .then((r) => setRecords(value(r)))
+      .catch((e) => setError(t(String(e))));
   }, [project.id]);
   async function run(fn: () => Promise<string>) {
     setBusy(true);
@@ -134,9 +137,9 @@ export function ApplySheet({
       </div>
       <div className={layout.sheetList}>
         {rows.map((a) => {
-          const st = states[a.id],
-            from = st.versions.find((v) => v.id === st.deployed),
-            to = kind === 'apply' ? st.versions.find((v) => v.id === st.active) : undefined;
+          const st = states[a.id];
+          const from = st.versions.find((v) => v.id === st.deployed);
+          const to = kind === 'apply' ? st.versions.find((v) => v.id === st.active) : undefined;
           return (
             <label key={a.id} className={layout.sheetRow}>
               <input
@@ -194,7 +197,7 @@ export function ApplySheet({
             <p key={o.id}>
               {o.kind === 'apply' ? t('套用') : t('還原')} · {operationLabels[o.status] || o.status}{' '}
               · {t('{0} 張', [o.items.length])}
-              {o.error && ' · ' + t(o.error)}
+              {o.error && ` · ${t(o.error)}`}
             </p>
           ))}
         </details>

@@ -30,8 +30,29 @@ export function GroupDialog({
   submit: (name: string, target: string) => void;
   close: () => void;
 }) {
-  const [name, setName] = useState(initialName),
-    [target, setTarget] = useState(initialTarget);
+  const [name, setName] = useState(initialName);
+  const [target, setTarget] = useState(initialTarget);
+  // What the dialog asks for: a name, the group to add to, or which group is deleted.
+  let field = <p>{currentName}</p>;
+  if (action === 'create' || action === 'rename') {
+    field = (
+      <label>
+        {t('群組名稱')}
+        {/* oxlint-disable-next-line jsx-a11y/no-autofocus -- a dialog opened to type a name starts in its field */}
+        <input autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+      </label>
+    );
+  } else if (action === 'add') {
+    field = (
+      <select aria-label={t('目標群組')} value={target} onChange={(e) => setTarget(e.target.value)}>
+        {groups.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+          </option>
+        ))}
+      </select>
+    );
+  }
   return (
     <Modal
       title={
@@ -45,26 +66,7 @@ export function GroupDialog({
       busy={busy}
       close={close}
     >
-      {action === 'create' || action === 'rename' ? (
-        <label>
-          {t('群組名稱')}
-          <input autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-        </label>
-      ) : action === 'add' ? (
-        <select
-          aria-label={t('目標群組')}
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-        >
-          {groups.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <p>{currentName}</p>
-      )}
+      {field}
       <div className={common.modalActions}>
         <button disabled={busy} onClick={close}>
           {t('取消')}

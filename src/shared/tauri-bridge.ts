@@ -72,9 +72,10 @@ let dragTarget: Element | null = null;
 function replay(type: string, position: { x: number; y: number }) {
   const ratio = window.devicePixelRatio || 1;
   const target = document.elementFromPoint(position.x / ratio, position.y / ratio) ?? document.body;
-  if (type !== 'drop' && dragTarget && dragTarget !== target)
+  if (type !== 'drop' && dragTarget && dragTarget !== target) {
     dragTarget.dispatchEvent(new DragEvent('dragleave', { bubbles: true }));
-  if (type === 'dragover' && dragTarget !== target)
+  }
+  if (type === 'dragover' && dragTarget !== target) {
     target.dispatchEvent(
       new DragEvent('dragenter', {
         bubbles: true,
@@ -82,6 +83,7 @@ function replay(type: string, position: { x: number; y: number }) {
         dataTransfer: transfer(dragPaths),
       }),
     );
+  }
   dragTarget = type === 'drop' ? null : target;
   target.dispatchEvent(
     new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer(dragPaths) }),

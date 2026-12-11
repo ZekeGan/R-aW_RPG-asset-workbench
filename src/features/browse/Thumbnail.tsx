@@ -22,18 +22,19 @@ export function Thumbnail({
   /** Extra class for the image box, to size it for where it is shown. */
   className?: string;
 }) {
-  const key = previewKey(asset.id, version),
-    ref = useRef<HTMLDivElement>(null),
-    // A thumbnail seen before shows at once, without waiting to scroll into view.
-    [src, setSrc] = useState(() => peekPreview(key) ?? ''),
-    [error, setError] = useState('');
+  const key = previewKey(asset.id, version);
+  const ref = useRef<HTMLDivElement>(null);
+  // What shows for this image: a thumbnail seen before shows at once, without waiting to scroll
+  // into view. Another image (or a changed asset error) starts over.
+  const showing = `${key}\n${asset.error ?? ''}`;
+  const fresh = () => ({ showing, src: peekPreview(key) ?? '', error: '' });
+  const [shown, setShown] = useState(fresh);
+  if (shown.showing !== showing) setShown(fresh());
+  const { src, error } = shown;
   useEffect(() => {
-    let alive = true,
-      started = false;
-    const cached = peekPreview(key);
-    setSrc(cached ?? '');
-    setError('');
-    if (cached !== undefined) return;
+    let alive = true;
+    let started = false;
+    if (peekPreview(key) !== undefined) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting) || started || asset.error) return;
@@ -44,13 +45,11 @@ export function Thumbnail({
             .then((r): PreviewResult => (r.ok ? { ok: true, url: r.value.dataUrl } : r)),
         )
           .then((r) => {
-            if (alive) {
-              if (r.ok) setSrc(r.url);
-              else setError(r.error);
-            }
+            if (!alive) return;
+            setShown((s) => (r.ok ? { ...s, src: r.url } : { ...s, error: r.error }));
           })
           .catch((e) => {
-            if (alive) setError(t(String(e)));
+            if (alive) setShown((s) => ({ ...s, error: t(String(e)) }));
           });
       },
       { rootMargin: '100px' },
@@ -60,7 +59,7 @@ export function Thumbnail({
       alive = false;
       observer.disconnect();
     };
-  }, [key, asset.error]);
+  }, [key, asset.id, asset.error, version]);
   const content = (
     <div ref={ref} className={`${common.image} ${className}`}>
       {src ? (

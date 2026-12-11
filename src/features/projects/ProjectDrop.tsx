@@ -1,6 +1,6 @@
 import { t } from '../../i18n';
 import { api } from '../../shared/tauri-bridge';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { DropCheck, ProjectDraft } from '../../shared/contracts';
 import { Icon, value } from '../../shared/ui';
 import layout from '../../styles/layout.module.css';
@@ -29,20 +29,23 @@ export function ProjectDrop({
   failed: (error: unknown) => void;
 }) {
   const [shown, setShown] = useState<Shown | null>(null);
+  // Leaving the pages that listen hides the overlay.
+  if (!enabled && shown) setShown(null);
   const state = useRef({ key: '', result: null as DropCheck | null, hide: 0, slow: 0 });
   // The listeners outlive renders; they call the latest callbacks.
-  const act = useRef({ chosen, open, failed });
-  act.current = { chosen, open, failed };
+  const onOpen = useEffectEvent(open);
+  const onChosen = useEffectEvent(chosen);
+  const onFailed = useEffectEvent(failed);
   useEffect(() => {
-    if (!enabled) return setShown(null);
+    if (!enabled) return;
     const s = state.current;
     const filesOf = (e: DragEvent) => [...(e.dataTransfer?.files ?? [])];
     const over = (e: DragEvent) => {
       e.preventDefault();
       clearTimeout(s.hide);
       if (blocked) return setShown({ kind: 'busy' });
-      const files = filesOf(e),
-        key = files.map((f) => f.name).join('\n');
+      const files = filesOf(e);
+      const key = files.map((f) => f.name).join('\n');
       if (key === s.key) return;
       s.key = key;
       s.result = null;
@@ -72,16 +75,17 @@ export function ProjectDrop({
     };
     const drop = (e: DragEvent) => {
       e.preventDefault();
-      const result = s.result,
-        files = filesOf(e);
+      const result = s.result;
+      const files = filesOf(e);
       reset();
       if (blocked || !result) return;
-      if (result.kind === 'existing') act.current.open(result.id);
-      else if (result.kind === 'game')
+      if (result.kind === 'existing') onOpen(result.id);
+      else if (result.kind === 'game') {
         void api.catalog
           .chooseDropped(files)
-          .then((r) => act.current.chosen(value(r)))
-          .catch((e) => act.current.failed(e));
+          .then((r) => onChosen(value(r)))
+          .catch((err) => onFailed(err));
+      }
     };
     document.addEventListener('dragover', over);
     document.addEventListener('dragleave', leave);

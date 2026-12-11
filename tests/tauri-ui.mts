@@ -9,25 +9,26 @@ import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile, appendFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve as resolvePath } from 'node:path';
 import { chromium, type Page } from 'playwright-core';
 import { crc32, deflateSync } from 'node:zlib';
 
-const exe = resolve('target/debug/RPG Asset Workbench.exe');
+const exe = resolvePath('target/debug/RPG Asset Workbench.exe');
 const port = 9345;
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+/** One PNG chunk: length, type, data and CRC. */
+function chunk(type: string, data: Buffer) {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+}
 /** A solid 12×8 RGBA PNG, encoded by hand so the test needs no image library. */
 function image(r: number, g: number, b: number) {
-  const width = 12,
-    height = 8;
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
-    const out = Buffer.alloc(body.length + 8);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc32(body), body.length + 4);
-    return out;
-  };
+  const width = 12;
+  const height = 8;
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
@@ -48,21 +49,23 @@ if (!existsSync(exe)) {
 }
 
 const root = await mkdtemp(join(tmpdir(), 'raw-tauri-ui-'));
-const game = join(root, 'game'),
-  answers = join(root, 'dialogs.txt'),
-  replacement = join(root, 'green.png');
+const game = join(root, 'game');
+const answers = join(root, 'dialogs.txt');
+const replacement = join(root, 'green.png');
 for (const d of ['js', 'data', 'img/pictures']) await mkdir(join(game, d), { recursive: true });
 await writeFile(join(game, 'js/rmmz_core.js'), "Utils.RPGMAKER_NAME = 'MZ';");
 await writeFile(join(game, 'data/System.json'), JSON.stringify({ gameTitle: 'UI 測試遊戲' }));
 await writeFile(join(game, 'img/pictures/a.png'), image(255, 0, 0));
 // With RAW_UI_SHOT the game gets enough extra images for the scan progress to be captured.
-if (process.env.RAW_UI_SHOT)
-  for (let i = 0; i < 1500; i++)
+if (process.env.RAW_UI_SHOT) {
+  for (let i = 0; i < 1500; i++) {
     await writeFile(join(game, `img/pictures/z${i}.png`), image(0, 0, 255));
+  }
+}
 await writeFile(replacement, image(0, 255, 0));
 // Batch import: a folder with the same relative paths as many game images, so every row pairs by itself.
-const batchSource = join(root, 'batch'),
-  batchRows = 12;
+const batchSource = join(root, 'batch');
+const batchRows = 12;
 await mkdir(join(batchSource, 'img/pictures'), { recursive: true });
 for (let i = 0; i < batchRows; i++) {
   await writeFile(join(game, `img/pictures/b${i}.png`), image(255, 255, 0));
@@ -70,7 +73,7 @@ for (let i = 0; i < batchRows; i++) {
 }
 await writeFile(answers, '');
 /** Queue the answer for the next native dialog. */
-const answer = (line: string) => appendFile(answers, line + '\n');
+const answer = (line: string) => appendFile(answers, `${line}\n`);
 
 const app = spawn(exe, [], {
   env: {
@@ -90,7 +93,7 @@ try {
   let browser;
   for (let i = 0; i < 60 && !browser; i++) {
     browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch(() => undefined);
-    if (!browser) await new Promise((r) => setTimeout(r, 500));
+    if (!browser) await new Promise((resolve) => setTimeout(resolve, 500));
   }
   if (!browser) throw Error('WebView2 did not open the debugging port within 30 s');
   const page: Page =
@@ -115,14 +118,15 @@ try {
             __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> };
           }
         ).__TAURI_INTERNALS__.invoke('plugin:event|emit', { event, payload }),
-      ['tauri://drag-' + kind, { paths, position: { x: 300, y: 300 } }] as const,
+      [`tauri://drag-${kind}`, { paths, position: { x: 300, y: 300 } }] as const,
     );
 
   step('dragging a game over the project list says what dropping does');
   await drag('enter', [join(game, 'img')]);
   await page.getByText('放開以建立專案').waitFor();
-  if (process.env.RAW_UI_SHOT)
+  if (process.env.RAW_UI_SHOT) {
     await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-drop.png') });
+  }
   await drag('leave');
   await page.getByText('放開以建立專案').waitFor({ state: 'detached' });
 
@@ -151,8 +155,9 @@ try {
   await button('套用 1 張').click();
   await row.getByText('遊戲中 V1', { exact: true }).waitFor({ timeout: 60000 });
   const written = await readFile(join(game, 'img/pictures/a.png'));
-  if (sha(written) !== sha(await readFile(replacement)))
+  if (sha(written) !== sha(await readFile(replacement))) {
     throw Error('the game file was not replaced');
+  }
 
   step('switching versions has no dialog and can be undone');
   await button('換回原圖').click();
@@ -178,8 +183,9 @@ try {
   await button('選擇圖片資料夾').click();
   await page.getByRole('tab', { name: `全部 ${batchRows}` }).waitFor();
   await page.getByRole('tab', { name: `已就緒 ${batchRows}` }).waitFor();
-  if (await page.getByText('另有操作正在執行，請稍候').count())
+  if (await page.getByText('另有操作正在執行，請稍候').count()) {
     throw Error('batch checks collided with another command');
+  }
   await button('返回工作臺').click();
 
   step('the logo goes back to the project list');
@@ -204,20 +210,23 @@ try {
   step('permanent deletion from Recently deleted keeps the game');
   await button('刪除專案').click();
   await page.getByText('最近刪除（1）').click();
-  if (process.env.RAW_UI_SHOT)
+  if (process.env.RAW_UI_SHOT) {
     await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-trash.png') });
+  }
   await button('永久刪除').click();
   await page.getByLabel('我了解將失去原圖備份與還原能力').check();
   await page.getByRole('dialog').getByRole('button', { name: '永久刪除' }).click();
   await page.getByText('尚無遊戲專案').waitFor();
-  if (sha(await readFile(join(game, 'img/pictures/a.png'))) !== sha(await readFile(replacement)))
+  if (sha(await readFile(join(game, 'img/pictures/a.png'))) !== sha(await readFile(replacement))) {
     throw Error('deleting the project changed the game');
+  }
 
   step('dialogs and page errors');
-  const log = await readFile(answers + '.log', 'utf8');
-  for (const kind of ['pick_folder', 'pick_image'])
-    if (!log.includes(kind + '\t')) throw Error(`no ${kind} dialog in the log:\n${log}`);
-  if (errors.length) throw Error('page errors:\n' + errors.join('\n'));
+  const log = await readFile(`${answers}.log`, 'utf8');
+  for (const kind of ['pick_folder', 'pick_image']) {
+    if (!log.includes(`${kind}\t`)) throw Error(`no ${kind} dialog in the log:\n${log}`);
+  }
+  if (errors.length) throw Error(`page errors:\n${errors.join('\n')}`);
   await browser.close();
   console.log('PASS');
 } catch (e) {
@@ -227,7 +236,7 @@ try {
   spawn('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' }).on(
     'exit',
     async () => {
-      await new Promise((r) => setTimeout(r, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
       process.exit(failed ? 1 : 0);
     },

@@ -24,6 +24,8 @@ function save(key: string, value: string) {
 /** useState that remembers its value in localStorage between runs. Storage errors are ignored. */
 export function usePersistentState<T>(key: string, setting: Setting<T>) {
   const [value, setValue] = useState(() => setting.parse(load(key)));
-  useEffect(() => save(key, setting.format(value)), [key, setting, value]);
+  useEffect(() => {
+    save(key, setting.format(value));
+  }, [key, setting, value]);
   return [value, setValue] as const;
 }

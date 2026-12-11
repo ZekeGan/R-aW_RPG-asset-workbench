@@ -10,33 +10,30 @@ import { builtinModules } from 'node:module';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const builtins = new Set(builtinModules.flatMap((name) => [name, 'node:' + name]));
+const builtins = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 const problems = [];
 
 const files = (target, extension) => {
   const full = path.join(root, target);
   if (!fs.existsSync(full)) return [];
-  return fs
-    .readdirSync(full, { withFileTypes: true })
-    .flatMap((e) =>
-      e.isDirectory()
-        ? files(path.join(target, e.name), extension)
-        : extension.test(e.name)
-          ? [path.join(full, e.name)]
-          : [],
-    );
+  return fs.readdirSync(full, { withFileTypes: true }).flatMap((e) => {
+    if (e.isDirectory()) return files(path.join(target, e.name), extension);
+    return extension.test(e.name) ? [path.join(full, e.name)] : [];
+  });
 };
 const rel = (file) => path.relative(root, file).replaceAll('\\', '/');
 
 // ---- Rust ----
 const coreManifest = fs.readFileSync(path.join(root, 'crates/raw-core/Cargo.toml'), 'utf8');
-if (/^\s*tauri[\w-]*\s*=/m.test(coreManifest))
+if (/^\s*tauri[\w-]*\s*=/m.test(coreManifest)) {
   problems.push('crates/raw-core/Cargo.toml depends on tauri');
+}
 for (const file of files('crates/raw-core/src', /\.rs$/)) {
   const text = fs.readFileSync(file, 'utf8');
   text.split('\n').forEach((line, i) => {
-    if (/\b(tauri|raw_app)::/.test(line.replace(/\/\/.*$/, '')))
+    if (/\b(tauri|raw_app)::/.test(line.replace(/\/\/.*$/, ''))) {
       problems.push(`${rel(file)}:${i + 1} uses the shell`);
+    }
   });
 }
 
@@ -52,7 +49,7 @@ const rules = [
     packages: (n) => builtins.has(n) || /^react(-dom)?(\/|$)/.test(n),
   },
 ];
-for (const rule of rules)
+for (const rule of rules) {
   for (const file of files(rule.layer, /\.(ts|tsx|mts)$/)) {
     const text = fs.readFileSync(file, 'utf8');
     for (const match of text.matchAll(pattern)) {
@@ -62,15 +59,17 @@ for (const rule of rules)
       const where = `${rel(file)}:${text.slice(0, at).split('\n').length}`;
       if (spec.startsWith('.')) {
         const target = rel(path.resolve(path.dirname(file), spec));
-        if (rule.selfOnly && !target.startsWith(rule.layer + '/'))
+        if (rule.selfOnly && !target.startsWith(`${rule.layer}/`)) {
           problems.push(`${where} imports ${target} (${spec})`);
+        }
       } else if (rule.packages(spec)) problems.push(`${where} imports ${spec}`);
     }
   }
+}
 
 if (problems.length) {
   console.error(
-    'Layer check failed (see docs/architecture/ARCHITECTURE.md):\n' + problems.join('\n'),
+    `Layer check failed (see docs/architecture/ARCHITECTURE.md):\n${problems.join('\n')}`,
   );
   process.exit(1);
 }

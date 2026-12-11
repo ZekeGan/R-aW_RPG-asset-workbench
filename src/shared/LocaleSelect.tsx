@@ -4,8 +4,8 @@ import { api } from './tauri-bridge';
 import { Icon, value } from './ui';
 import common from '../styles/common.module.css';
 export function LocaleSelect() {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   return (
     <div>
       <label className={common.localeSelect} title={t('語言')}>
@@ -25,8 +25,8 @@ export function LocaleSelect() {
                 localStorage.setItem('raw-locale', next);
                 location.reload();
               })
-              .catch((e) => {
-                setError(t(String(e)));
+              .catch((err) => {
+                setError(t(String(err)));
                 setBusy(false);
               });
           }}

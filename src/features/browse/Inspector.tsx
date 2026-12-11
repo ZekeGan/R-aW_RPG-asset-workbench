@@ -10,7 +10,10 @@ import layout from '../../styles/layout.module.css';
 export type Background = 'checker' | 'white' | 'black' | 'custom';
 type Mode = 'side' | 'slider' | 'flip';
 
-/** The side panel that replaced the detail page: compare, upload, versions, export. */
+/**
+ * The side panel that replaced the detail page: compare, upload, versions, export. It is mounted per
+ * asset (keyed by the asset id), so a pending upload or an error never carries over to another one.
+ */
 export function Inspector({
   asset,
   state,
@@ -43,30 +46,26 @@ export function Inspector({
   close: () => void;
 }) {
   const [mode, setMode] = useState<Mode>(
-      () => (localStorage.getItem('raw-compare') as Mode) || 'side',
-    ),
-    [slider, setSlider] = useState(50),
-    [flipActive, setFlipActive] = useState(true),
-    [draft, setDraft] = useState<ImportDraft | null>(null),
-    [removing, setRemoving] = useState<string | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
-  useEffect(() => {
-    setDraft(null);
-    setError('');
-  }, [asset.id]);
+    () => (localStorage.getItem('raw-compare') as Mode) || 'side',
+  );
+  const [slider, setSlider] = useState(50);
+  const [flipActive, setFlipActive] = useState(true);
+  const [draft, setDraft] = useState<ImportDraft | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
     try {
       localStorage.setItem('raw-compare', mode);
     } catch {}
   }, [mode]);
-  const versions = [...(state?.versions ?? [])].sort((a, b) => b.number - a.number),
-    active = versions.find((v) => v.id === state?.active),
-    deployed = versions.find((v) => v.id === state?.deployed),
-    label = (v: typeof active) => (v ? `V${v.number}` : t('原圖')),
-    disabled = busy || locked || !!asset.error;
-  const baseSrc = usePreview(asset.id, state?.deployed ?? null),
-    topSrc = usePreview(asset.id, state?.active ?? null);
+  const versions = (state?.versions ?? []).toSorted((a, b) => b.number - a.number);
+  const active = versions.find((v) => v.id === state?.active);
+  const deployed = versions.find((v) => v.id === state?.deployed);
+  const label = (v: typeof active) => (v ? `V${v.number}` : t('原圖'));
+  const disabled = busy || locked || !!asset.error;
+  const baseSrc = usePreview(asset.id, state?.deployed ?? null);
+  const topSrc = usePreview(asset.id, state?.active ?? null);
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     onBusy(true);
@@ -83,8 +82,8 @@ export function Inspector({
   /** Switching the selection never writes to the game, so it needs no dialog: the toast undoes it. */
   const switchTo = (version: string | null) =>
     run(async () => {
-      const previous = state?.active ?? null,
-        target = versions.find((v) => v.id === version);
+      const previous = state?.active ?? null;
+      const target = versions.find((v) => v.id === version);
       value(await api.versions.select(asset.id, version));
       await refresh();
       notify({
@@ -98,9 +97,9 @@ export function Inspector({
   const commit = () =>
     run(async () => {
       if (!draft) return;
-      const previous = state?.active ?? null,
-        next = value(await api.versions.commit(draft.token, draft.differences.length > 0)),
-        created = next.versions.find((v) => v.id === next.active);
+      const previous = state?.active ?? null;
+      const next = value(await api.versions.commit(draft.token, draft.differences.length > 0));
+      const created = next.versions.find((v) => v.id === next.active);
       setDraft(null);
       await refresh();
       notify({
@@ -119,7 +118,7 @@ export function Inspector({
   const exportOne = (source: 'original' | 'active') =>
     run(async () => {
       const r = value(await api.versions.export([asset.id], source));
-      if (r)
+      if (r) {
         setError(
           t('匯出 {0}；略過 {1}；失敗 {2} {3}', [
             r.completed.length,
@@ -128,6 +127,7 @@ export function Inspector({
             r.failed.map((x) => x.error).join('；'),
           ]),
         );
+      }
     });
   const cells = [
     { name: deployed ? t('原圖') : t('原圖 · 遊戲中'), version: null as string | null },
@@ -137,7 +137,63 @@ export function Inspector({
       : []),
   ];
   const same = (state?.active ?? null) === (state?.deployed ?? null);
+  let comparison: React.ReactNode;
+  if (mode === 'side') {
+    comparison = (
+      <div className={layout.compareGrid}>
+        {cells.map((c) => (
+          <CompareCell
+            key={c.name}
+            asset={asset}
+            version={c.version}
+            name={c.name}
+            open={() => openLarge(asset, c.version)}
+          />
+        ))}
+      </div>
+    );
+  } else if (same) {
+    comparison = <p className={layout.note}>{t('選用與遊戲中相同，沒有可比對的變更。')}</p>;
+  } else if (mode === 'slider') {
+    comparison = (
+      <>
+        <div className={layout.stack}>
+          {baseSrc && <img src={baseSrc} alt={t('遊戲中')} />}
+          {topSrc && (
+            <img src={topSrc} alt={t('選用')} style={{ clipPath: `inset(0 0 0 ${slider}%)` }} />
+          )}
+          <span className={layout.sliderLine} style={{ left: `${slider}%` }} />
+        </div>
+        <label className={layout.sliderLabel}>
+          {t('遊戲中')}
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={slider}
+            aria-label={t('比對位置')}
+            onChange={(e) => setSlider(Number(e.target.value))}
+          />
+          {t('選用')}
+        </label>
+      </>
+    );
+  } else {
+    comparison = (
+      <>
+        <div className={layout.stack}>
+          {(flipActive ? topSrc : baseSrc) && (
+            <img src={flipActive ? topSrc : baseSrc} alt={flipActive ? t('選用') : t('遊戲中')} />
+          )}
+        </div>
+        <button onClick={() => setFlipActive((f) => !f)}>
+          {flipActive ? t('目前顯示：選用（按一下切換）') : t('目前顯示：遊戲中（按一下切換）')}
+        </button>
+      </>
+    );
+  }
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a file drop target; "Upload replacement" is the keyboard way
     <aside
       className={layout.inspector}
       data-bg={background}
@@ -148,8 +204,9 @@ export function Inspector({
         e.stopPropagation();
         const files = Array.from(e.dataTransfer.files);
         if (disabled || draft) return;
-        if (files.length !== 1)
+        if (files.length !== 1) {
           return setError(t('這裡只接受一張圖片；多張請拖到素材清單做批量匯入。'));
+        }
         void run(async () => setDraft(value(await api.versions.drop(asset.id, files))));
       }}
     >
@@ -202,54 +259,7 @@ export function Inspector({
           />
         )}
       </div>
-      {mode === 'side' ? (
-        <div className={layout.compareGrid}>
-          {cells.map((c) => (
-            <CompareCell
-              key={c.name}
-              asset={asset}
-              version={c.version}
-              name={c.name}
-              open={() => openLarge(asset, c.version)}
-            />
-          ))}
-        </div>
-      ) : same ? (
-        <p className={layout.note}>{t('選用與遊戲中相同，沒有可比對的變更。')}</p>
-      ) : mode === 'slider' ? (
-        <>
-          <div className={layout.stack}>
-            {baseSrc && <img src={baseSrc} alt={t('遊戲中')} />}
-            {topSrc && (
-              <img src={topSrc} alt={t('選用')} style={{ clipPath: `inset(0 0 0 ${slider}%)` }} />
-            )}
-            <span className={layout.sliderLine} style={{ left: `${slider}%` }} />
-          </div>
-          <label className={layout.sliderLabel}>
-            {t('遊戲中')}
-            <input
-              type="range"
-              min="0"
-              max="100"
-              value={slider}
-              aria-label={t('比對位置')}
-              onChange={(e) => setSlider(Number(e.target.value))}
-            />
-            {t('選用')}
-          </label>
-        </>
-      ) : (
-        <>
-          <div className={layout.stack}>
-            {(flipActive ? topSrc : baseSrc) && (
-              <img src={flipActive ? topSrc : baseSrc} alt={flipActive ? t('選用') : t('遊戲中')} />
-            )}
-          </div>
-          <button onClick={() => setFlipActive((f) => !f)}>
-            {flipActive ? t('目前顯示：選用（按一下切換）') : t('目前顯示：遊戲中（按一下切換）')}
-          </button>
-        </>
-      )}
+      {comparison}
       {draft ? (
         <section className={layout.draft}>
           <div className={layout.draftImage}>

@@ -31,9 +31,12 @@ it('translates all four locales while preserving user data in placeholders', () 
   expect(t('專案名稱')).toBe('プロジェクト名');
   expect(isLocale('de')).toBe(false);
 });
+/** The placeholders of a text, `{0}`, `{1}`…, in order. */
+const slots = (s: string) => [...s.matchAll(/\{\d+\}/g)].map((m) => m[0]).toSorted();
+/** A translation key as a regular expression; t() trims, so a source literal may carry spaces. */
+const literal = (key: string) => key.replaceAll('\n', '\\n').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 it('every translation has matching placeholder indexes and nonempty text', () => {
   for (const [key, translations] of Object.entries(messages)) {
-    const slots = (s: string) => [...s.matchAll(/\{\d+\}/g)].map((m) => m[0]).sort();
     for (const text of translations) {
       expect(text, key).toBeTruthy();
       expect(slots(text), key).toEqual(slots(key));
@@ -44,7 +47,7 @@ it('all static translation calls in the shipped UI have dictionary entries', () 
   const files = readdirSync('src', { recursive: true, encoding: 'utf8' })
     .map((f) => f.replaceAll('\\', '/'))
     .filter((f) => /\.tsx?$/.test(f) && !f.startsWith('i18n/'))
-    .map((f) => 'src/' + f);
+    .map((f) => `src/${f}`);
   const missing = new Set<string>();
   for (const file of files) {
     const code = readFileSync(file, 'utf8');
@@ -58,23 +61,15 @@ it('all static translation calls in the shipped UI have dictionary entries', () 
 it('every interface translation is still used somewhere', () => {
   // Interface texts live in messages.ts; Rust-side texts (error-messages.ts) have their own check.
   const sources = (dir: string, ext: RegExp): string[] =>
-    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory()
-        ? e.name === 'i18n'
-          ? []
-          : sources(`${dir}/${e.name}`, ext)
-        : ext.test(e.name)
-          ? [readFileSync(`${dir}/${e.name}`, 'utf8')]
-          : [],
-    );
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      if (e.isDirectory()) return e.name === 'i18n' ? [] : sources(`${dir}/${e.name}`, ext);
+      return ext.test(e.name) ? [readFileSync(`${dir}/${e.name}`, 'utf8')] : [];
+    });
   const code = [
     ...sources('src', /\.tsx?$/),
     ...sources('src-tauri/src', /\.rs$/),
     ...sources('crates/raw-core/src', /\.rs$/),
   ].join('\n');
-  // t() trims, so a source literal may carry spaces around the key (t(' · 遊戲中')).
-  const literal = (key: string) =>
-    key.replaceAll('\n', '\\n').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const unused = Object.keys(uiMessages).filter(
     (key) => !new RegExp(`['"]\\s*${literal(key)}\\s*['"]`).test(code),
   );

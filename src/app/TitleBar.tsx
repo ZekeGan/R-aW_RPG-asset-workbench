@@ -20,8 +20,8 @@ export function TitleBar({
 }) {
   const [maximized, setMaximized] = useState(false);
   useEffect(() => {
-    let off: (() => void) | undefined,
-      alive = true;
+    let off: (() => void) | undefined;
+    let alive = true;
     const check = () =>
       void api.shell.isMaximized().then((m) => {
         if (!alive) return;
@@ -49,7 +49,7 @@ export function TitleBar({
         onClick={home}
       >
         <img
-          src={new URL('../resources/icon.png', import.meta.url).href}
+          src={new URL('../../resources/icon.png', import.meta.url).href}
           width="22"
           height="22"
           alt=""

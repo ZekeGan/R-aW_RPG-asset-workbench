@@ -1,6 +1,6 @@
 import { t } from '../../i18n';
 import { api } from '../../shared/tauri-bridge';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { Asset, BatchFile, ImportDraft, Preview } from '../../shared/contracts';
 import { Icon, value, ImageViewer, Modal, usePreview } from '../../shared/ui';
 import common from '../../styles/common.module.css';
@@ -25,18 +25,21 @@ export function BatchPanel({
   initialFiles: BatchFile[] | null;
   onBusy: (busy: boolean) => void;
 }) {
-  const [large, setLarge] = useState<Preview | null>(null),
-    [files, setFiles] = useState<BatchFile[]>([]),
-    [checks, setChecks] = useState<Record<string, ImportDraft>>({}),
-    [checkErrors, setCheckErrors] = useState<Record<string, string>>({}),
-    [accepted, setAccepted] = useState<Record<string, boolean>>({}),
-    [tab, setTab] = useState<Tab>('needs'),
-    [scope, setScope] = useState(''),
-    [reviewing, setReviewing] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+  const [large, setLarge] = useState<Preview | null>(null);
+  const [files, setFiles] = useState<BatchFile[]>([]);
+  const [checks, setChecks] = useState<Record<string, ImportDraft>>({});
+  const [checkErrors, setCheckErrors] = useState<Record<string, string>>({});
+  const [accepted, setAccepted] = useState<Record<string, boolean>>({});
+  const [tab, setTab] = useState<Tab>('needs');
+  const [scope, setScope] = useState('');
+  const [reviewing, setReviewing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const initialized = useRef(false);
-  useEffect(() => onBusy(busy), [busy]);
+  const reportBusy = useEffectEvent(onBusy);
+  useEffect(() => {
+    reportBusy(busy);
+  }, [busy]);
   useEffect(() => {
     if (initialized.current || !initialFiles) return;
     initialized.current = true;
@@ -49,7 +52,11 @@ export function BatchPanel({
     setCheckErrors({});
     setAccepted({});
     setTab('needs');
-    for (const f of rows) if (f.assetId && !f.error) await inspect(f, f.assetId);
+    for (const f of rows) {
+      // One at a time: each check reads the image and the game file.
+      // oxlint-disable-next-line no-await-in-loop -- sequential on purpose
+      if (f.assetId && !f.error) await inspect(f, f.assetId);
+    }
   }
   async function inspect(f: BatchFile, id: string | null) {
     setAccepted((a) => ({ ...a, [f.token]: false }));
@@ -85,8 +92,11 @@ export function BatchPanel({
       setBusy(false);
     }
   }
-  const usable = useMemo(() => assets.filter((a) => !a.error), [assets]),
-    folders = useMemo(() => [...new Set(usable.map((a) => folderOf(a.path)))].sort(), [usable]);
+  const usable = useMemo(() => assets.filter((a) => !a.error), [assets]);
+  const folders = useMemo(
+    () => [...new Set(usable.map((a) => folderOf(a.path)))].toSorted(),
+    [usable],
+  );
   const counts = new Map<string, number>();
   for (const f of files) if (f.assetId) counts.set(f.assetId, (counts.get(f.assetId) ?? 0) + 1);
   /** Why a row cannot be imported yet, or null when it is ready. */
@@ -100,12 +110,43 @@ export function BatchPanel({
     if (c.differences.length && !accepted[f.token]) return t('規格不同，需要接受');
     return null;
   };
-  const ready = files.filter((f) => !problem(f)),
-    needs = files.filter((f) => problem(f)),
-    differing = files.filter(
-      (f) => f.assetId && checks[f.token]?.differences.length && !accepted[f.token],
-    ),
-    shown = tab === 'needs' ? needs : tab === 'ready' ? ready : files;
+  const ready = files.filter((f) => !problem(f));
+  const needs = files.filter((f) => problem(f));
+  const differing = files.filter(
+    (f) => f.assetId && checks[f.token]?.differences.length && !accepted[f.token],
+  );
+  const tabRows = { needs, ready, all: files };
+  const shown = tabRows[tab];
+  /** Import the ready rows; the rest stay in the list to fix. */
+  async function commit() {
+    setBusy(true);
+    setError('');
+    try {
+      value(
+        await api.manager.commitBatch(
+          projectId,
+          ready.map((f) => ({
+            token: f.token,
+            assetId: f.assetId!,
+            accepted: !!accepted[f.token],
+          })),
+        ),
+      );
+      const left = files.filter((f) => !ready.includes(f));
+      if (!left.length) {
+        done(t('已匯入 {0} 張', [ready.length]));
+        close();
+      } else {
+        done(t('已匯入 {0} 張；尚未匯入的在下方繼續處理', [ready.length]));
+        setFiles(left);
+        setTab('needs');
+      }
+    } catch (e) {
+      setError(t(String(e)));
+    } finally {
+      setBusy(false);
+    }
+  }
   const choose = (f: BatchFile, id: string | null) => {
     setFiles((rows) => rows.map((r) => (r.token === f.token ? { ...r, assetId: id } : r)));
     setBusy(true);
@@ -125,7 +166,7 @@ export function BatchPanel({
         void api.manager
           .dropBatch(projectId, dropped)
           .then((r) => acceptRows(value(r)))
-          .catch((e) => setError(t(String(e))))
+          .catch((err) => setError(t(String(err))))
           .finally(() => setBusy(false));
       }}
     >
@@ -178,8 +219,8 @@ export function BatchPanel({
           </div>
           <div className={layout.batchList}>
             {shown.map((f) => {
-              const why = problem(f),
-                diff = checks[f.token]?.differences ?? [];
+              const why = problem(f);
+              const diff = checks[f.token]?.differences ?? [];
               return (
                 <div key={f.token} className={`${layout.batchRow} ${why ? layout.batchNeeds : ''}`}>
                   <BatchSource file={f} open={setLarge} />
@@ -244,34 +285,7 @@ export function BatchPanel({
         <button
           className={common.primary}
           disabled={busy || !ready.length}
-          onClick={() => {
-            setBusy(true);
-            setError('');
-            void api.manager
-              .commitBatch(
-                projectId,
-                ready.map((f) => ({
-                  token: f.token,
-                  assetId: f.assetId!,
-                  accepted: !!accepted[f.token],
-                })),
-              )
-              .then((r) => {
-                value(r);
-                const left = files.filter((f) => !ready.includes(f));
-                const message = t('已匯入 {0} 張；尚未匯入的在下方繼續處理', [ready.length]);
-                if (!left.length) {
-                  done(t('已匯入 {0} 張', [ready.length]));
-                  close();
-                } else {
-                  done(message);
-                  setFiles(left);
-                  setTab('needs');
-                }
-              })
-              .catch((e) => setError(t(String(e))))
-              .finally(() => setBusy(false));
-          }}
+          onClick={() => void commit()}
         >
           {t('匯入 {0} 張', [ready.length])}
         </button>
@@ -329,10 +343,10 @@ function AssetCombo({
   disabled: boolean;
   onChange: (id: string | null) => void;
 }) {
-  const [open, setOpen] = useState(false),
-    [query, setQuery] = useState(''),
-    [expanded, setExpanded] = useState<string[]>([]),
-    ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => {
@@ -341,14 +355,14 @@ function AssetCombo({
     document.addEventListener('mousedown', away);
     return () => document.removeEventListener('mousedown', away);
   }, [open]);
-  const selected = assets.find((a) => a.id === current),
-    q = query.trim().toLowerCase(),
-    inScope = assets.filter((a) => !scope || a.path.startsWith(scope + '/')),
-    suggested = candidates
-      .map((id) => assets.find((a) => a.id === id))
-      .filter((a): a is Asset => !!a),
-    matching = inScope.filter((a) => !q || a.path.toLowerCase().includes(q)),
-    groups = new Map<string, Asset[]>();
+  const selected = assets.find((a) => a.id === current);
+  const q = query.trim().toLowerCase();
+  const inScope = assets.filter((a) => !scope || a.path.startsWith(`${scope}/`));
+  const suggested = candidates
+    .map((id) => assets.find((a) => a.id === id))
+    .filter((a): a is Asset => !!a);
+  const matching = inScope.filter((a) => !q || a.path.toLowerCase().includes(q));
+  const groups = new Map<string, Asset[]>();
   for (const a of matching) {
     const f = folderOf(a.path);
     groups.set(f, [...(groups.get(f) ?? []), a]);
@@ -385,6 +399,7 @@ function AssetCombo({
       {open && (
         <div className={layout.comboList} role="listbox" aria-label={label}>
           <input
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the list opened from its button starts in its search box
             autoFocus
             aria-label={t('搜尋素材')}
             placeholder={t('輸入檔名搜尋…')}
@@ -435,13 +450,13 @@ function ComboThumb({ id }: { id: string }) {
 }
 
 function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => void }) {
-  const ref = useRef<HTMLDivElement>(null),
-    [preview, setPreview] = useState<Preview | null>(null),
-    [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (file.error) return;
-    let alive = true,
-      started = false;
+    let alive = true;
+    let started = false;
     const observer = new IntersectionObserver(
       (entries) => {
         if (started || !entries.some((e) => e.isIntersecting)) return;
@@ -460,7 +475,7 @@ function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => vo
       alive = false;
       observer.disconnect();
     };
-  }, [file.token]);
+  }, [file.token, file.error]);
   return (
     <div ref={ref} className={layout.batchThumb}>
       {preview && (
