@@ -1,13 +1,13 @@
 //! SQLite connection and schema. Port of `src/main/infra/store.ts` and `schema.ts`.
 //!
-//! The database file is shared with the TypeScript version, so both apply the same
-//! `sql/schema_v1.sql` and refuse files written by a newer schema.
+//! The database file is the one the former Electron version wrote, so the same
+//! `sql/schema_v1.sql` applies, and files written by a newer schema are refused.
 
 use crate::error::{Result, bail};
 use rusqlite::Connection;
 use std::path::Path;
 
-/// Layout version stored in `PRAGMA user_version`. Must equal `SCHEMA_VERSION` in TypeScript.
+/// Layout version stored in `PRAGMA user_version`. The Electron version wrote 1 as well.
 pub const SCHEMA_VERSION: i64 = 1;
 const SCHEMA_V1: &str = include_str!("../sql/schema_v1.sql");
 

@@ -4,11 +4,10 @@
 
 ## 目前狀態
 
-- 程式版號 0.6.0-rust.13。main 同時有 Electron 版（TypeScript，目前的發行對象）與 Tauri 版（Rust 重寫，進度見 [RUST_REWRITE](docs/architecture/RUST_REWRITE.md)）；Tauri 版通過 [驗收清單](docs/releasing/TAURI_ACCEPTANCE.md) 前不移除 Electron。正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
-- 0.5.4 `pack:zip` 的 ZIP、四語文件、12 份授權檔、版號及 SHA-256 已核對；0.5.5 補上確認掃描時的作業提示（typecheck、build、隔離 Electron 驗收通過）。
-- 乾淨 Windows／舊資料升級驗收與 LGPL 發行義務核對仍待完成，見 [發行準備](docs/releasing/RELEASE_PREPARATION.md)。
-- 使用者曾口頭回報手動測試「沒什麼大問題」，那是摘要回報，不補造逐項證據。
-- 已推送到 origin/main，尚未發布；原生模組應保持 Electron ABI。
+- 程式版號 0.7.0。只有 Tauri 版：React 介面（`src`）、Tauri 外殼（`src-tauri`）、Rust 核心（`crates/raw-core`），見 [程式架構](docs/architecture/ARCHITECTURE.md)。Electron 版在 0.7.0 移除（使用者 2026-12-11 回報 Tauri [驗收清單](docs/releasing/TAURI_ACCEPTANCE.md) 通過後指示），過程見 [Rust 重寫](docs/architecture/RUST_REWRITE.md)。正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
+- 使用者的驗收結果是摘要回報（「沒什麼大問題」「驗收通過了」），不補造逐項證據。
+- 乾淨 Windows 驗收與發行前其餘項目見 [發行準備](docs/releasing/RELEASE_PREPARATION.md)。
+- 尚未發布；推送由使用者自行操作。
 
 ## 授權範圍
 
@@ -19,7 +18,7 @@
 ## 升版與提交規則（使用者 2026-11-01 指定）
 
 - **每次修改完成後都升版並 commit**，包含只改文件的批次。一個完成並驗證的修改批次為一單位，不是每次存檔；不逐檔零碎提交。
-- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 0.6.0-rust.14。
+- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 0.7.1。
 - 同步 `package.json`、`package-lock.json`（根專案兩處）、README 與文件索引 `docs/README.md` 的版號、新增 `docs/updates/UPDATE_<版號>.md`（打包腳本依此路徑與檔名取更新紀錄，不可改名）及 `docs/CHANGELOG.md` 一行。
 - commit 訊息簡述內容並含版號；只 commit，**不推送、不打標籤、不發布**，那些仍須使用者明確指示。
 
@@ -37,7 +36,7 @@
 
 ## 驗證規則
 
-- 沿用 npm。流程：`npm run typecheck`、`npm test`（Node ABI，先 `npm run native:node`）、`npm run build`；啟動 Electron 前 `npm run native:electron`。
+- 沿用 npm 與 cargo（cargo 須在 PATH 上）。流程：`npm run typecheck`、`npm test`、`cargo clippy --workspace --all-targets`、`cargo test --workspace`；動到介面或外殼時 `npm run build:debug` 後 `npm run test:tauri`；發行成品用 `npm run pack`。
 - 報告真實執行結果；Windows 或真實遊戲未測不得標 PASS，歷史 PASS 不能代替本次結果。局部修改只驗證受影響部分，通過且無新變更時不重跑。
 - 提交前 hook（`.githooks/pre-commit`，`npm run hooks` 啟用一次）自動跑 typecheck、分層檢查、版號一致與暫存區文件的連結檢查；不檢查格式。失敗就修正，不用 `--no-verify` 跳過。
 - 真實遊戲只能唯讀檢查：`cargo run -p raw-core --bin raw-detect -- <遊戲資料夾> --check`，不建立專案、不寫任何檔案。

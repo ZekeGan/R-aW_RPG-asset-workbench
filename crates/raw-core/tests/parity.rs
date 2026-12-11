@@ -1,8 +1,9 @@
-//! Cross-language parity: the Rust port must give exactly the answers the TypeScript
-//! implementation recorded in `fixtures/parity/expected.tsv` (see tests/rust-parity.test.ts).
+//! Cross-language parity: the Rust port must give exactly the answers the former TypeScript
+//! implementation recorded in `fixtures/parity/expected.tsv`. The fixtures and answers are fixed
+//! records; the TypeScript code that produced them was removed in 0.7.0.
 //!
 //! Integration tests live outside `src/` and only see the crate's public API, the same way
-//! the future Tauri shell will.
+//! the Tauri shell does.
 
 use raw_core::{Error, codec, fs::sha256_hex, png};
 use std::path::PathBuf;

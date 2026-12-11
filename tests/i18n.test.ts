@@ -1,7 +1,7 @@
 import { it, expect, afterEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { t, setLocale, messages, isLocale } from '../src/shared/i18n';
-import { simplify } from '../src/shared/messages';
+import { t, setLocale, messages, isLocale } from '../src/i18n';
+import { simplify } from '../src/i18n/messages';
 afterEach(() => setLocale('zh-Hant'));
 it('translates all four locales while preserving user data in placeholders', () => {
   for (const locale of ['zh-Hant', 'zh-Hans', 'en', 'ja'] as const) {
@@ -40,11 +40,10 @@ it('every translation has matching placeholder indexes and nonempty text', () =>
     }
   }
 });
-it('all static translation calls in the shipped UI and IPC have dictionary entries', () => {
-  const files = readdirSync('src/renderer')
-    .filter((f) => f.endsWith('.tsx'))
-    .map((f) => 'src/renderer/' + f)
-    .concat('src/main/index.ts', 'src/main/ipc/handlers.ts', 'src/main/ipc/dialogs.ts');
+it('all static translation calls in the shipped UI have dictionary entries', () => {
+  const files = readdirSync('src')
+    .filter((f) => /\.tsx?$/.test(f))
+    .map((f) => 'src/' + f);
   const missing = new Set<string>();
   for (const file of files) {
     const code = readFileSync(file, 'utf8');

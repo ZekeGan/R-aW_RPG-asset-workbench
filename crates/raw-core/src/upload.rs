@@ -1,5 +1,4 @@
-//! Images the user brings in (replacement versions, batch imports, project covers). Port of
-//! `src/main/infra/upload.ts`.
+//! Images the user brings in (replacement versions, batch imports, project covers).
 //!
 //! The game only ever receives PNG, so a JPG or WebP is decoded here, turned upright by its EXIF
 //! orientation and stored as PNG; everything after this step (limits, validation, differences,

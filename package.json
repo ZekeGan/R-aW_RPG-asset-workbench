@@ -1,45 +1,31 @@
 {
   "name": "R-aW-rpg-asset-workbench",
-  "version": "0.6.0-rust.13",
+  "version": "0.7.0",
   "private": true,
   "description": "R-aW — RPG Asset Workbench, an image asset manager for RPG Maker MV/MZ",
-  "main": "out/main/index.js",
   "author": "Zeke Gan",
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "dev": "tauri dev",
+    "build": "tauri build --no-bundle",
+    "build:debug": "tauri build --debug --no-bundle",
+    "ui": "vite",
+    "ui:build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "native:electron": "electron-builder install-app-deps",
-    "native:node": "npm rebuild better-sqlite3",
-    "pack:win": "npm run build && electron-builder --win --x64 --dir && node scripts/prepare-release.cjs",
-    "pack:zip": "npm run pack:win && powershell -NoProfile -File scripts/make-release.ps1",
-    "format": "prettier --write src tests *.ts *.mts *.json .vscode/*.json",
-    "format:check": "prettier --check src tests *.ts *.mts *.json .vscode/*.json",
-    "tauri:ui": "vite --config vite.tauri.config.mts",
-    "tauri:ui:build": "vite build --config vite.tauri.config.mts",
-    "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build --no-bundle",
-    "pack:tauri": "npm run tauri:build && node scripts/pack-tauri.mjs",
     "test:tauri": "node tests/tauri-ui.mts",
+    "pack": "npm run build && node scripts/pack.mjs",
+    "format": "prettier --write src tests scripts *.mts *.json .vscode/*.json",
+    "format:check": "prettier --check src tests scripts *.mts *.json .vscode/*.json",
     "check": "tsc --noEmit && node scripts/check-layers.mjs && node scripts/check-version.mjs",
     "hooks": "git config core.hooksPath .githooks"
-  },
-  "dependencies": {
-    "better-sqlite3": "13.0.3",
-    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@tauri-apps/api": "2.13.0",
     "@tauri-apps/cli": "2.13.0",
-    "@types/better-sqlite3": "9.6.0",
     "@types/node": "26.6.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "electron": "45.0.0",
-    "electron-builder": "26.15.3",
-    "electron-vite": "6.0.0",
     "playwright-core": "1.66.0",
     "prettier": "3.9.10",
     "react": "19.3.1",
@@ -47,27 +33,5 @@
     "typescript": "7.0.2",
     "vite": "8.3.5",
     "vitest": "5.0.5"
-  },
-  "build": {
-    "appId": "local.r-aw.rpg-asset-workbench",
-    "productName": "RPG Asset Workbench",
-    "files": [
-      "out/**/*",
-      "package.json",
-      "resources/icon.png",
-      "resources/icon.ico"
-    ],
-    "asarUnpack": [
-      "**/*.node",
-      "node_modules/sharp/**/*",
-      "node_modules/@img/**/*"
-    ],
-    "directories": {
-      "output": "release"
-    },
-    "win": {
-      "icon": "resources/icon.ico",
-      "target": "dir"
-    }
   }
 }

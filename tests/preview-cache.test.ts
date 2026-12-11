@@ -5,7 +5,7 @@ import {
   peekPreview,
   previewKey,
   type PreviewResult,
-} from '../src/renderer/preview-cache';
+} from '../src/preview-cache';
 
 afterEach(() => forgetPreviews());
 

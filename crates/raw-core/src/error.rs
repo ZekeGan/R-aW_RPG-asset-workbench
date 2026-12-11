@@ -8,7 +8,7 @@
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     /// A rule the application enforces. The text is the Traditional Chinese source message
-    /// that the UI translates (same keys as `src/shared/error-messages.ts`).
+    /// that the UI translates (same keys as `src/i18n/error-messages.ts`).
     #[error("{0}")]
     Rule(String),
     /// An operating-system I/O failure (missing file, permission, disk full, ...).

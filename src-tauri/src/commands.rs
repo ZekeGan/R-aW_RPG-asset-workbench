@@ -1,7 +1,7 @@
-//! Tauri commands, one per IPC channel of `src/main/ipc/handlers.ts` (same order).
+//! Tauri commands, one per bridge call of `src/tauri-bridge.ts` (the former Electron IPC channels).
 //!
 //! Errors are returned as the untranslated Traditional Chinese source text; the renderer
-//! bridge translates them with `t()` exactly like the Electron main process did.
+//! bridge translates them with `t()`.
 //! Argument shapes are checked by serde; a wrong type is rejected before the command runs.
 
 use crate::preview::{Preview, full, stored_thumbnail, thumbnail};

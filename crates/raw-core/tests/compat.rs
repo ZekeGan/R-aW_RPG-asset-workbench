@@ -1,6 +1,8 @@
 //! Saved data from earlier versions (`tests/compat/<version>/` at the repository root) must open in
 //! the Rust core with exactly the projects, assets, versions, groups, covers and operation records the
-//! TypeScript side recorded in `expected.json` (see tests/compat.test.ts), and opening must write nothing.
+//! former TypeScript (Electron) version recorded in `expected.json`, and opening must write nothing.
+//! The samples are fixed records of data written by that version; they cannot be regenerated since
+//! the TypeScript code was removed in 0.7.0.
 
 use raw_core::{
     catalog, fs::sha256_hex, groups::Groups, operations::Operations, projects::CoverSource,
@@ -111,7 +113,7 @@ fn summarize(data: &Path) -> Value {
 #[test]
 fn saved_samples_open_unchanged() {
     let mut versions: Vec<_> = fs::read_dir(samples())
-        .expect("tests/compat is missing: run the TypeScript compat test with UPDATE_COMPAT")
+        .expect("tests/compat is missing")
         .map(|e| e.unwrap().path())
         .filter(|p| p.is_dir())
         .collect();

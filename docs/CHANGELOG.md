@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.7.0 | 2026-12-11 | 移除 Electron（Tauri 驗收通過後）：刪除 TS 後端、preload、Electron 打包與測試及 6 個依賴；前端整理成 `src/`＋`src/i18n/`；指令改為 dev／build／pack；分層檢查與文件改寫 | [UPDATE](updates/UPDATE_0.7.0.md) |
 | 0.6.0-rust.13 | 2026-12-11 | 移除 Electron 第 1 階段：Tauri 版單一執行個體（資料夾檔案鎖）、`pack:tauri` 免安裝 ZIP 與 SHA-256、由 cargo metadata 產生的第三方授權清單（247 crate，無 GPL／LGPL） | [UPDATE](updates/UPDATE_0.6.0-rust.13.md) |
 | 0.6.0-rust.12 | 2026-12-11 | 匯入接受 JPG／WebP 並轉成 PNG（套用 EXIF 方向，差異列出格式轉換）；GIF、APNG、動態 WebP、副檔名不符仍拒絕。Rust 與 TS 兩版同步，新增 image 依賴 | [UPDATE](updates/UPDATE_0.6.0-rust.12.md) |
 | 0.6.0-rust.11 | 2026-12-11 | 縮圖載入加速：畫面端快取、預覽不再完整解壓檢查、預覽移到鎖外限量平行、dev 版依賴最佳化（第一次進入 11.4 秒 → 1.5 秒，返回列表約 14 秒 → 2 毫秒） | [UPDATE_0.6.0-rust.11](updates/UPDATE_0.6.0-rust.11.md) |
