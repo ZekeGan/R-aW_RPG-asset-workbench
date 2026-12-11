@@ -3,8 +3,8 @@ import { api } from './tauri-bridge';
 import React, { useEffect, useState } from 'react';
 import type { Asset, OperationRecord, Project, VersionState } from './contracts';
 import { Icon, Modal, value, usePreview } from './ui';
-import s from './workbench.module.css';
-import l from './layout.module.css';
+import common from './workbench.module.css';
+import layout from './layout.module.css';
 
 export const operationLabels: Record<string, string> = {
   committed: t('操作完成'),
@@ -88,25 +88,25 @@ export function ApplySheet({
       close={close}
       wide
     >
-      <p className={s.path}>
+      <p className={common.path}>
         {t('遊戲位置')} {project.root}
       </p>
       {!online && (
-        <p role="alert" className={s.warning}>
+        <p role="alert" className={common.warning}>
           {t('遊戲位置無法驗證，套用／還原已停用。')}
         </p>
       )}
       {kind === 'apply' && !scanned && (
-        <p role="alert" className={s.warning}>
+        <p role="alert" className={common.warning}>
           {t('第一次掃描沒有完成，請刪除專案後重新建立；目前無法套用到遊戲')}
         </p>
       )}
       {open.map((o) => (
-        <section key={o.id} className={s.recoveryCard}>
-          <h3 className={s.warning}>{operationLabels[o.status] || o.status}</h3>
+        <section key={o.id} className={common.recoveryCard}>
+          <h3 className={common.warning}>{operationLabels[o.status] || o.status}</h3>
           <p>{o.error ? t(o.error) : t('發現未完成操作。恢復後回到該次操作開始前的版本。')}</p>
           <button
-            className={s.primary}
+            className={common.primary}
             disabled={busy || !online}
             onClick={() =>
               void run(async () => {
@@ -120,8 +120,8 @@ export function ApplySheet({
           </button>
         </section>
       ))}
-      <div className={l.sheetHead}>
-        <label className={s.checkLabel}>
+      <div className={layout.sheetHead}>
+        <label className={common.checkLabel}>
           <input
             type="checkbox"
             aria-label={t('全選')}
@@ -132,13 +132,13 @@ export function ApplySheet({
           {t('已選 {0} / {1} 張', [count, rows.length])}
         </label>
       </div>
-      <div className={l.sheetList}>
+      <div className={layout.sheetList}>
         {rows.map((a) => {
           const st = states[a.id],
             from = st.versions.find((v) => v.id === st.deployed),
             to = kind === 'apply' ? st.versions.find((v) => v.id === st.active) : undefined;
           return (
-            <label key={a.id} className={l.sheetRow}>
+            <label key={a.id} className={layout.sheetRow}>
               <input
                 type="checkbox"
                 aria-label={t('操作 ') + a.path}
@@ -149,7 +149,7 @@ export function ApplySheet({
               <SheetImage asset={a} version={st.deployed} />
               <Icon name="arrowRight" size={16} />
               <SheetImage asset={a} version={kind === 'apply' ? st.active : null} />
-              <span className={l.sheetPath} title={a.path}>
+              <span className={layout.sheetPath} title={a.path}>
                 {a.path}
               </span>
               <small>
@@ -159,18 +159,18 @@ export function ApplySheet({
           );
         })}
         {!rows.length && (
-          <p className={s.blank}>
+          <p className={common.blank}>
             {kind === 'apply' ? t('目前沒有待套用素材。') : t('目前沒有寫進遊戲的替換圖。')}
           </p>
         )}
       </div>
       {error && <p role="status">{error}</p>}
-      <div className={s.modalActions}>
+      <div className={common.modalActions}>
         <button disabled={busy} onClick={close}>
           {t('取消')}
         </button>
         <button
-          className={s.primary}
+          className={common.primary}
           disabled={busy || !online || !!open.length || !count || (kind === 'apply' && !scanned)}
           onClick={() =>
             void run(async () => {
@@ -188,7 +188,7 @@ export function ApplySheet({
         </button>
       </div>
       {records.length > 0 && (
-        <details className={s.operationLog}>
+        <details className={common.operationLog}>
           <summary>{t('操作紀錄（{0}）', [records.length])}</summary>
           {records.map((o) => (
             <p key={o.id}>
@@ -205,5 +205,5 @@ export function ApplySheet({
 
 function SheetImage({ asset, version }: { asset: Asset; version: string | null }) {
   const src = usePreview(asset.id, version);
-  return <span className={l.sheetImage}>{src && <img src={src} alt="" />}</span>;
+  return <span className={layout.sheetImage}>{src && <img src={src} alt="" />}</span>;
 }

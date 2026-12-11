@@ -3,8 +3,8 @@ import { api } from './tauri-bridge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Asset, BatchFile, ImportDraft, Preview } from './contracts';
 import { Icon, value, ImageViewer, Modal, usePreview } from './ui';
-import s from './workbench.module.css';
-import l from './layout.module.css';
+import common from './workbench.module.css';
+import layout from './layout.module.css';
 
 type Tab = 'needs' | 'ready' | 'all';
 const folderOf = (path: string) => path.split('/').slice(0, -1).join('/');
@@ -113,7 +113,7 @@ export function BatchPanel({
   };
   return (
     <section
-      className={l.batch}
+      className={layout.batch}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -129,12 +129,12 @@ export function BatchPanel({
           .finally(() => setBusy(false));
       }}
     >
-      <div className={l.batchHead}>
+      <div className={layout.batchHead}>
         <h1>{t('批量匯入')}</h1>
         <button disabled={busy} onClick={() => void load()}>
           {t('選擇圖片資料夾')}
         </button>
-        <label className={l.inline}>
+        <label className={layout.inline}>
           {t('配對範圍')}
           <select value={scope} onChange={(e) => setScope(e.target.value)}>
             <option value="">{t('全部資料夾')}</option>
@@ -147,12 +147,12 @@ export function BatchPanel({
         </label>
       </div>
       {!files.length ? (
-        <div className={s.dropZone}>
+        <div className={common.dropZone}>
           <p>{t('拖曳多張圖片到此處，或選擇圖片資料夾')}</p>
         </div>
       ) : (
         <>
-          <div className={l.tabs} role="tablist">
+          <div className={layout.tabs} role="tablist">
             {(
               [
                 ['needs', t('需要處理'), needs.length],
@@ -164,7 +164,7 @@ export function BatchPanel({
                 key={key}
                 role="tab"
                 aria-selected={tab === key}
-                className={tab === key ? s.active : ''}
+                className={tab === key ? common.active : ''}
                 onClick={() => setTab(key)}
               >
                 {name} {n}
@@ -176,14 +176,14 @@ export function BatchPanel({
               </button>
             )}
           </div>
-          <div className={l.batchList}>
+          <div className={layout.batchList}>
             {shown.map((f) => {
               const why = problem(f),
                 diff = checks[f.token]?.differences ?? [];
               return (
-                <div key={f.token} className={`${l.batchRow} ${why ? l.batchNeeds : ''}`}>
+                <div key={f.token} className={`${layout.batchRow} ${why ? layout.batchNeeds : ''}`}>
                   <BatchSource file={f} open={setLarge} />
-                  <span className={l.batchName} title={f.path}>
+                  <span className={layout.batchName} title={f.path}>
                     {f.path}
                   </span>
                   <Icon name="arrowRight" size={16} />
@@ -196,11 +196,11 @@ export function BatchPanel({
                     disabled={busy || !!f.error}
                     onChange={(id) => choose(f, id)}
                   />
-                  <span className={l.batchState}>
+                  <span className={layout.batchState}>
                     {why ? (
-                      <small className={s.warning}>{why}</small>
+                      <small className={common.warning}>{why}</small>
                     ) : (
-                      <small className={s.success}>
+                      <small className={common.success}>
                         {diff.length ? t('已接受差異') : t('圖片規格一致')}
                       </small>
                     )}
@@ -222,7 +222,7 @@ export function BatchPanel({
               );
             })}
             {!shown.length && (
-              <p className={s.blank}>
+              <p className={common.blank}>
                 {tab === 'needs' ? t('沒有需要處理的圖片。') : t('沒有圖片。')}
               </p>
             )}
@@ -231,7 +231,7 @@ export function BatchPanel({
       )}
       {large && <ImageViewer preview={large} close={() => setLarge(null)} />}
       {error && <p role="status">{error}</p>}
-      <div className={s.modalActions}>
+      <div className={common.modalActions}>
         <button
           disabled={busy}
           onClick={() => {
@@ -242,7 +242,7 @@ export function BatchPanel({
           {t('返回工作臺')}
         </button>
         <button
-          className={s.primary}
+          className={common.primary}
           disabled={busy || !ready.length}
           onClick={() => {
             setBusy(true);
@@ -278,7 +278,7 @@ export function BatchPanel({
       </div>
       {reviewing && (
         <Modal title={t('接受全部差異？')} close={() => setReviewing(false)} wide>
-          <div className={l.reviewList}>
+          <div className={layout.reviewList}>
             {differing.map((f) => (
               <p key={f.token}>
                 <strong>{f.path}</strong>
@@ -287,10 +287,10 @@ export function BatchPanel({
               </p>
             ))}
           </div>
-          <div className={s.modalActions}>
+          <div className={common.modalActions}>
             <button onClick={() => setReviewing(false)}>{t('取消')}</button>
             <button
-              className={s.primary}
+              className={common.primary}
               onClick={() => {
                 setAccepted((a) => ({
                   ...a,
@@ -363,7 +363,7 @@ function AssetCombo({
       key={a.id}
       role="option"
       aria-selected={a.id === current}
-      className={a.id === current ? s.active : ''}
+      className={a.id === current ? common.active : ''}
       onClick={() => pick(a.id)}
     >
       {thumb && <ComboThumb id={a.id} />}
@@ -372,7 +372,7 @@ function AssetCombo({
     </button>
   );
   return (
-    <div className={l.combo} ref={ref}>
+    <div className={layout.combo} ref={ref}>
       <button
         aria-label={label}
         aria-haspopup="listbox"
@@ -383,7 +383,7 @@ function AssetCombo({
         {selected ? selected.path : t('選擇素材…')}
       </button>
       {open && (
-        <div className={l.comboList} role="listbox" aria-label={label}>
+        <div className={layout.comboList} role="listbox" aria-label={label}>
           <input
             autoFocus
             aria-label={t('搜尋素材')}
@@ -393,7 +393,7 @@ function AssetCombo({
           />
           {suggested.length > 0 && !q && (
             <>
-              <small className={l.comboGroup}>{t('建議')}</small>
+              <small className={layout.comboGroup}>{t('建議')}</small>
               {suggested.map((a) => item(a, true))}
             </>
           )}
@@ -402,7 +402,7 @@ function AssetCombo({
             return (
               <React.Fragment key={folder}>
                 <button
-                  className={l.comboGroup}
+                  className={layout.comboGroup}
                   aria-expanded={!!shown}
                   onClick={() =>
                     setExpanded((x) =>
@@ -419,7 +419,7 @@ function AssetCombo({
           })}
           {!matching.length && <small>{t('沒有符合條件的素材')}</small>}
           {current && (
-            <button className={l.comboClear} onClick={() => pick(null)}>
+            <button className={layout.comboClear} onClick={() => pick(null)}>
               {t('不匯入這張')}
             </button>
           )}
@@ -431,7 +431,7 @@ function AssetCombo({
 
 function ComboThumb({ id }: { id: string }) {
   const src = usePreview(id, null);
-  return <span className={l.comboThumb}>{src && <img src={src} alt="" />}</span>;
+  return <span className={layout.comboThumb}>{src && <img src={src} alt="" />}</span>;
 }
 
 function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => void }) {
@@ -462,10 +462,10 @@ function BatchSource({ file, open }: { file: BatchFile; open: (p: Preview) => vo
     };
   }, [file.token]);
   return (
-    <div ref={ref} className={l.batchThumb}>
+    <div ref={ref} className={layout.batchThumb}>
       {preview && (
         <button
-          className={s.batchPreview}
+          className={common.batchPreview}
           disabled={busy}
           aria-label={t('放大匯入圖片 ') + file.name}
           onClick={() => {

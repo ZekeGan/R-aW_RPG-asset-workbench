@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import type { Asset, CoverChoice, Preview, Project } from './contracts';
 import { Modal, value } from './ui';
 import { Thumbnail } from './Thumbnail';
-import s from './workbench.module.css';
+import common from './workbench.module.css';
 
 export function AssetPicker({
   assets,
@@ -34,7 +34,7 @@ export function AssetPicker({
   );
   return (
     <Modal title={title} close={close} busy={busy}>
-      <div className={s.pickerFilters}>
+      <div className={common.pickerFilters}>
         <input
           aria-label={t('搜尋素材')}
           placeholder={t('搜尋檔名或路徑')}
@@ -52,9 +52,9 @@ export function AssetPicker({
           ))}
         </select>
       </div>
-      <div className={s.pickerList}>
+      <div className={common.pickerList}>
         {shown.map((a) => (
-          <label className={s.pickerRow} key={a.id}>
+          <label className={common.pickerRow} key={a.id}>
             <div style={{ display: 'flex', gap: 10 }}>
               <input
                 type={multiple ? 'checkbox' : 'radio'}
@@ -88,13 +88,13 @@ export function AssetPicker({
       </div>
       {!shown.length && <p>{t('沒有符合條件的素材')}</p>}
       <p role="alert">{error}</p>
-      <div className={s.modalActions}>
+      <div className={common.modalActions}>
         <span>{t('已選 {0} 張', [selected.length])}</span>
         <button disabled={busy} onClick={close}>
           {t('取消')}
         </button>
         <button
-          className={s.primary}
+          className={common.primary}
           disabled={busy || !selected.length}
           onClick={() => {
             setBusy(true);
@@ -167,14 +167,14 @@ export function ProjectSettings({
           />
         </label>
         <h3>{t('專案封面')}</h3>
-        <div className={s.coverPreview}>
+        <div className={common.coverPreview}>
           {preview ? (
             <img src={preview.dataUrl} alt={t('專案封面預覽')} />
           ) : (
             <span>{cover.kind === 'reset' ? t('儲存後使用預設素材封面') : t('尚無封面')}</span>
           )}
         </div>
-        <div className={s.pickerFilters}>
+        <div className={common.pickerFilters}>
           <button disabled={busy} onClick={() => setPicker(true)}>
             {t('從專案素材選擇')}
           </button>
@@ -203,7 +203,7 @@ export function ProjectSettings({
           </button>
         </div>
         <h3>{t('遊戲位置')}</h3>
-        <p className={s.path}>{project.root}</p>
+        <p className={common.path}>{project.root}</p>
         <button
           disabled={busy}
           onClick={() =>
@@ -219,12 +219,12 @@ export function ProjectSettings({
           {t('重新連結遊戲位置')}
         </button>
         <p role="status">{error}</p>
-        <div className={s.modalActions}>
+        <div className={common.modalActions}>
           <button disabled={busy} onClick={close}>
             {t('取消')}
           </button>
           <button
-            className={s.primary}
+            className={common.primary}
             disabled={busy || !name.trim()}
             onClick={() =>
               void run(async () => {
@@ -281,7 +281,7 @@ export function DeleteProject({
   }, [project.id]);
   return (
     <Modal title={t('永久刪除專案「{0}」？', [project.name])} close={close} busy={busy}>
-      <p className={s.path}>
+      <p className={common.path}>
         {t('遊戲位置：')}
         {project.root}
       </p>
@@ -291,7 +291,7 @@ export function DeleteProject({
           '遊戲資料夾不會被刪除，已套用的圖片將維持現狀。刪除後，無法再透過本專案還原原圖。尚未套用的變更將一併刪除。',
         )}
       </p>
-      <label className={s.checkLabel}>
+      <label className={common.checkLabel}>
         <input
           type="checkbox"
           checked={confirmed}
@@ -301,7 +301,7 @@ export function DeleteProject({
         {t('我了解將失去原圖備份與還原能力')}
       </label>
       {pending && (
-        <label className={`${s.checkLabel} ${s.warning}`}>
+        <label className={`${common.checkLabel} ${common.warning}`}>
           <input
             type="checkbox"
             disabled={busy}
@@ -312,12 +312,12 @@ export function DeleteProject({
         </label>
       )}
       <p role="alert">{error}</p>
-      <div className={s.modalActions}>
+      <div className={common.modalActions}>
         <button disabled={busy} onClick={close}>
           {t('取消')}
         </button>
         <button
-          className={s.danger}
+          className={common.danger}
           disabled={busy || pending === null || !confirmed || (!!pending && !abandon)}
           onClick={() => {
             setBusy(true);

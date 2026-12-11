@@ -3,7 +3,7 @@ import { api } from './tauri-bridge';
 import React, { useState } from 'react';
 import type { Asset, ImportDraft, VersionState } from './contracts';
 import { Modal, value } from './ui';
-import s from './workbench.module.css';
+import common from './workbench.module.css';
 export function UploadDialog({
   asset,
   draft,
@@ -38,8 +38,8 @@ export function UploadDialog({
   }
   return (
     <Modal title={t('上傳替換圖片')} busy={busy} close={() => void run(false)}>
-      <p className={s.path}>{asset.path}</p>
-      <div className={s.image}>
+      <p className={common.path}>{asset.path}</p>
+      <div className={common.image}>
         <img src={draft.preview.dataUrl} alt={t('待匯入圖片')} />
       </div>
       <p>
@@ -47,11 +47,11 @@ export function UploadDialog({
       </p>
       {!!draft.differences.length && (
         <>
-          <h3 className={s.warning}>{t('圖片規格與原圖不同')}</h3>
+          <h3 className={common.warning}>{t('圖片規格與原圖不同')}</h3>
           {draft.differences.map((d) => (
             <p key={d}>{t(d)}</p>
           ))}
-          <label className={s.checkLabel}>
+          <label className={common.checkLabel}>
             <input
               type="checkbox"
               checked={accepted}
@@ -63,12 +63,12 @@ export function UploadDialog({
         </>
       )}
       <p role="alert">{error}</p>
-      <div className={s.modalActions}>
+      <div className={common.modalActions}>
         <button disabled={busy} onClick={() => void run(false)}>
           {t('取消')}
         </button>
         <button
-          className={s.primary}
+          className={common.primary}
           disabled={busy || (!!draft.differences.length && !accepted)}
           onClick={() => void run(true)}
         >

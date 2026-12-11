@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { Asset } from './contracts';
 import { Icon } from './ui';
 import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache';
-import s from './workbench.module.css';
+import common from './workbench.module.css';
 export function Thumbnail({
   asset,
   version = null,
@@ -57,7 +57,7 @@ export function Thumbnail({
     };
   }, [key, asset.error]);
   const content = (
-    <div ref={ref} className={`${s.image} ${className}`}>
+    <div ref={ref} className={`${common.image} ${className}`}>
       {src ? (
         <img src={src} alt={asset.path} />
       ) : (
@@ -67,7 +67,7 @@ export function Thumbnail({
   );
   return onOpen ? (
     <button
-      className={s.thumbnailButton}
+      className={common.thumbnailButton}
       disabled={!!asset.error || !src}
       onClick={onOpen}
       aria-label={t('放大圖片 ') + asset.path}
