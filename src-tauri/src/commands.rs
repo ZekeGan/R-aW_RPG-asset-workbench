@@ -9,7 +9,7 @@ use crate::state::{BUSY, Core, Replacement, Shared, invalid, read, read_then, wr
 use raw_core::batch::{BatchFile, Pairing};
 use raw_core::catalog::{self, Availability};
 use raw_core::codec::png_path;
-use raw_core::drafts::ProjectDraft;
+use raw_core::drafts::{DropCheck, ProjectDraft, check_drop};
 use raw_core::exporter::{ConflictPolicy, ExportResult, ExportSource, Exporter};
 use raw_core::fs::stable_read;
 use raw_core::groups::GroupAction;
@@ -136,6 +136,21 @@ pub async fn catalog_choose(app: App<'_>) -> Reply<Option<ProjectDraft>> {
         }
     })
     .await
+}
+
+/// What dropping these paths on the project list would do; checked while the drag is still
+/// over the window. The renderer passes the native paths of the Tauri drag event, as for
+/// `version_drop`. Read-only.
+#[tauri::command]
+pub async fn catalog_check_drop(app: App<'_>, paths: Vec<String>) -> Reply<DropCheck> {
+    read(&app, move |_, c| check_drop(&c.store.conn, &paths)).await
+}
+
+/// A dropped folder (or a file inside a game) becomes the creation candidate, like a folder
+/// picked in the dialog. Nothing is written until `catalog_create`.
+#[tauri::command]
+pub async fn catalog_choose_dropped(app: App<'_>, path: String) -> Reply<ProjectDraft> {
+    write(&app, move |_, c| c.drafts.choose_dropped(Path::new(&path))).await
 }
 
 #[tauri::command]

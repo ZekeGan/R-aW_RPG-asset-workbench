@@ -21,6 +21,7 @@ import { UploadDialog } from './UploadDialog';
 import { LocaleSelect } from './LocaleSelect';
 import { Thumbnail } from './Thumbnail';
 import { AssetPicker, ProjectSettings, DeleteProject } from './ProjectDialogs';
+import { ProjectDrop } from './ProjectDrop';
 import { Sidebar } from './Sidebar';
 import { TitleBar } from './TitleBar';
 import { Inspector, type Background } from './Inspector';
@@ -663,7 +664,21 @@ export default function Workbench() {
           </button>
         </div>
       )}
-      {creating ? (
+      <ProjectDrop
+        enabled={!project}
+        blocked={busy || storage.blocked}
+        chosen={(draft) => {
+          setName('');
+          setCandidate(draft);
+          setCreating(true);
+          setMessage(t('遊戲辨識完成'));
+        }}
+        open={(id) => {
+          const p = projects.find((x) => x.id === id);
+          if (p) void openProject(p);
+        }}
+        failed={showError}
+      />      {creating ? (
         <main className={s.home}>
           <button className={s.back} disabled={busy} onClick={() => setCreating(false)}>
             <Icon name="arrowLeft" />
@@ -792,7 +807,12 @@ export default function Workbench() {
               </section>
             ))}
           </div>
-          {!projects.length && <div className={s.blank}>{t('尚無遊戲專案。')}</div>}
+          {!projects.length && (
+            <div className={`${s.blank} ${l.emptyDrop}`}>
+              <strong>{t('尚無遊戲專案。')}</strong>
+              <span>{t('把遊戲資料夾拖到這裡，或按「建立專案」')}</span>
+            </div>
+          )}
         </main>
       ) : (
         <div

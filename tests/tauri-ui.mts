@@ -92,6 +92,24 @@ try {
   step('frameless window with its own controls');
   for (const name of ['最小化', '最大化', '關閉']) await button(name).waitFor();
 
+  // A native drag cannot be scripted; the test sends the events Tauri emits for one.
+  const drag = (kind: 'enter' | 'drop' | 'leave', paths: string[] = []) =>
+    page.evaluate(
+      ([event, payload]) =>
+        (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke(
+          'plugin:event|emit',
+          { event, payload },
+        ),
+      ['tauri://drag-' + kind, { paths, position: { x: 300, y: 300 } }] as const,
+    );
+
+  step('dragging a game over the project list says what dropping does');
+  await drag('enter', [join(game, 'img')]);
+  await page.getByText('放開以建立專案').waitFor();
+  if (process.env.RAW_UI_SHOT) await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-drop.png') });
+  await drag('leave');
+  await page.getByText('放開以建立專案').waitFor({ state: 'detached' });
+
   step('create a project from the fake game');
   await button('建立專案').click();
   await answer(game);
@@ -136,6 +154,12 @@ try {
   step('the logo goes back to the project list');
   await button('回到專案首頁').click();
   await button('開啟專案').waitFor();
+
+  step('dropping a game that has a project opens it');
+  await drag('enter', [game]);
+  await page.getByText('放開以開啟專案').waitFor();
+  await drag('drop', [game]);
+  await row.getByText('遊戲中 V1', { exact: true }).waitFor();
 
   step('dialogs and page errors');
   const log = await readFile(answers + '.log', 'utf8');

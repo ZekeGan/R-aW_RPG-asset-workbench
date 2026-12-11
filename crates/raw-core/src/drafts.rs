@@ -1,13 +1,79 @@
 //! Single-use creation candidates. Port of `src/main/core/project-drafts.ts`.
 //!
-//! Only a folder chosen in the native dialog becomes a candidate; creating a project
-//! consumes the token and re-detects the game, so a changed `System.json` is refused.
+//! A folder chosen in the native dialog or dropped on the window becomes a candidate;
+//! creating a project consumes the token and re-detects the game, so a changed
+//! `System.json` is refused.
 
-use crate::detect::{GameInfo, detect_game};
+use crate::detect::{GameInfo, NOT_A_GAME, detect_game};
 use crate::error::{Result, bail};
 use crate::model::Engine;
+use rusqlite::Connection;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
+
+/// How far up from a dropped file or folder the game root is looked for.
+const DROP_DEPTH: usize = 6;
+
+/// What letting go of a drag on the project list would do (`DropCheck` in contracts.ts).
+/// Computed while the drag is still over the window; it changes nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum DropCheck {
+    /// A game without a project: dropping it shows the creation confirmation.
+    Game { name: String, engine: Engine, root: String },
+    /// A game that already has a project: dropping it opens that project.
+    Existing { id: String, name: String },
+    NotGame,
+    Images,
+    Many,
+    Unreadable { error: String },
+}
+
+fn is_image(path: &Path) -> bool {
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    ["png", "jpg", "jpeg", "webp", "gif", "bmp", "rpgmvp", "png_"].contains(&ext.as_str()) && path.is_file()
+}
+
+/// Find the game a dropped path belongs to: the path itself, or a folder up to
+/// [`DROP_DEPTH`] levels above it (so `Game.exe`, `www` or any file inside works).
+/// Errors other than "not a game" (a bad key, two engines) come from the game itself and
+/// are returned as they are.
+pub fn find_game(path: &Path) -> Result<GameInfo> {
+    let path = std::fs::canonicalize(path)?;
+    let start = if path.is_dir() { path.as_path() } else { path.parent().unwrap_or(&path) };
+    for dir in start.ancestors().take(DROP_DEPTH + 1) {
+        match detect_game(dir) {
+            Ok(game) => return Ok(game),
+            Err(e) if e.to_string() == NOT_A_GAME => {}
+            Err(e) => return Err(e),
+        }
+    }
+    bail!("{NOT_A_GAME}")
+}
+
+/// Check what dropping `paths` would do. Read-only.
+pub fn check_drop(conn: &Connection, paths: &[String]) -> Result<DropCheck> {
+    let all_images = !paths.is_empty() && paths.iter().all(|p| is_image(Path::new(p)));
+    if all_images {
+        return Ok(DropCheck::Images);
+    }
+    let [path] = paths else { return Ok(DropCheck::Many) };
+    let game = match find_game(Path::new(path)) {
+        Ok(game) => game,
+        Err(e) if e.to_string() == NOT_A_GAME => return Ok(DropCheck::NotGame),
+        Err(e) => return Ok(DropCheck::Unreadable { error: e.to_string() }),
+    };
+    let root = game.root_string();
+    let existing: Option<(String, String)> = rusqlite::OptionalExtension::optional(conn.query_row(
+        "SELECT id, name FROM projects WHERE root_key=?",
+        [crate::scan::root_key(&root)],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    ))?;
+    Ok(match existing {
+        Some((id, name)) => DropCheck::Existing { id, name },
+        None => DropCheck::Game { name: game.name, engine: game.engine, root },
+    })
+}
 
 /// `ProjectDraft` in contracts.ts. The encryption key is never exposed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -31,7 +97,16 @@ impl ProjectDrafts {
 
     pub fn choose(&mut self, path: &Path) -> Result<ProjectDraft> {
         self.clear();
-        let game = detect_game(path)?;
+        self.candidate(detect_game(path)?)
+    }
+
+    /// Like [`ProjectDrafts::choose`] for a dropped path: the game root is looked for upward.
+    pub fn choose_dropped(&mut self, path: &Path) -> Result<ProjectDraft> {
+        self.clear();
+        self.candidate(find_game(path)?)
+    }
+
+    fn candidate(&mut self, game: GameInfo) -> Result<ProjectDraft> {
         let token = crate::new_id();
         let draft = ProjectDraft {
             token: token.clone(),
@@ -62,6 +137,41 @@ mod tests {
     use super::*;
     use crate::scan::stored_root;
     use crate::testing::{GameSpec, Workspace};
+
+    fn check(w: &Workspace, paths: &[&std::path::Path]) -> DropCheck {
+        let paths: Vec<String> = paths.iter().map(|p| p.to_string_lossy().into_owned()).collect();
+        check_drop(&w.store.conn, &paths).unwrap()
+    }
+
+    #[test]
+    fn a_drop_finds_the_game_from_anything_inside_it() {
+        let w = Workspace::new();
+        let g = w.game("game", &GameSpec { wrapped: true, ..Default::default() });
+        std::fs::write(g.join("Game.exe"), "").unwrap();
+        let root = std::fs::canonicalize(g.join("www")).unwrap().to_string_lossy().trim_start_matches(r"\\?\").to_string();
+        for dropped in [g.clone(), g.join("www"), g.join("Game.exe"), g.join("www/img/pictures")] {
+            let DropCheck::Game { root: found, engine, .. } = check(&w, &[&dropped]) else {
+                panic!("{dropped:?} should be a game")
+            };
+            assert_eq!((found.as_str(), engine), (root.as_str(), Engine::MZ));
+        }
+        let mut drafts = ProjectDrafts::default();
+        assert_eq!(drafts.choose_dropped(&g.join("Game.exe")).unwrap().root, root);
+    }
+
+    #[test]
+    fn a_drop_explains_what_it_cannot_do() {
+        let mut w = Workspace::new();
+        let g = w.game("game", &GameSpec::default());
+        let other = w.dir.0.join("not-a-game");
+        std::fs::create_dir_all(&other).unwrap();
+        assert_eq!(check(&w, &[&other]), DropCheck::NotGame);
+        assert_eq!(check(&w, &[&g.join("img/pictures/a.png")]), DropCheck::Images);
+        assert_eq!(check(&w, &[&g, &other]), DropCheck::Many);
+        assert!(matches!(check(&w, &[&w.dir.0.join("missing")]), DropCheck::Unreadable { .. }));
+        let project = w.scanner().create(&g, "Mine", true).unwrap();
+        assert_eq!(check(&w, &[&g]), DropCheck::Existing { id: project.id, name: "Mine".into() });
+    }
 
     #[test]
     fn preview_hides_the_key_is_single_use_and_rejects_changed_settings() {
