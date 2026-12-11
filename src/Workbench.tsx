@@ -443,7 +443,16 @@ export default function Workbench() {
       setBusy(false);
     }
   }
-  // Keyboard: ↑↓ move, Space enlarges, Ctrl+F searches, Ctrl+Z undoes, Escape folds the drawer.
+  // Escape on the create page is the same as "Cancel" (not while scanning).
+  useEffect(() => {
+    if (!creating) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || busy || document.querySelector('[role="dialog"]')) return;
+      setCreating(false);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [creating, busy]);  // Keyboard: ↑↓ move, Space enlarges, Ctrl+F searches, Ctrl+Z undoes, Escape folds the drawer.
   useEffect(() => {
     if (!project || batch) return;
     const key = (e: KeyboardEvent) => {
@@ -680,10 +689,6 @@ export default function Workbench() {
         failed={showError}
       />      {creating ? (
         <main className={s.home}>
-          <button className={s.back} disabled={busy} onClick={() => setCreating(false)}>
-            <Icon name="arrowLeft" />
-            {t('返回專案清單')}
-          </button>
           <div className={s.createPage}>
             <h1>{t('建立新遊戲專案')}</h1>
             <section className={s.createCard}>
@@ -734,13 +739,14 @@ export default function Workbench() {
                   </p>
                 </div>
               )}
-              <div className={s.notice}>
-                {t('請使用未修改過的遊戲：建立時保存的原圖就是之後還原的基準。')}
-              </div>
               <div className={s.modalActions}>
-                <button disabled={busy} onClick={() => setCreating(false)}>
-                  {t('取消')}
-                </button>
+                {busy && progress?.running ? (
+                  <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
+                ) : (
+                  <button disabled={busy} onClick={() => setCreating(false)}>
+                    {t('取消')}
+                  </button>
+                )}
                 <button
                   className={s.primary}
                   disabled={busy || storage.blocked || !candidate}
@@ -749,12 +755,7 @@ export default function Workbench() {
                   {t('建立專案')}
                 </button>
               </div>
-              {busy && progress?.running && (
-                <p>
-                  {t('掃描中… {0} 筆', [progress.processed])}{' '}
-                  <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
-                </p>
-              )}
+              {busy && progress?.running && <p>{t('掃描中… {0} 筆', [progress.processed])}</p>}
               <p role="status">{message}</p>
             </section>
           </div>

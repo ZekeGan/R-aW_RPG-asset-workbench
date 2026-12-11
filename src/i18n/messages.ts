@@ -115,7 +115,6 @@ const rows = String.raw`
 儲存失敗，修改已鎖定|Save failed; changes are locked|保存に失敗しました。変更はロックされています
 儲存檢查已通過|Storage check passed|保存先の検証に成功しました
 重試儲存檢查|Retry storage check|保存先の検証を再試行
-返回專案清單|Back to projects|プロジェクト一覧に戻る
 建立新遊戲專案|Create game project|ゲームプロジェクトを作成
 留空則使用遊戲名稱|Leave blank to use game name|空欄の場合はゲーム名を使用
 遊戲資料夾|Game folder|ゲームフォルダー
@@ -248,7 +247,6 @@ const rows = String.raw`
 匯出圖片…|Export images…|画像をエクスポート…
 還原遊戲…|Restore game…|ゲームを復元…
 遊戲辨識完成|Game detected|ゲームを認識しました
-請使用未修改過的遊戲：建立時保存的原圖就是之後還原的基準。|Use an unmodified game: the originals saved now are what restore returns to.|未改変のゲームを使ってください。作成時に保存した元画像が復元の基準になります。
 掃描中… {0} 筆|Scanning… {0}|スキャン中… {0} 件
 尚無遊戲專案。|No game projects yet.|ゲームプロジェクトはまだありません。
 取消選取|Clear selection|選択を解除
