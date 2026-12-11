@@ -1,6 +1,6 @@
 # Rust 重寫計畫與進度
 
-分支 `rust-rewrite`。目標是把後端改成純 Rust 程式庫 `crates/raw-core`，最後以 Tauri 外殼取代 Electron，React 介面沿用。`main` 的 TypeScript 版照常準備 1.0；本分支功能與驗收跟上後再決定是否取代。
+原在 `rust-rewrite` 分支開發，2026-12-11 合併進 `main`（0.6.0-rust.9），與 Electron 版並存。目標是把後端改成純 Rust 程式庫 `crates/raw-core`，最後以 Tauri 外殼取代 Electron，React 介面沿用。Tauri 版通過 [驗收清單](../releasing/TAURI_ACCEPTANCE.md) 前，Electron 版仍是發行對象，兩者都要能建置與測試。
 
 ## 結構
 
