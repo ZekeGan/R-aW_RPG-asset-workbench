@@ -79,6 +79,6 @@ Please use this repository's [Issues](https://github.com/ZekeGan/R-aW_RPG-asset-
 
 ## Project status
 
-The current source version is **0.7.27**. Version 1.0 is being prepared and has not been released. Humans lead the direction, requirements and acceptance; AI handles software development.
+The current source version is **0.8.0-beta.1**, a Beta test release: it is meant for trying out and reporting problems, and Version 1.0 has not been released. Back up your game before using it, the build is unsigned so Windows may show an unverified-publisher prompt, and it needs Microsoft Edge WebView2 (built into Windows 11). Humans lead the direction, requirements and acceptance; AI handles software development.
 
-[Version notes](docs/updates/UPDATE_0.7.27.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_0.8.0-beta.1.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)

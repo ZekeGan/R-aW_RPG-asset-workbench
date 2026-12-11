@@ -13,7 +13,19 @@
 - **驗收**：使用者 2026-12-11 回報 [Tauri 驗收清單](TAURI_ACCEPTANCE.md) 已通過，所用的成品是 0.6.0-rust.13 的打包版。這是摘要回報，沒有逐項紀錄，所以清單的結果欄沒有補填。
 - **執行環境**：需要 Microsoft Edge WebView2。Windows 11 已內建，更新過的 Windows 10 通常也有。ZIP 裡沒有附帶 WebView2。
 
-## 發行前仍須完成
+## Beta 測試版（0.8.0-beta.1）
+
+使用者 2026-12-12 決定目前不走 1.0.0，先以 Beta 釋出。版號 0.8.0-beta.1，GitHub 勾 pre-release；說明草稿見 [RELEASE_NOTES_BETA_DRAFT](RELEASE_NOTES_BETA_DRAFT.md)。四語 README 已標明 Beta、未簽章、需要 WebView2、請先備份。
+
+Beta 發布前仍須由使用者確認：
+
+- [ ] 用打包的 0.8.0-beta.1 EXE 看過視窗外觀與基本流程，記下 SHA-256、Windows 版本和結果。
+- [ ] 人工看一次 `THIRD_PARTY_NOTICES.md`（Beta 也會散布這些元件）。
+- [ ] 推送、tag、發布與 Release 說明定稿由使用者操作。
+
+下方的 1.0 項目維持不變，留給正式版。
+
+## 發行前仍須完成（1.0.0）
 
 - [ ] 介面依 [DESIGN](../architecture/DESIGN.md) 改版（0.7.6），[Tauri 驗收清單](TAURI_ACCEPTANCE.md) 中涉及詳細頁、套用頁、批量配對的步驟需要用新介面重新走一次（清單本身是 0.6.0-rust.13 的紀錄，不改寫）。
 - [ ] 用最終版號（1.0.0）重新打包並驗收該成品，記下 SHA-256、Windows 版本和結果。

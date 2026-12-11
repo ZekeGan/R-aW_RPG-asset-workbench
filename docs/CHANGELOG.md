@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.8.0-beta.1 | 2026-12-12 | 第一個 Beta 測試版：版號改為 0.8.0-beta.1，四語 README 標明 Beta，新增 Beta 版 Release 說明草稿；程式碼與 0.7.27 相同 | [UPDATE](updates/UPDATE_0.8.0-beta.1.md) |
 | 0.7.27 | 2026-12-12 | 移除最外層 1 px 方形外框：視窗被系統裁成圓角後，外框的四角會被切掉 | [UPDATE](updates/UPDATE_0.7.27.md) |
 | 0.7.26 | 2026-12-12 | 刪除 common.module.css 中沒有元件使用的 45 個 class（1003 → 347 行），畫面不變 | [UPDATE](updates/UPDATE_0.7.26.md) |
 | 0.7.25 | 2026-12-12 | 拆開 common／layout 兩個大 CSS 檔：只屬於一個元件的樣式搬到元件旁的 *.module.css，跨功能共用的留在 styles；468 條規則前後一致，畫面不變 | [UPDATE](updates/UPDATE_0.7.25.md) |

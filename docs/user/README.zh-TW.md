@@ -79,6 +79,6 @@ R-aW 免費提供；贊助（[Ko-fi](https://ko-fi.com/zekegan)）不會解鎖�
 
 ## 專案狀態
 
-目前原始碼版本為 **0.7.27**，正準備 1.0 發行，尚未正式發布。由人主導方向、需求與驗收，AI 負責軟體開發。
+目前原始碼版本為 **0.8.0-beta.1**，是 Beta 測試版：供試用與回報問題，尚未發布 1.0。使用前請先備份遊戲；此版本未簽章，Windows 可能顯示「未驗證的發行者」，並需要 Microsoft Edge WebView2（Windows 11 已內建）。由人主導方向、需求與驗收，AI 負責軟體開發。
 
-[版本更新](../updates/UPDATE_0.7.27.md) · [使用說明](GUIDE.zh-TW.md) · [開發與 AI 文件](../README.md)
+[版本更新](../updates/UPDATE_0.8.0-beta.1.md) · [使用說明](GUIDE.zh-TW.md) · [開發與 AI 文件](../README.md)
