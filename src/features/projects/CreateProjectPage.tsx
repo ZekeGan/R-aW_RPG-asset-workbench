@@ -1,10 +1,10 @@
-import { t } from '../../i18n';
-import { useEffect } from 'react';
-import type { ProjectDraft, ScanProgress } from '../../shared/contracts';
-import { Icon } from '../../shared/ui';
-import { ScanMeter } from '../../shared/ScanMeter';
-import common from '../../styles/common.module.css';
-import layout from '../../styles/layout.module.css';
+import { t } from '../../i18n'
+import { useEffect } from 'react'
+import type { ProjectDraft, ScanProgress } from '../../shared/contracts'
+import { Icon } from '../../shared/ui'
+import { ScanMeter } from '../../shared/ScanMeter'
+import common from '../../styles/common.module.css'
+import layout from '../../styles/layout.module.css'
 
 /** The create page: name, game folder, then the first scan with its progress. */
 export function CreateProjectPage({
@@ -21,30 +21,30 @@ export function CreateProjectPage({
   cancel,
 }: {
   /** The detected game, or null before a folder is chosen. */
-  candidate: ProjectDraft | null;
-  name: string;
-  setName: (name: string) => void;
-  busy: boolean;
+  candidate: ProjectDraft | null
+  name: string
+  setName: (name: string) => void
+  busy: boolean
   /** Storage is locked: nothing that changes data may run. */
-  blocked: boolean;
-  progress: ScanProgress | null;
+  blocked: boolean
+  progress: ScanProgress | null
   /** The tray message, repeated under the form. */
-  message: string;
-  chooseFolder: () => void;
-  create: () => void;
-  cancelScan: () => void;
+  message: string
+  chooseFolder: () => void
+  create: () => void
+  cancelScan: () => void
   /** Leave the page. */
-  cancel: () => void;
+  cancel: () => void
 }) {
   // Escape is the same as "Cancel" (not while scanning or with a dialog open).
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || busy || document.querySelector('[role="dialog"]')) return;
-      cancel();
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [busy, cancel]);
+      if (e.key !== 'Escape' || busy || document.querySelector('[role="dialog"]')) return
+      cancel()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [busy, cancel])
   return (
     <main className={common.home}>
       <div className={common.createPage}>
@@ -100,5 +100,5 @@ export function CreateProjectPage({
         </section>
       </div>
     </main>
-  );
+  )
 }

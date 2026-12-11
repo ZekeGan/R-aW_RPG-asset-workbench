@@ -1,14 +1,14 @@
-import { t } from '../../i18n';
-import React, { useEffect, useRef } from 'react';
-import type { Asset, Group, VersionState } from '../../shared/contracts';
-import { Icon } from '../../shared/ui';
-import { Thumbnail } from './Thumbnail';
-import type { Background } from './Inspector';
-import common from '../../styles/common.module.css';
-import layout from '../../styles/layout.module.css';
+import { t } from '../../i18n'
+import React, { useEffect, useRef } from 'react'
+import type { Asset, Group, VersionState } from '../../shared/contracts'
+import { Icon } from '../../shared/ui'
+import { Thumbnail } from './Thumbnail'
+import type { Background } from './Inspector'
+import common from '../../styles/common.module.css'
+import layout from '../../styles/layout.module.css'
 
-const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
-const folderOf = (path: string) => path.slice(path.indexOf('/') + 1, path.lastIndexOf('/'));
+const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1)
+const folderOf = (path: string) => path.slice(path.indexOf('/') + 1, path.lastIndexOf('/'))
 
 /** One asset: checkbox, original, name, replacement slot and status chip. */
 function AssetRow({
@@ -22,23 +22,23 @@ function AssetRow({
   openImage,
   dropReplacement,
 }: {
-  asset: Asset;
-  state: VersionState | undefined;
-  current: boolean;
-  selected: boolean;
+  asset: Asset
+  state: VersionState | undefined
+  current: boolean
+  selected: boolean
   /** Another asset in view has the same file name. */
-  showFolder: boolean;
-  select: () => void;
-  setChecked: (checked: boolean) => void;
-  openImage: (version: string | null) => void;
-  dropReplacement: (e: React.DragEvent) => void;
+  showFolder: boolean
+  select: () => void
+  setChecked: (checked: boolean) => void
+  openImage: (version: string | null) => void
+  dropReplacement: (e: React.DragEvent) => void
 }) {
-  const active = st?.versions.find((v) => v.id === st.active);
-  const pending = !!st && st.active !== st.deployed;
-  const deployed = st?.versions.find((v) => v.id === st.deployed);
+  const active = st?.versions.find((v) => v.id === st.active)
+  const pending = !!st && st.active !== st.deployed
+  const deployed = st?.versions.find((v) => v.id === st.deployed)
   // The replacement slot shows the selected version, else the original when a version is in the
   // game, else a drop hint.
-  let slot = <span className={layout.dropHint}>{t('拖入替換圖')}</span>;
+  let slot = <span className={layout.dropHint}>{t('拖入替換圖')}</span>
   if (active) {
     slot = (
       <Thumbnail
@@ -47,21 +47,21 @@ function AssetRow({
         className={layout.thumb}
         onOpen={() => openImage(active.id)}
       />
-    );
+    )
   } else if (st?.deployed) {
-    slot = <Thumbnail asset={a} className={layout.thumb} onOpen={() => openImage(null)} />;
+    slot = <Thumbnail asset={a} className={layout.thumb} onOpen={() => openImage(null)} />
   }
-  let chipClass = '';
-  let chipText = t('原圖');
+  let chipClass = ''
+  let chipText = t('原圖')
   if (a.error) {
-    chipClass = layout.chipError;
-    chipText = t('無法讀取');
+    chipClass = layout.chipError
+    chipText = t('無法讀取')
   } else if (pending) {
-    chipClass = layout.chipPending;
-    chipText = t('{0} 待套用', [active ? `V${active.number}` : t('原圖')]);
+    chipClass = layout.chipPending
+    chipText = t('{0} 待套用', [active ? `V${active.number}` : t('原圖')])
   } else if (deployed) {
-    chipClass = layout.chipGame;
-    chipText = t('遊戲中 {0}', [`V${deployed.number}`]);
+    chipClass = layout.chipGame
+    chipText = t('遊戲中 {0}', [`V${deployed.number}`])
   }
   return (
     // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- ↑↓ move the current row from the keyboard (useWorkspace)
@@ -69,8 +69,8 @@ function AssetRow({
       data-row={a.id}
       className={`${layout.row} ${current ? layout.current : ''}`}
       onClick={(e) => {
-        if ((e.target as HTMLElement).closest('input')) return;
-        select();
+        if ((e.target as HTMLElement).closest('input')) return
+        select()
       }}
     >
       <input
@@ -112,7 +112,7 @@ function AssetRow({
       </div>
       <span className={`${layout.chip} ${chipClass}`}>{chipText}</span>
     </article>
-  );
+  )
 }
 
 /**
@@ -147,62 +147,62 @@ export function AssetList({
   dropReplacement,
 }: {
   /** The assets in view (after the sidebar, search and status filters). */
-  assets: Asset[];
+  assets: Asset[]
   /** How many rows render now. */
-  limit: number;
-  showMore: () => void;
-  states: Record<string, VersionState>;
-  current: string | null;
+  limit: number
+  showMore: () => void
+  states: Record<string, VersionState>
+  current: string | null
   /** Make an asset current and open the inspector. */
-  select: (id: string) => void;
-  selected: string[];
-  setSelected: React.Dispatch<React.SetStateAction<string[]>>;
-  folder: string;
-  group: string;
-  currentGroup: Group | undefined;
-  hasGroups: boolean;
-  locked: boolean;
-  addToGroup: () => void;
-  removeFromGroup: () => void;
-  exportSelected: () => void;
-  addAssets: () => void;
-  renameGroup: () => void;
-  deleteGroup: () => void;
+  select: (id: string) => void
+  selected: string[]
+  setSelected: React.Dispatch<React.SetStateAction<string[]>>
+  folder: string
+  group: string
+  currentGroup: Group | undefined
+  hasGroups: boolean
+  locked: boolean
+  addToGroup: () => void
+  removeFromGroup: () => void
+  exportSelected: () => void
+  addAssets: () => void
+  renameGroup: () => void
+  deleteGroup: () => void
   /** Reopen the folded inspector; omitted while it is open or nothing is current. */
-  showPanel?: () => void;
-  listRef: React.RefObject<HTMLDivElement | null>;
-  background: Background;
-  color: string;
-  openImage: (asset: Asset, version: string | null) => void;
-  dropReplacement: (e: React.DragEvent, asset: Asset) => void;
+  showPanel?: () => void
+  listRef: React.RefObject<HTMLDivElement | null>
+  background: Background
+  color: string
+  openImage: (asset: Asset, version: string | null) => void
+  dropReplacement: (e: React.DragEvent, asset: Asset) => void
 }) {
-  const shown = filtered.slice(0, limit);
-  const eligible = filtered.filter((a) => !a.error);
-  const allSelected = eligible.length > 0 && eligible.every((a) => selected.includes(a.id));
+  const shown = filtered.slice(0, limit)
+  const eligible = filtered.filter((a) => !a.error)
+  const allSelected = eligible.length > 0 && eligible.every((a) => selected.includes(a.id))
   // File names shared by more than one asset in view get their folder shown.
   const sameName = (() => {
-    const seen = new Set<string>();
-    const twice = new Set<string>();
+    const seen = new Set<string>()
+    const twice = new Set<string>()
     for (const a of filtered) {
-      const name = fileName(a.path);
-      (seen.has(name) ? twice : seen).add(name);
+      const name = fileName(a.path)
+      ;(seen.has(name) ? twice : seen).add(name)
     }
-    return twice;
-  })();
-  const more = useRef<HTMLDivElement>(null);
+    return twice
+  })()
+  const more = useRef<HTMLDivElement>(null)
   // Continuous scrolling: more rows render as the end of the list comes into view.
   useEffect(() => {
-    const end = more.current;
-    if (!end) return;
+    const end = more.current
+    if (!end) return
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) showMore();
+        if (entries.some((e) => e.isIntersecting)) showMore()
       },
       { root: listRef.current, rootMargin: '400px' },
-    );
-    observer.observe(end);
-    return () => observer.disconnect();
-  }, [shown.length, filtered.length, showMore, listRef]);
+    )
+    observer.observe(end)
+    return () => observer.disconnect()
+  }, [shown.length, filtered.length, showMore, listRef])
   return (
     <main className={layout.work}>
       <div className={layout.listHead}>
@@ -284,5 +284,5 @@ export function AssetList({
         {shown.length < filtered.length && <div ref={more} className={layout.more} />}
       </div>
     </main>
-  );
+  )
 }

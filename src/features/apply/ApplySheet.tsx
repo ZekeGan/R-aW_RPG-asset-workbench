@@ -1,10 +1,10 @@
-import { t } from '../../i18n';
-import { api } from '../../shared/tauri-bridge';
-import React, { useEffect, useState } from 'react';
-import type { Asset, OperationRecord, Project, VersionState } from '../../shared/contracts';
-import { Icon, Modal, value, usePreview } from '../../shared/ui';
-import common from '../../styles/common.module.css';
-import layout from '../../styles/layout.module.css';
+import { t } from '../../i18n'
+import { api } from '../../shared/tauri-bridge'
+import React, { useEffect, useState } from 'react'
+import type { Asset, OperationRecord, Project, VersionState } from '../../shared/contracts'
+import { Icon, Modal, value, usePreview } from '../../shared/ui'
+import common from '../../styles/common.module.css'
+import layout from '../../styles/layout.module.css'
 
 export const operationLabels: Record<string, string> = {
   committed: t('操作完成'),
@@ -15,9 +15,9 @@ export const operationLabels: Record<string, string> = {
   applying: t('寫入曾中斷'),
   recovering: t('恢復曾中斷'),
   recovery_failed: t('恢復未完成'),
-};
+}
 export const unfinished = (records: OperationRecord[]) =>
-  records.filter((o) => !['committed', 'recovered', 'cancelled'].includes(o.status));
+  records.filter((o) => !['committed', 'recovered', 'cancelled'].includes(o.status))
 
 /**
  * Writing to the game: the list of what changes, ticked by default for apply. The button is the
@@ -34,56 +34,56 @@ export function ApplySheet({
   done,
   onBusy,
 }: {
-  project: Project;
-  assets: Asset[];
-  states: Record<string, VersionState>;
-  kind: 'apply' | 'restore';
-  preselected: string[];
-  online: boolean;
-  close: () => void;
-  done: (message: string) => Promise<void>;
-  onBusy: (busy: boolean) => void;
+  project: Project
+  assets: Asset[]
+  states: Record<string, VersionState>
+  kind: 'apply' | 'restore'
+  preselected: string[]
+  online: boolean
+  close: () => void
+  done: (message: string) => Promise<void>
+  onBusy: (busy: boolean) => void
 }) {
   const rows = assets.filter((a) => {
-    const st = states[a.id];
-    return !a.error && st && (kind === 'apply' ? st.active !== st.deployed : !!st.deployed);
-  });
+    const st = states[a.id]
+    return !a.error && st && (kind === 'apply' ? st.active !== st.deployed : !!st.deployed)
+  })
   const [chosen, setChosen] = useState<string[]>(() =>
     kind === 'apply' ? rows.map((a) => a.id) : preselected,
-  );
-  const [records, setRecords] = useState<OperationRecord[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const open = unfinished(records);
-  const scanned = ['ready', 'warnings'].includes(project.status);
+  )
+  const [records, setRecords] = useState<OperationRecord[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const open = unfinished(records)
+  const scanned = ['ready', 'warnings'].includes(project.status)
   async function reload() {
-    setRecords(value(await api.operations.list(project.id)));
+    setRecords(value(await api.operations.list(project.id)))
   }
   useEffect(() => {
     void api.operations
       .list(project.id)
       .then((r) => setRecords(value(r)))
-      .catch((e) => setError(t(String(e))));
-  }, [project.id]);
+      .catch((e) => setError(t(String(e))))
+  }, [project.id])
   async function run(fn: () => Promise<string>) {
-    setBusy(true);
-    onBusy(true);
-    setError(t('檢查備份、外部變更與檔案完整性…'));
+    setBusy(true)
+    onBusy(true)
+    setError(t('檢查備份、外部變更與檔案完整性…'))
     try {
-      const message = await fn();
-      setError('');
-      await done(message);
+      const message = await fn()
+      setError('')
+      await done(message)
     } catch (e) {
-      setError(t(String(e)));
-      await reload().catch(() => {});
+      setError(t(String(e)))
+      await reload().catch(() => {})
     } finally {
-      setBusy(false);
-      onBusy(false);
+      setBusy(false)
+      onBusy(false)
     }
   }
   const toggle = (id: string, on: boolean) =>
-    setChosen((x) => (on ? [...x, id] : x.filter((y) => y !== id)));
-  const count = chosen.filter((id) => rows.some((a) => a.id === id)).length;
+    setChosen((x) => (on ? [...x, id] : x.filter((y) => y !== id)))
+  const count = chosen.filter((id) => rows.some((a) => a.id === id)).length
   return (
     <Modal
       title={kind === 'apply' ? t('套用到遊戲') : t('還原遊戲圖片')}
@@ -113,9 +113,9 @@ export function ApplySheet({
             disabled={busy || !online}
             onClick={() =>
               void run(async () => {
-                value(await api.operations.recover(project.id, o.id, true));
-                await reload();
-                return t('已恢復至操作前');
+                value(await api.operations.recover(project.id, o.id, true))
+                await reload()
+                return t('已恢復至操作前')
               })
             }
           >
@@ -137,9 +137,9 @@ export function ApplySheet({
       </div>
       <div className={layout.sheetList}>
         {rows.map((a) => {
-          const st = states[a.id];
-          const from = st.versions.find((v) => v.id === st.deployed);
-          const to = kind === 'apply' ? st.versions.find((v) => v.id === st.active) : undefined;
+          const st = states[a.id]
+          const from = st.versions.find((v) => v.id === st.deployed)
+          const to = kind === 'apply' ? st.versions.find((v) => v.id === st.active) : undefined
           return (
             <label key={a.id} className={layout.sheetRow}>
               <input
@@ -159,7 +159,7 @@ export function ApplySheet({
                 {from ? `V${from.number}` : t('原圖')} {'→'} {to ? `V${to.number}` : t('原圖')}
               </small>
             </label>
-          );
+          )
         })}
         {!rows.length && (
           <p className={common.blank}>
@@ -177,11 +177,11 @@ export function ApplySheet({
           disabled={busy || !online || !!open.length || !count || (kind === 'apply' && !scanned)}
           onClick={() =>
             void run(async () => {
-              const ids = chosen.filter((id) => rows.some((a) => a.id === id));
-              const op = value(await api.operations.execute(project.id, kind, ids, true));
+              const ids = chosen.filter((id) => rows.some((a) => a.id === id))
+              const op = value(await api.operations.execute(project.id, kind, ids, true))
               return t(kind === 'apply' ? '已套用 {0} 張到遊戲' : '已還原 {0} 張為原圖', [
                 op.items.length,
-              ]);
+              ])
             })
           }
         >
@@ -203,10 +203,10 @@ export function ApplySheet({
         </details>
       )}
     </Modal>
-  );
+  )
 }
 
 function SheetImage({ asset, version }: { asset: Asset; version: string | null }) {
-  const src = usePreview(asset.id, version);
-  return <span className={layout.sheetImage}>{src && <img src={src} alt="" />}</span>;
+  const src = usePreview(asset.id, version)
+  return <span className={layout.sheetImage}>{src && <img src={src} alt="" />}</span>
 }

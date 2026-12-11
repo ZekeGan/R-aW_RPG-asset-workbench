@@ -1,33 +1,33 @@
-import { t, getLocale } from '../i18n';
-import { api } from './tauri-bridge';
-import { useEffect, useState } from 'react';
-import type { ScanProgress } from './contracts';
-import layout from '../styles/layout.module.css';
+import { t, getLocale } from '../i18n'
+import { api } from './tauri-bridge'
+import { useEffect, useState } from 'react'
+import type { ScanProgress } from './contracts'
+import layout from '../styles/layout.module.css'
 
 /**
  * Scan progress, polled every 400 ms while `scanning` is true. `clear` forgets the last value
  * (the poll only ever sets it).
  */
 export function useScanProgress(scanning: boolean) {
-  const [progress, setProgress] = useState<ScanProgress | null>(null);
+  const [progress, setProgress] = useState<ScanProgress | null>(null)
   useEffect(() => {
-    if (!scanning) return;
+    if (!scanning) return
     const timer = setInterval(() => {
       void api.catalog.progress().then((r) => {
-        if (r.ok) setProgress(r.value);
-      });
-    }, 400);
-    return () => clearInterval(timer);
-  }, [scanning]);
-  return { progress, clear: () => setProgress(null) };
+        if (r.ok) setProgress(r.value)
+      })
+    }, 400)
+    return () => clearInterval(timer)
+  }, [scanning])
+  return { progress, clear: () => setProgress(null) }
 }
 
 /** A count in the interface language's digit grouping. */
-const n = (x: number) => x.toLocaleString(getLocale());
+const n = (x: number) => x.toLocaleString(getLocale())
 
 /** Scan progress: a bar and "done / total"; numbers are tabular so nothing shifts. */
 export function ScanMeter({ progress }: { progress: ScanProgress }) {
-  const { processed, total, errors } = progress;
+  const { processed, total, errors } = progress
   return (
     <div className={layout.meter}>
       <div
@@ -49,5 +49,5 @@ export function ScanMeter({ progress }: { progress: ScanProgress }) {
         {errors > 0 && ` · ${t('注意 {0} 張', [n(errors)])}`}
       </small>
     </div>
-  );
+  )
 }

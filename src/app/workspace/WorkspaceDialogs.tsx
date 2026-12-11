@@ -1,17 +1,17 @@
-import { t } from '../../i18n';
-import { ImageViewer } from '../../shared/ui';
-import { ApplySheet } from '../../features/apply/ApplySheet';
-import { UploadDialog } from '../../features/import/UploadDialog';
-import { ExportDialog } from '../../features/browse/ExportDialog';
-import { GroupDialog } from '../../features/browse/GroupDialog';
-import { RescanDialog } from '../../features/projects/RescanDialog';
-import { AssetPicker, ProjectSettings } from '../../features/projects/ProjectDialogs';
-import type { Workspace } from './useWorkspace';
+import { t } from '../../i18n'
+import { ImageViewer } from '../../shared/ui'
+import { ApplySheet } from '../../features/apply/ApplySheet'
+import { UploadDialog } from '../../features/import/UploadDialog'
+import { ExportDialog } from '../../features/browse/ExportDialog'
+import { GroupDialog } from '../../features/browse/GroupDialog'
+import { RescanDialog } from '../../features/projects/RescanDialog'
+import { AssetPicker, ProjectSettings } from '../../features/projects/ProjectDialogs'
+import type { Workspace } from './useWorkspace'
 
 /** The dialogs of the open project; each shows while its state in the workspace is set. */
 export function WorkspaceDialogs({ workspace }: { workspace: Workspace }) {
-  const { project, filter } = workspace;
-  const currentGroup = filter.currentGroup;
+  const { project, filter } = workspace
+  const currentGroup = filter.currentGroup
   return (
     <>
       {workspace.large && (
@@ -91,5 +91,5 @@ export function WorkspaceDialogs({ workspace }: { workspace: Workspace }) {
         />
       )}
     </>
-  );
+  )
 }

@@ -1,9 +1,9 @@
-import { t } from '../i18n';
-import { api } from '../shared/tauri-bridge';
-import React, { useEffect, useState } from 'react';
-import { Icon } from '../shared/ui';
-import { version as appVersion } from '../../package.json';
-import layout from '../styles/layout.module.css';
+import { t } from '../i18n'
+import { api } from '../shared/tauri-bridge'
+import React, { useEffect, useState } from 'react'
+import { Icon } from '../shared/ui'
+import { version as appVersion } from '../../package.json'
+import layout from '../styles/layout.module.css'
 /**
  * The frameless window's title bar. Empty space and plain text drag the window and a double
  * click maximizes it (`data-tauri-drag-region`); buttons and inputs inside do not drag. The
@@ -14,31 +14,31 @@ export function TitleBar({
   homeDisabled = false,
   children,
 }: {
-  home?: () => void;
-  homeDisabled?: boolean;
-  children?: React.ReactNode;
+  home?: () => void
+  homeDisabled?: boolean
+  children?: React.ReactNode
 }) {
-  const [maximized, setMaximized] = useState(false);
+  const [maximized, setMaximized] = useState(false)
   useEffect(() => {
-    let off: (() => void) | undefined;
-    let alive = true;
+    let off: (() => void) | undefined
+    let alive = true
     const check = () =>
       void api.shell.isMaximized().then((m) => {
-        if (!alive) return;
-        setMaximized(m);
+        if (!alive) return
+        setMaximized(m)
         // A maximized window drops the 1px outline drawn in global.css.
-        document.documentElement.toggleAttribute('data-maximized', m);
-      });
-    check();
+        document.documentElement.toggleAttribute('data-maximized', m)
+      })
+    check()
     void api.shell.onResized(check).then((f) => {
-      if (alive) off = f;
-      else f();
-    });
+      if (alive) off = f
+      else f()
+    })
     return () => {
-      alive = false;
-      off?.();
-    };
-  }, []);
+      alive = false
+      off?.()
+    }
+  }, [])
   return (
     <header className={layout.titleBar} data-tauri-drag-region>
       <button
@@ -76,5 +76,5 @@ export function TitleBar({
         </button>
       </div>
     </header>
-  );
+  )
 }

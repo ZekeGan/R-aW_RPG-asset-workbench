@@ -1,9 +1,9 @@
-import { t } from '../../i18n';
-import type { ScanPlan, ScanProgress } from '../../shared/contracts';
-import { Modal } from '../../shared/ui';
-import { ScanMeter } from '../../shared/ScanMeter';
-import common from '../../styles/common.module.css';
-import layout from '../../styles/layout.module.css';
+import { t } from '../../i18n'
+import type { ScanPlan, ScanProgress } from '../../shared/contracts'
+import { Modal } from '../../shared/ui'
+import { ScanMeter } from '../../shared/ScanMeter'
+import common from '../../styles/common.module.css'
+import layout from '../../styles/layout.module.css'
 
 /** "Scan for new assets": what the rescan would add, then the scan itself with its progress. */
 export function RescanDialog({
@@ -14,12 +14,12 @@ export function RescanDialog({
   cancelScan,
   close,
 }: {
-  plan: ScanPlan;
-  busy: boolean;
-  progress: ScanProgress | null;
-  confirm: () => void;
-  cancelScan: () => void;
-  close: () => void;
+  plan: ScanPlan
+  busy: boolean
+  progress: ScanProgress | null
+  confirm: () => void
+  cancelScan: () => void
+  close: () => void
 }) {
   return (
     <Modal title={t('確認掃描差異')} busy={busy} close={close}>
@@ -66,5 +66,5 @@ export function RescanDialog({
         </button>
       </div>
     </Modal>
-  );
+  )
 }

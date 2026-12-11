@@ -1,6 +1,6 @@
 // Source-language keys remain stable; placeholders never translate user-supplied names or paths.
-import simplifiedCharacters from './simplified-characters.json';
-const chars = new Map(Object.entries(simplifiedCharacters));
+import simplifiedCharacters from './simplified-characters.json'
+const chars = new Map(Object.entries(simplifiedCharacters))
 export function simplify(text: string) {
   return text
     .replaceAll('資料夾', '文件夹')
@@ -20,7 +20,7 @@ export function simplify(text: string) {
     .replaceAll('訊息', '消息')
     .split('')
     .map((c) => chars.get(c) ?? c)
-    .join('');
+    .join('')
 }
 const rows = String.raw`
 選擇圖片資料夾|Choose image folder|画像フォルダーを選択
@@ -299,13 +299,13 @@ const rows = String.raw`
 還原 {0} 張|Restore {0}|{0} 枚を復元
 已套用 {0} 張到遊戲|Applied {0} to the game|{0} 枚をゲームに適用しました
 已還原 {0} 張為原圖|Restored {0} to the original|{0} 枚を元画像に復元しました
-`;
+`
 export const messages: Record<string, [string, string]> = Object.fromEntries(
   rows
     .trim()
     .split('\n')
     .map((line) => {
-      const [key, en, ja] = line.split('|').map((s) => s.replaceAll('\\n', '\n'));
-      return [key, [en, ja]];
+      const [key, en, ja] = line.split('|').map((s) => s.replaceAll('\\n', '\n'))
+      return [key, [en, ja]]
     }),
-);
+)

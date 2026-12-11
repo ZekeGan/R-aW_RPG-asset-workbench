@@ -1,23 +1,23 @@
-import { t } from '../../i18n';
-import React from 'react';
-import { Sidebar } from '../../features/browse/Sidebar';
-import { AssetList } from '../../features/browse/AssetList';
-import { Inspector } from '../../features/browse/Inspector';
-import { BatchPanel } from '../../features/import/BatchPanel';
-import type { Workspace } from './useWorkspace';
-import common from '../../styles/common.module.css';
-import layout from '../../styles/layout.module.css';
+import { t } from '../../i18n'
+import React from 'react'
+import { Sidebar } from '../../features/browse/Sidebar'
+import { AssetList } from '../../features/browse/AssetList'
+import { Inspector } from '../../features/browse/Inspector'
+import { BatchPanel } from '../../features/import/BatchPanel'
+import type { Workspace } from './useWorkspace'
+import common from '../../styles/common.module.css'
+import layout from '../../styles/layout.module.css'
 
 /** Drag to resize: calls `resize` with how far the pointer moved since it went down. */
 function dragResize(e: React.PointerEvent, resize: (dx: number) => void) {
-  const startX = e.clientX;
-  const move = (m: PointerEvent) => resize(m.clientX - startX);
+  const startX = e.clientX
+  const move = (m: PointerEvent) => resize(m.clientX - startX)
   const up = () => {
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', up);
-  };
-  window.addEventListener('pointermove', move);
-  window.addEventListener('pointerup', up);
+    window.removeEventListener('pointermove', move)
+    window.removeEventListener('pointerup', up)
+  }
+  window.addEventListener('pointermove', move)
+  window.addEventListener('pointerup', up)
 }
 
 /**
@@ -25,9 +25,9 @@ function dragResize(e: React.PointerEvent, resize: (dx: number) => void) {
  * inspector for the current asset. Both side columns can be resized.
  */
 export function WorkspaceView({ workspace }: { workspace: Workspace }) {
-  const { project, filter, focused, locked } = workspace;
-  if (!project) return null;
-  const inspectorOpen = workspace.panel && !!focused && !workspace.batch;
+  const { project, filter, focused, locked } = workspace
+  if (!project) return null
+  const inspectorOpen = workspace.panel && !!focused && !workspace.batch
   return (
     <div
       className={layout.workspace}
@@ -48,8 +48,8 @@ export function WorkspaceView({ workspace }: { workspace: Workspace }) {
         title={t('拖動調整寬度，雙擊恢復預設')}
         onDoubleClick={() => workspace.setSideWidth(220)}
         onPointerDown={(e) => {
-          const start = workspace.sideWidth;
-          dragResize(e, (dx) => workspace.setSideWidth(Math.min(400, Math.max(160, start + dx))));
+          const start = workspace.sideWidth
+          dragResize(e, (dx) => workspace.setSideWidth(Math.min(400, Math.max(160, start + dx))))
         }}
       />
       <aside className={common.sidebar}>
@@ -112,10 +112,10 @@ export function WorkspaceView({ workspace }: { workspace: Workspace }) {
             aria-orientation="vertical"
             aria-label={t('調整檢視面板寬度')}
             onPointerDown={(e) => {
-              const start = workspace.panelWidth;
+              const start = workspace.panelWidth
               dragResize(e, (dx) =>
                 workspace.setPanelWidth(Math.min(720, Math.max(300, start - dx))),
-              );
+              )
             }}
           />
           <Inspector
@@ -138,5 +138,5 @@ export function WorkspaceView({ workspace }: { workspace: Workspace }) {
         </>
       )}
     </div>
-  );
+  )
 }

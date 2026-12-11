@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { getLocale, isLocale, t } from '../i18n';
-import { api } from './tauri-bridge';
-import { Icon, value } from './ui';
-import common from '../styles/common.module.css';
+import React, { useState } from 'react'
+import { getLocale, isLocale, t } from '../i18n'
+import { api } from './tauri-bridge'
+import { Icon, value } from './ui'
+import common from '../styles/common.module.css'
 export function LocaleSelect() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   return (
     <div>
       <label className={common.localeSelect} title={t('語言')}>
@@ -15,20 +15,20 @@ export function LocaleSelect() {
           disabled={busy}
           value={getLocale()}
           onChange={(e) => {
-            const next = e.target.value;
-            if (!isLocale(next)) return;
-            setBusy(true);
+            const next = e.target.value
+            if (!isLocale(next)) return
+            setBusy(true)
             void api.manager
               .setLocale(next)
               .then((r) => {
-                value(r);
-                localStorage.setItem('raw-locale', next);
-                location.reload();
+                value(r)
+                localStorage.setItem('raw-locale', next)
+                location.reload()
               })
               .catch((err) => {
-                setError(t(String(err)));
-                setBusy(false);
-              });
+                setError(t(String(err)))
+                setBusy(false)
+              })
           }}
         >
           <option value="zh-Hant">繁體中文</option>
@@ -39,5 +39,5 @@ export function LocaleSelect() {
       </label>
       <small role="alert">{error}</small>
     </div>
-  );
+  )
 }

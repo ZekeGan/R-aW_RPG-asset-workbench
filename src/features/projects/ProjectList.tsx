@@ -1,10 +1,10 @@
-import { t, getLocale } from '../../i18n';
-import { api } from '../../shared/tauri-bridge';
-import { useEffect, useState } from 'react';
-import type { Project, TrashedProject } from '../../shared/contracts';
-import { Icon, value } from '../../shared/ui';
-import common from '../../styles/common.module.css';
-import layout from '../../styles/layout.module.css';
+import { t, getLocale } from '../../i18n'
+import { api } from '../../shared/tauri-bridge'
+import { useEffect, useState } from 'react'
+import type { Project, TrashedProject } from '../../shared/contracts'
+import { Icon, value } from '../../shared/ui'
+import common from '../../styles/common.module.css'
+import layout from '../../styles/layout.module.css'
 
 /** What each project status is called on its card. */
 export const statusLabels: Record<string, string> = {
@@ -15,31 +15,31 @@ export const statusLabels: Record<string, string> = {
   interrupted: t('掃描曾中斷'),
   failed: t('掃描失敗'),
   scanning: t('掃描中'),
-};
+}
 
 const megabytes = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
 function ProjectCover({ project }: { project: Project }) {
-  const [src, setSrc] = useState('');
+  const [src, setSrc] = useState('')
   useEffect(() => {
-    let alive = true;
+    let alive = true
     void (async () => {
-      const preview = value(await api.manager.cover(project.id));
-      if (alive) setSrc(preview?.dataUrl || '');
-    })().catch(() => {});
+      const preview = value(await api.manager.cover(project.id))
+      if (alive) setSrc(preview?.dataUrl || '')
+    })().catch(() => {})
     return () => {
-      alive = false;
-    };
-  }, [project]);
+      alive = false
+    }
+  }, [project])
   return (
     <div className={common.cover}>
       {src ? <img src={src} alt={project.name + t(' 專案封面')} /> : <Icon name="image" />}
       <span>{project.engine}</span>
     </div>
-  );
+  )
 }
 
 /** The home page: project cards, the empty drop hint and "Recently deleted". */
@@ -55,20 +55,20 @@ export function ProjectList({
   remove,
   restore,
 }: {
-  projects: Project[];
-  trashed: TrashedProject[];
+  projects: Project[]
+  trashed: TrashedProject[]
   /** When the lists were read: "days left" counts from here. */
-  now: number;
-  busy: boolean;
+  now: number
+  busy: boolean
   /** Storage is locked: nothing that changes data may run. */
-  blocked: boolean;
-  create: () => void;
-  open: (project: Project) => void;
+  blocked: boolean
+  create: () => void
+  open: (project: Project) => void
   /** Move to "Recently deleted". */
-  trash: (project: Project) => void;
+  trash: (project: Project) => void
   /** Ask before deleting for good (also retries a deletion that did not finish). */
-  remove: (project: Pick<Project, 'id' | 'name' | 'root'>) => void;
-  restore: (id: string) => void;
+  remove: (project: Pick<Project, 'id' | 'name' | 'root'>) => void
+  restore: (id: string) => void
 }) {
   return (
     <main className={common.home}>
@@ -149,5 +149,5 @@ export function ProjectList({
         </details>
       )}{' '}
     </main>
-  );
+  )
 }

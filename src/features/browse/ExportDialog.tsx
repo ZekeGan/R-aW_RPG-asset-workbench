@@ -1,12 +1,12 @@
-import { t } from '../../i18n';
-import { useState } from 'react';
-import { Modal } from '../../shared/ui';
-import common from '../../styles/common.module.css';
+import { t } from '../../i18n'
+import { useState } from 'react'
+import { Modal } from '../../shared/ui'
+import common from '../../styles/common.module.css'
 
 /** Which assets to export: the ticked ones, the current filter or the whole project. */
-export type ExportScope = 'selected' | 'current' | 'project';
+export type ExportScope = 'selected' | 'current' | 'project'
 /** Export the original, or the selected version (the original when nothing is selected). */
-export type ExportSource = 'original' | 'active';
+export type ExportSource = 'original' | 'active'
 
 export function ExportDialog({
   selectedCount,
@@ -17,16 +17,16 @@ export function ExportDialog({
   exportImages,
   close,
 }: {
-  selectedCount: number;
-  initialScope: ExportScope;
+  selectedCount: number
+  initialScope: ExportScope
   /** Kept by the caller so the choice stays for the next export. */
-  source: ExportSource;
-  setSource: (source: ExportSource) => void;
-  busy: boolean;
-  exportImages: (scope: ExportScope) => void;
-  close: () => void;
+  source: ExportSource
+  setSource: (source: ExportSource) => void
+  busy: boolean
+  exportImages: (scope: ExportScope) => void
+  close: () => void
 }) {
-  const [scope, setScope] = useState(initialScope);
+  const [scope, setScope] = useState(initialScope)
   return (
     <Modal title={t('匯出圖片')} close={close} busy={busy}>
       <label>
@@ -57,5 +57,5 @@ export function ExportDialog({
         </button>
       </div>
     </Modal>
-  );
+  )
 }

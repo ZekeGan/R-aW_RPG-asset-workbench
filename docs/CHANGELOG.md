@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.7.24 | 2026-12-12 | Prettier 改為不寫行尾分號並重新排版；打包結果與改動前逐位元組相同 | [UPDATE](updates/UPDATE_0.7.24.md) |
 | 0.7.23 | 2026-12-12 | oxlint 改用 React＋TypeScript 通用規則組合並處理所有警告，提交前有警告也擋；修正 0.7.21 搬檔後標題列標誌不顯示 | [UPDATE](updates/UPDATE_0.7.23.md) |
 | 0.7.22 | 2026-12-12 | 拆開 1525 行的 Workbench.tsx：頁面共用狀態留在 Workbench，開啟中專案的狀態與動作移到 useWorkspace，輪詢與重複邏輯改成自訂 hook，畫面拆成元件；畫面與行為不變 | [UPDATE](updates/UPDATE_0.7.22.md) |
 | 0.7.21 | 2026-12-12 | src/ 依功能分資料夾（app、features、shared、styles），只搬檔案與改 import，行為不變 | [UPDATE](updates/UPDATE_0.7.21.md) |
