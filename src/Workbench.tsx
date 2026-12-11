@@ -14,8 +14,8 @@ import type {
   ImportDraft,
   Preview,
 } from './contracts';
-import s from './workbench.module.css';
-import l from './layout.module.css';
+import common from './workbench.module.css';
+import layout from './layout.module.css';
 import { BatchPanel } from './BatchPanel';
 import { Icon, Modal, ImageViewer, Menu, Toast, value, type ToastState } from './ui';
 import { UploadDialog } from './UploadDialog';
@@ -40,7 +40,7 @@ function ProjectCover({ project }: { project: Project }) {
     };
   }, [project]);
   return (
-    <div className={s.cover}>
+    <div className={common.cover}>
       {src ? <img src={src} alt={project.name + t(' 專案封面')} /> : <Icon name="image" />}
       <span>{project.engine}</span>
     </div>
@@ -76,9 +76,9 @@ function ScanMeter({ progress }: { progress: ScanProgress }) {
   const { processed, total, errors } = progress,
     n = (x: number) => x.toLocaleString(getLocale());
   return (
-    <div className={l.meter}>
+    <div className={layout.meter}>
       <div
-        className={l.meterTrack}
+        className={layout.meterTrack}
         role="progressbar"
         aria-label={t('掃描進度')}
         aria-valuemin={0}
@@ -86,7 +86,7 @@ function ScanMeter({ progress }: { progress: ScanProgress }) {
         aria-valuenow={total ? processed : undefined}
       >
         <div
-          className={l.meterFill}
+          className={layout.meterFill}
           data-indeterminate={total ? undefined : ''}
           style={total ? { width: `${Math.min(100, (processed / total) * 100)}%` } : undefined}
         />
@@ -561,7 +561,7 @@ export default function Workbench() {
   ];
   return (
     <div
-      className={s.app}
+      className={common.app}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -599,14 +599,14 @@ export default function Workbench() {
       >
         {project ? (
           <>
-            <span className={l.projectName} title={project.name} data-tauri-drag-region>
+            <span className={layout.projectName} title={project.name} data-tauri-drag-region>
               {project.name}
             </span>
             {!batch && (
               <>
                 {compact.searchIcon && !searchOpen && !search ? (
                   <button
-                    className={l.barIcon}
+                    className={layout.barIcon}
                     aria-label={t('搜尋檔名（Ctrl+F）')}
                     title={t('搜尋檔名（Ctrl+F）')}
                     onClick={() => setSearchOpen(true)}
@@ -614,7 +614,7 @@ export default function Workbench() {
                     <Icon name="search" />
                   </button>
                 ) : (
-                  <label className={l.search}>
+                  <label className={layout.search}>
                     <Icon name="search" size={16} />
                     <input
                       ref={searchBox}
@@ -629,7 +629,7 @@ export default function Workbench() {
                 )}
                 {compact.tabsSelect ? (
                   <select
-                    className={l.statusSelect}
+                    className={layout.statusSelect}
                     aria-label={t('狀態篩選')}
                     value={status}
                     onChange={(e) => setStatus(e.target.value as Status)}
@@ -641,13 +641,13 @@ export default function Workbench() {
                     ))}
                   </select>
                 ) : (
-                  <div className={l.segmented} role="tablist" aria-label={t('狀態篩選')}>
+                  <div className={layout.segmented} role="tablist" aria-label={t('狀態篩選')}>
                     {status_tabs.map(([key, label]) => (
                       <button
                         key={key}
                         role="tab"
                         aria-selected={status === key}
-                        className={status === key ? s.active : ''}
+                        className={status === key ? common.active : ''}
                         onClick={() => setStatus(key)}
                       >
                         {label}
@@ -657,7 +657,7 @@ export default function Workbench() {
                 )}
                 {!compact.batchInMenu && (
                   <button
-                    className={compact.batchIcon ? l.barIcon : l.barButton}
+                    className={compact.batchIcon ? layout.barIcon : layout.barButton}
                     aria-label={t('批量匯入')}
                     title={compact.batchIcon ? t('批量匯入') : undefined}
                     disabled={locked}
@@ -701,14 +701,14 @@ export default function Workbench() {
                 />
               </>
             )}
-            {busy && <small className={l.busy}>{t('處理中…')}</small>}
+            {busy && <small className={layout.busy}>{t('處理中…')}</small>}
           </>
         ) : (
           !creating && <LocaleSelect />
         )}
       </TitleBar>
       {storage.blocked && (
-        <div className={s.storageError} role="alert">
+        <div className={common.storageError} role="alert">
           <strong>{t('儲存失敗，修改已鎖定')}</strong>
           <span>{storage.error && t(storage.error)}</span>
           <button
@@ -747,10 +747,10 @@ export default function Workbench() {
         failed={showError}
       />{' '}
       {creating ? (
-        <main className={s.home}>
-          <div className={s.createPage}>
+        <main className={common.home}>
+          <div className={common.createPage}>
             <h1>{t('建立新遊戲專案')}</h1>
-            <section className={s.createCard}>
+            <section className={common.createCard}>
               <label>
                 {t('專案名稱')}
                 <input
@@ -763,8 +763,8 @@ export default function Workbench() {
                 />
               </label>
               <label>{t('遊戲資料夾')}</label>
-              <div className={s.folderPicker}>
-                <span className={s.path}>{candidate?.root || t('尚未選擇遊戲資料夾')}</span>
+              <div className={common.folderPicker}>
+                <span className={common.path}>{candidate?.root || t('尚未選擇遊戲資料夾')}</span>
                 <button
                   disabled={busy || storage.blocked}
                   onClick={() =>
@@ -787,8 +787,8 @@ export default function Workbench() {
                 </button>
               </div>
               {candidate && (
-                <div className={s.detected}>
-                  <strong className={l.withIcon}>
+                <div className={common.detected}>
+                  <strong className={layout.withIcon}>
                     <Icon name="check" />
                     {t('已辨識 RPG Maker')} {candidate.engine}
                   </strong>
@@ -798,7 +798,7 @@ export default function Workbench() {
                 </div>
               )}
               {busy && progress?.running && <ScanMeter progress={progress} />}
-              <div className={s.modalActions}>
+              <div className={common.modalActions}>
                 {busy && progress?.running ? (
                   <button onClick={() => void api.catalog.cancel()}>{t('取消掃描')}</button>
                 ) : (
@@ -807,7 +807,7 @@ export default function Workbench() {
                   </button>
                 )}
                 <button
-                  className={s.primary}
+                  className={common.primary}
                   disabled={busy || storage.blocked || !candidate}
                   onClick={() => void create()}
                 >
@@ -819,11 +819,11 @@ export default function Workbench() {
           </div>
         </main>
       ) : !project ? (
-        <main className={s.home}>
-          <div className={s.pageHeading}>
+        <main className={common.home}>
+          <div className={common.pageHeading}>
             <h1>{t('遊戲專案')}</h1>
             <button
-              className={s.primary}
+              className={common.primary}
               disabled={busy}
               onClick={() => {
                 setName('');
@@ -836,9 +836,9 @@ export default function Workbench() {
               {t('建立專案')}
             </button>
           </div>
-          <div className={s.cards}>
+          <div className={common.cards}>
             {projects.map((p) => (
-              <section className={s.card} key={p.id}>
+              <section className={common.card} key={p.id}>
                 <ProjectCover project={p} />
                 <h2>{p.name}</h2>
                 <p title={p.root}>
@@ -846,9 +846,9 @@ export default function Workbench() {
                   {p.root}
                 </p>
                 <small>{labels[p.status]}</small>
-                <div className={s.cardActions}>
+                <div className={common.cardActions}>
                   <button
-                    className={s.primary}
+                    className={common.primary}
                     disabled={busy || p.status === 'deleting'}
                     onClick={() => void openProject(p)}
                   >
@@ -856,7 +856,7 @@ export default function Workbench() {
                     <Icon name="arrowRight" />
                   </button>
                   <button
-                    className={s.danger}
+                    className={common.danger}
                     disabled={busy || storage.blocked}
                     onClick={() => (p.status === 'deleting' ? setDeleting(p) : void trash(p))}
                   >
@@ -867,20 +867,22 @@ export default function Workbench() {
             ))}
           </div>
           {!projects.length && (
-            <div className={`${s.blank} ${l.emptyDrop}`}>
+            <div className={`${common.blank} ${layout.emptyDrop}`}>
               <strong>{t('尚無遊戲專案。')}</strong>
               <span>{t('把遊戲資料夾拖到這裡，或按「建立專案」')}</span>
             </div>
           )}
           {trashed.length > 0 && (
-            <details className={l.trash}>
+            <details className={layout.trash}>
               <summary>
                 <Icon name="chevronRight" size={14} />
                 {t('最近刪除（{0}）', [trashed.length])}
               </summary>
-              <p className={l.trashNote}>{t('保留 30 天，之後自動永久刪除。遊戲不受影響。')}</p>
+              <p className={layout.trashNote}>
+                {t('保留 30 天，之後自動永久刪除。遊戲不受影響。')}
+              </p>
               {trashed.map((p) => (
-                <div className={l.trashRow} key={p.id}>
+                <div className={layout.trashRow} key={p.id}>
                   <div>
                     <strong>{p.name}</strong>
                     <small title={p.root}>
@@ -895,7 +897,7 @@ export default function Workbench() {
                     {t('還原')}
                   </button>
                   <button
-                    className={s.danger}
+                    className={common.danger}
                     disabled={busy || storage.blocked}
                     onClick={() => setDeleting(p)}
                   >
@@ -908,7 +910,7 @@ export default function Workbench() {
         </main>
       ) : (
         <div
-          className={l.workspace}
+          className={layout.workspace}
           data-panel={panel && focused && !batch ? 'open' : 'closed'}
           style={
             {
@@ -918,7 +920,7 @@ export default function Workbench() {
           }
         >
           <div
-            className={l.sideResizer}
+            className={layout.sideResizer}
             role="separator"
             aria-orientation="vertical"
             aria-label={t('調整資料夾欄寬度')}
@@ -937,7 +939,7 @@ export default function Workbench() {
               window.addEventListener('pointerup', up);
             }}
           />
-          <aside className={s.sidebar}>
+          <aside className={common.sidebar}>
             <Sidebar
               key={project.id}
               projectId={project.id}
@@ -974,9 +976,9 @@ export default function Workbench() {
               }}
             />
           ) : (
-            <main className={l.work}>
-              <div className={l.listHead}>
-                <label className={l.selectAll}>
+            <main className={layout.work}>
+              <div className={layout.listHead}>
+                <label className={layout.selectAll}>
                   <input
                     type="checkbox"
                     aria-label={t('全選目前篩選結果')}
@@ -989,7 +991,7 @@ export default function Workbench() {
                   <span>{t('{0} 張', [filtered.length])}</span>
                 </h1>
                 {selected.length > 0 ? (
-                  <div className={l.selectionActions}>
+                  <div className={layout.selectionActions}>
                     <span>{t('已選 {0} 張', [selected.length])}</span>
                     <button
                       disabled={!groups.length || locked}
@@ -1018,7 +1020,7 @@ export default function Workbench() {
                   </div>
                 ) : (
                   group && (
-                    <div className={l.selectionActions}>
+                    <div className={layout.selectionActions}>
                       <button disabled={locked} onClick={() => setAddingAssets(true)}>
                         <Icon name="plus" />
                         {t('新增素材')}
@@ -1033,7 +1035,7 @@ export default function Workbench() {
                         {t('重新命名群組')}
                       </button>
                       <button
-                        className={s.danger}
+                        className={common.danger}
                         disabled={locked}
                         onClick={() => setGroupAction('delete')}
                       >
@@ -1043,7 +1045,7 @@ export default function Workbench() {
                   )
                 )}
                 {focused && !panel && (
-                  <button className={l.iconButton} onClick={() => setPanel(true)}>
+                  <button className={layout.iconButton} onClick={() => setPanel(true)}>
                     <Icon name="chevronLeft" size={16} />
                     {t('檢視面板')}
                   </button>
@@ -1051,7 +1053,7 @@ export default function Workbench() {
               </div>
               <div
                 ref={list}
-                className={l.list}
+                className={layout.list}
                 data-testid="asset-list"
                 data-bg={background}
                 style={{ '--preview-color': color } as React.CSSProperties}
@@ -1065,7 +1067,7 @@ export default function Workbench() {
                     <article
                       key={a.id}
                       data-row={a.id}
-                      className={`${l.row} ${a.id === current ? l.current : ''}`}
+                      className={`${layout.row} ${a.id === current ? layout.current : ''}`}
                       onClick={(e) => {
                         if ((e.target as HTMLElement).closest('input')) return;
                         setCurrent(a.id);
@@ -1085,24 +1087,24 @@ export default function Workbench() {
                       />
                       <Thumbnail
                         asset={a}
-                        className={l.thumb}
+                        className={layout.thumb}
                         onOpen={() => void openImage(a, null)}
                       />
-                      <div className={l.rowName} title={a.path}>
+                      <div className={layout.rowName} title={a.path}>
                         <strong>
                           {fileName(a.path)}
                           {sameName.has(fileName(a.path)) && (
-                            <small className={l.rowFolder}>{folderOf(a.path)}</small>
+                            <small className={layout.rowFolder}>{folderOf(a.path)}</small>
                           )}
                         </strong>
                         <small>
                           {a.error ? (
-                            <span className={s.warning}>{t(a.error)}</span>
+                            <span className={common.warning}>{t(a.error)}</span>
                           ) : (
                             `${a.width} × ${a.height}`
                           )}
                           {active && active.differences !== '[]' && (
-                            <span className={`${s.warning} ${l.withIcon}`}>
+                            <span className={`${common.warning} ${layout.withIcon}`}>
                               {' · '}
                               <Icon name="alert" size={14} />
                               {t('規格不同')}
@@ -1111,7 +1113,7 @@ export default function Workbench() {
                         </small>
                       </div>
                       <div
-                        className={l.drop}
+                        className={layout.drop}
                         data-drop-asset={a.id}
                         title={t('把圖片拖到這裡替換')}
                         onDragOver={(e) => e.preventDefault()}
@@ -1121,21 +1123,21 @@ export default function Workbench() {
                           <Thumbnail
                             asset={a}
                             version={active.id}
-                            className={l.thumb}
+                            className={layout.thumb}
                             onOpen={() => void openImage(a, active.id)}
                           />
                         ) : st?.deployed ? (
                           <Thumbnail
                             asset={a}
-                            className={l.thumb}
+                            className={layout.thumb}
                             onOpen={() => void openImage(a, null)}
                           />
                         ) : (
-                          <span className={l.dropHint}>{t('拖入替換圖')}</span>
+                          <span className={layout.dropHint}>{t('拖入替換圖')}</span>
                         )}
                       </div>
                       <span
-                        className={`${l.chip} ${a.error ? l.chipError : pending ? l.chipPending : deployed ? l.chipGame : ''}`}
+                        className={`${layout.chip} ${a.error ? layout.chipError : pending ? layout.chipPending : deployed ? layout.chipGame : ''}`}
                       >
                         {a.error
                           ? t('無法讀取')
@@ -1148,15 +1150,15 @@ export default function Workbench() {
                     </article>
                   );
                 })}
-                {!shown.length && <div className={s.blank}>{t('目前範圍沒有素材')}</div>}
-                {shown.length < filtered.length && <div ref={more} className={l.more} />}
+                {!shown.length && <div className={common.blank}>{t('目前範圍沒有素材')}</div>}
+                {shown.length < filtered.length && <div ref={more} className={layout.more} />}
               </div>
             </main>
           )}
           {panel && focused && !batch && (
             <>
               <div
-                className={l.resizer}
+                className={layout.resizer}
                 role="separator"
                 aria-orientation="vertical"
                 aria-label={t('調整檢視面板寬度')}
@@ -1194,14 +1196,14 @@ export default function Workbench() {
           )}
         </div>
       )}
-      <footer className={l.tray}>
-        <span className={l.trayMessage} role="status">
+      <footer className={layout.tray}>
+        <span className={layout.trayMessage} role="status">
           {message}
         </span>
         {project && !creating && (
           <>
             {!availability.online && (
-              <span className={l.trayAlert} role="alert">
+              <span className={layout.trayAlert} role="alert">
                 {availability.error ? t(availability.error) : t('正在檢查遊戲位置…')}
                 <button disabled={locked} onClick={() => setSettings(true)}>
                   {t('重新連結')}
@@ -1209,14 +1211,14 @@ export default function Workbench() {
               </span>
             )}
             {!scanned && (
-              <span className={l.trayAlert} role="alert">
+              <span className={layout.trayAlert} role="alert">
                 {t('第一次掃描沒有完成，請刪除專案後重新建立')}
                 <button disabled={locked} onClick={() => setDeleting(project)}>
                   {t('刪除專案…')}
                 </button>
               </span>
             )}
-            <span className={`${l.dot} ${pendingIds.length ? l.dotPending : ''}`} />
+            <span className={`${layout.dot} ${pendingIds.length ? layout.dotPending : ''}`} />
             <strong>
               {openOps
                 ? t('有未完成的操作')
@@ -1225,7 +1227,7 @@ export default function Workbench() {
                   : t('沒有待套用')}
             </strong>
             <button
-              className={s.primary}
+              className={common.primary}
               disabled={
                 locked || !availability.online || (!openOps && (!pendingIds.length || !scanned))
               }
@@ -1287,7 +1289,7 @@ export default function Workbench() {
       )}
       {scanPlan && project && (
         <Modal title={t('確認掃描差異')} busy={busy} close={() => setScanPlan(null)}>
-          <div className={l.scanPlan}>
+          <div className={layout.scanPlan}>
             {(['added', 'changed', 'missing'] as const).map((kind) => (
               <details key={kind} open={kind === 'added'}>
                 <summary>
@@ -1309,15 +1311,15 @@ export default function Workbench() {
             ))}
           </div>
           {busy && (
-            <div className={s.scanFeedback} role="status" aria-live="polite">
-              <span className={s.spinner} aria-hidden="true" />
+            <div className={common.scanFeedback} role="status" aria-live="polite">
+              <span className={common.spinner} aria-hidden="true" />
               <div>
                 <strong>{t('掃描中…')}</strong>
                 {progress?.running && <ScanMeter progress={progress} />}
               </div>
             </div>
           )}
-          <div className={s.modalActions}>
+          <div className={common.modalActions}>
             {busy && progress?.running ? (
               <button onClick={() => void api.catalog.cancel()}>{t('取消掃描')}</button>
             ) : (
@@ -1326,7 +1328,7 @@ export default function Workbench() {
               </button>
             )}
             <button
-              className={s.primary}
+              className={common.primary}
               disabled={busy}
               onClick={() => {
                 if (busy) return;
@@ -1377,12 +1379,12 @@ export default function Workbench() {
               <option value="active">{t('選用版本（無選用則原圖）')}</option>
             </select>
           </label>
-          <div className={s.modalActions}>
+          <div className={common.modalActions}>
             <button disabled={busy} onClick={() => setExporting(false)}>
               {t('取消')}
             </button>
             <button
-              className={s.primary}
+              className={common.primary}
               disabled={busy || (exportScope === 'selected' && !selected.length)}
               onClick={() =>
                 void (async () => {
@@ -1461,12 +1463,12 @@ export default function Workbench() {
           ) : (
             <p>{currentGroup?.name}</p>
           )}
-          <div className={s.modalActions}>
+          <div className={common.modalActions}>
             <button disabled={busy} onClick={() => setGroupAction(null)}>
               {t('取消')}
             </button>
             <button
-              className={groupAction === 'delete' ? s.danger : s.primary}
+              className={groupAction === 'delete' ? common.danger : common.primary}
               disabled={
                 busy ||
                 ((groupAction === 'create' || groupAction === 'rename') && !groupName.trim())

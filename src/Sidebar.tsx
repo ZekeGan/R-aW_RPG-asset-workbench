@@ -2,8 +2,8 @@ import { t } from './i18n';
 import React, { useState } from 'react';
 import type { Asset, Group } from './contracts';
 import { Icon } from './ui';
-import s from './workbench.module.css';
-import l from './layout.module.css';
+import common from './workbench.module.css';
+import layout from './layout.module.css';
 export function Sidebar({
   projectId,
   assets,
@@ -60,11 +60,11 @@ export function Sidebar({
       g = ids.filter((id) => liveSet.has(id)).length;
     return (
       <span
-        className={l.counts}
+        className={layout.counts}
         title={p || g ? t('{0} 張待套用、{1} 張遊戲中', [p, g]) : undefined}
       >
-        {p > 0 && <span className={l.badge}>{p}</span>}
-        {g > 0 && <span className={l.badgeLive}>{g}</span>}
+        {p > 0 && <span className={layout.badge}>{p}</span>}
+        {g > 0 && <span className={layout.badgeLive}>{g}</span>}
         <small>{ids.length}</small>
       </span>
     );
@@ -73,7 +73,7 @@ export function Sidebar({
   return (
     <>
       <button
-        className={s.sectionToggle}
+        className={common.sectionToggle}
         aria-expanded={!closed.includes('originals')}
         onClick={() => toggle('originals')}
       >
@@ -82,7 +82,7 @@ export function Sidebar({
       </button>
       {!closed.includes('originals') && (
         <>
-          <button className={!folder && !group ? s.active : ''} onClick={() => choose('', '')}>
+          <button className={!folder && !group ? common.active : ''} onClick={() => choose('', '')}>
             <Icon name="folder" />
             {t('全部素材')}
             {counts(assets.map((a) => a.id))}
@@ -96,13 +96,13 @@ export function Sidebar({
               const children = folders.some((x) => x.startsWith(f + '/'));
               return (
                 <div
-                  className={s.folderBranch}
+                  className={common.folderBranch}
                   key={f}
                   style={{ paddingLeft: Math.min(3, f.split('/').length - 1) * 10 }}
                 >
                   {children ? (
                     <button
-                      className={s.treeToggle}
+                      className={common.treeToggle}
                       aria-label={t('展開收合 {0}', [f])}
                       aria-expanded={!closed.includes(f)}
                       onClick={() => toggle(f)}
@@ -110,15 +110,15 @@ export function Sidebar({
                       {arrow(!closed.includes(f))}
                     </button>
                   ) : (
-                    <span className={s.treeSpacer} />
+                    <span className={common.treeSpacer} />
                   )}
                   <button
                     title={f}
-                    className={folder === f ? s.active : ''}
+                    className={folder === f ? common.active : ''}
                     onClick={() => choose(f, '')}
                   >
                     <Icon name="folder" />
-                    <span className={s.folderName}>{f.split('/').pop()}</span>
+                    <span className={common.folderName}>{f.split('/').pop()}</span>
                     {counts(assets.filter((a) => a.path.startsWith(f + '/')).map((a) => a.id))}
                   </button>
                 </div>
@@ -128,7 +128,7 @@ export function Sidebar({
       )}
       <hr />
       <button
-        className={s.sectionToggle}
+        className={common.sectionToggle}
         aria-expanded={!closed.includes('groups')}
         onClick={() => toggle('groups')}
       >
@@ -140,11 +140,11 @@ export function Sidebar({
           {groups.map((g) => (
             <button
               key={g.id}
-              className={group === g.id ? s.active : ''}
+              className={group === g.id ? common.active : ''}
               onClick={() => choose('', g.id)}
             >
               <Icon name="group" />
-              <span className={s.folderName}>{g.name}</span>
+              <span className={common.folderName}>{g.name}</span>
               {counts(g.assetIds)}
             </button>
           ))}
