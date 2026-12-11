@@ -29,6 +29,8 @@ export interface Asset {
 export interface ScanProgress {
   running: boolean;
   processed: number;
+  /** Files this scan will process; 0 while folders are still being listed. */
+  total: number;
   errors: number;
   current: string;
 }
