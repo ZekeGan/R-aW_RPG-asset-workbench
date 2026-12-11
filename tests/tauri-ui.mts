@@ -59,6 +59,14 @@ await writeFile(join(game, 'img/pictures/a.png'), image(255, 0, 0));
 if (process.env.RAW_UI_SHOT)
   for (let i = 0; i < 1500; i++) await writeFile(join(game, `img/pictures/z${i}.png`), image(0, 0, 255));
 await writeFile(replacement, image(0, 255, 0));
+// Batch import: a folder with the same relative paths as many game images, so every row pairs by itself.
+const batchSource = join(root, 'batch'),
+  batchRows = 12;
+await mkdir(join(batchSource, 'img/pictures'), { recursive: true });
+for (let i = 0; i < batchRows; i++) {
+  await writeFile(join(game, `img/pictures/b${i}.png`), image(255, 255, 0));
+  await writeFile(join(batchSource, `img/pictures/b${i}.png`), image(0, 255, 255));
+}
 await writeFile(answers, '');
 /** Queue the answer for the next native dialog. */
 const answer = (line: string) => appendFile(answers, line + '\n');
@@ -157,6 +165,15 @@ try {
     await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-narrow.png') });
     if (size) await page.setViewportSize(size);
   }
+
+  step('batch import checks every row by itself, none stays on "Checking…"');
+  await button('批量匯入').click();
+  await answer(batchSource);
+  await button('選擇圖片資料夾').click();
+  await page.getByRole('tab', { name: `全部 ${batchRows}` }).waitFor();
+  await page.getByRole('tab', { name: `已就緒 ${batchRows}` }).waitFor();
+  if (await page.getByText('另有操作正在執行，請稍候').count()) throw Error('batch checks collided with another command');
+  await button('返回工作臺').click();
 
   step('the logo goes back to the project list');
   await button('回到專案首頁').click();
