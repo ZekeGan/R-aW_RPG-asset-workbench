@@ -21,8 +21,9 @@ use serde::Serialize;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
+use std::time::{Duration, Instant};
 
 /// Scan progress for the UI (`ScanProgress` in contracts.ts).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -142,6 +143,64 @@ pub fn inspect_image(path: &str, engine: Engine, key: Option<&str>, bytes: &[u8]
     validate_png(&decode_game(bytes, path, key)?, &name, false)
 }
 
+/// Where a scan reads from. `expected` holds a confirmed rescan's hashes: a file that no
+/// longer matches aborts the scan instead of becoming an asset error.
+struct Source<'h> {
+    root: PathBuf,
+    engine: Engine,
+    key: Option<String>,
+    expected: Option<&'h HashMap<String, String>>,
+}
+
+/// One scanned file, ready to register.
+enum Checked {
+    Stored { path: String, asset_id: String, hash: String, info: ImageInfo },
+    Invalid { path: String, error: String },
+}
+
+impl Checked {
+    fn path(&self) -> &str {
+        match self {
+            Checked::Stored { path, .. } | Checked::Invalid { path, .. } => path,
+        }
+    }
+}
+
+/// Read, validate and back up one game image (runs on a scan worker, so no database access).
+/// `Err` aborts the scan: storage failures, or a confirmed rescan whose source changed.
+fn check_one(source: &Source, folder: &Path, path: &str) -> Result<Checked> {
+    let read = || stable_read(&confined(&source.root, path)?, MAX_BYTES);
+    let checked = match source.expected {
+        // A confirmed rescan: the file must still be what the plan hashed.
+        Some(expected) => {
+            let bytes = read()?;
+            let hash = sha256_hex(&bytes);
+            if Some(&hash) != expected.get(path) {
+                bail!("新增來源已變更：{path}");
+            }
+            inspect_image(path, source.engine, source.key.as_deref(), &bytes).map(|info| (bytes, hash, info))
+        }
+        // A first scan: read it again after decoding, so a file changed meanwhile is not kept.
+        None => (|| {
+            let bytes = read()?;
+            let info = inspect_image(path, source.engine, source.key.as_deref(), &bytes)?;
+            if read()? != bytes {
+                bail!("掃描時來源變更，未建立基準");
+            }
+            let hash = sha256_hex(&bytes);
+            Ok((bytes, hash, info))
+        })(),
+    };
+    match checked {
+        Ok((bytes, hash, info)) => {
+            let asset_id = crate::new_id();
+            write_new_verified(&folder.join(format!("{asset_id}.png")), &bytes, "原始備份驗證失敗")?;
+            Ok(Checked::Stored { path: path.to_string(), asset_id, hash, info })
+        }
+        Err(e) => Ok(Checked::Invalid { path: path.to_string(), error: message(&e) }),
+    }
+}
+
 pub struct Scanner<'a> {
     store: &'a Store,
     data_root: &'a Path,
@@ -168,26 +227,86 @@ impl<'a> Scanner<'a> {
         Ok(())
     }
 
-    fn record_error(&self, project_id: &str, path: &str, error: &str) -> Result<()> {
-        self.conn().execute(
-            "INSERT INTO assets(id,project_id,path,error) VALUES(?,?,?,?)",
-            [&crate::new_id(), project_id, path, error],
-        )?;
-        self.state.control.errors.fetch_add(1, Ordering::Relaxed);
+    /// Register checked files in one transaction. A synchronous SQLite commit per file was the
+    /// slowest part of a scan; every backup listed here is already flushed to disk.
+    fn register(&self, project_id: &str, batch: &mut Vec<Checked>) -> Result<()> {
+        if batch.is_empty() {
+            return Ok(());
+        }
+        let tx = self.conn().unchecked_transaction()?;
+        for c in batch.drain(..) {
+            match c {
+                Checked::Stored { path, asset_id, hash, info } => tx.execute(
+                    "INSERT INTO assets(id,project_id,path,hash,width,height,alpha) VALUES(?,?,?,?,?,?,?)",
+                    rusqlite::params![asset_id, project_id, path, hash, info.width, info.height, info.has_alpha as u8],
+                )?,
+                Checked::Invalid { path, error } => tx.execute(
+                    "INSERT INTO assets(id,project_id,path,error) VALUES(?,?,?,?)",
+                    [&crate::new_id(), project_id, &path, &error],
+                )?,
+            };
+        }
+        tx.commit()?;
         Ok(())
     }
 
-    /// Keep verified game bytes as the fixed original and register the asset.
-    /// Storage failures abort the scan instead of being disguised as invalid images.
-    fn store_original(&self, project_id: &str, folder: &Path, path: &str, bytes: &[u8], info: &ImageInfo) -> Result<()> {
-        let asset_id = crate::new_id();
-        write_new_verified(&folder.join(format!("{asset_id}.png")), bytes, "原始備份驗證失敗")?;
-        self.conn().execute(
-            "INSERT INTO assets(id,project_id,path,hash,width,height,alpha) VALUES(?,?,?,?,?,?,?)",
-            rusqlite::params![asset_id, project_id, path, sha256_hex(bytes), info.width, info.height, info.has_alpha as u8],
-        )?;
-        self.state.control.processed.fetch_add(1, Ordering::Relaxed);
-        Ok(())
+    /// Check and back up `paths` on several threads, registering them in batches.
+    ///
+    /// Each worker reads, decodes and hashes a file, then writes, flushes and re-reads its
+    /// backup before reporting it, so a database row never points at a backup that is not on
+    /// disk. Storage failures (and, for a confirmed rescan, a source that changed since the
+    /// plan) abort the scan; files already reported are still registered, so it can resume.
+    fn back_up(&self, project_id: &str, source: &Source, folder: &Path, paths: &[String]) -> Result<()> {
+        let control = &self.state.control;
+        let next = AtomicUsize::new(0);
+        let stop = AtomicBool::new(false);
+        let threads = std::thread::available_parallelism().map_or(2, |n| n.get() * 2).clamp(2, 16);
+        std::thread::scope(|scope| {
+            let (tx, rx) = mpsc::channel::<Result<Checked>>();
+            for _ in 0..threads {
+                let tx = tx.clone();
+                let (next, stop) = (&next, &stop);
+                scope.spawn(move || {
+                    while !stop.load(Ordering::Relaxed) && !control.is_cancelled() {
+                        let Some(path) = paths.get(next.fetch_add(1, Ordering::Relaxed)) else { break };
+                        let checked = check_one(source, folder, path);
+                        let fatal = checked.is_err();
+                        if tx.send(checked).is_err() || fatal {
+                            stop.store(true, Ordering::Relaxed);
+                            break;
+                        }
+                    }
+                });
+            }
+            drop(tx);
+            let mut batch = Vec::new();
+            let mut flushed = Instant::now();
+            let mut failure = None;
+            for checked in rx {
+                match checked {
+                    Ok(c) => {
+                        control.set_current(c.path());
+                        if matches!(c, Checked::Invalid { .. }) {
+                            control.errors.fetch_add(1, Ordering::Relaxed);
+                        }
+                        control.processed.fetch_add(1, Ordering::Relaxed);
+                        batch.push(c);
+                        if batch.len() >= 200 || flushed.elapsed() > Duration::from_secs(2) {
+                            if let Err(e) = self.register(project_id, &mut batch) {
+                                stop.store(true, Ordering::Relaxed);
+                                return Err(e);
+                            }
+                            flushed = Instant::now();
+                        }
+                    }
+                    Err(e) => {
+                        failure.get_or_insert(e);
+                    }
+                }
+            }
+            self.register(project_id, &mut batch)?;
+            failure.map_or(Ok(()), Err)
+        })
     }
 
     fn set_status(&self, id: &str, status: ProjectStatus) -> Result<()> {
@@ -241,8 +360,18 @@ impl<'a> Scanner<'a> {
             "INSERT INTO project_codecs VALUES(?,?,?)",
             rusqlite::params![id, game.encryption_key, game.system_hash],
         )?;
-        self.visit(&game, &id, &folder, "img")?;
+        let (mut paths, mut problems) = (vec![], vec![]);
+        self.visit(&game, "img", &mut paths, &mut problems)?;
         let control = &self.state.control;
+        control.errors.fetch_add(problems.len() as u64, Ordering::Relaxed);
+        self.register(&id, &mut problems)?;
+        let source = Source {
+            root: game.root.clone(),
+            engine: game.engine,
+            key: game.encryption_key.clone(),
+            expected: None,
+        };
+        self.back_up(&id, &source, &folder, &paths)?;
         let status = if control.is_cancelled() {
             ProjectStatus::Cancelled
         } else if control.errors.load(Ordering::Relaxed) > 0 {
@@ -254,50 +383,31 @@ impl<'a> Scanner<'a> {
         catalog::project(self.conn(), &id)
     }
 
-    /// First-scan walk. Unreadable folders and links become asset errors; the walk goes on.
-    fn visit(&self, game: &GameInfo, id: &str, folder: &Path, rel: &str) -> Result<()> {
+    /// First-scan walk: collect image paths. Unreadable folders and links become asset errors;
+    /// the walk goes on.
+    fn visit(&self, game: &GameInfo, rel: &str, paths: &mut Vec<String>, problems: &mut Vec<Checked>) -> Result<()> {
         let control = &self.state.control;
         if control.is_cancelled() {
             return Ok(());
         }
         let entries = match confined(&game.root, rel).and_then(|dir| Ok(fs::read_dir(dir)?)) {
             Ok(entries) => entries,
-            Err(e) => return self.record_error(id, rel, &message(&e)),
-        };
-        for entry in entries {
-            if control.is_cancelled() {
+            Err(e) => {
+                problems.push(Checked::Invalid { path: rel.to_string(), error: message(&e) });
                 return Ok(());
             }
+        };
+        for entry in entries {
             let entry = entry?;
             let path = format!("{rel}/{}", entry.file_name().to_string_lossy());
-            control.set_current(&path);
             let kind = entry.file_type()?;
             if kind.is_symlink() {
-                self.record_error(id, &path, "跳過符號連結／接合點")?;
-                continue;
-            }
-            if kind.is_dir() {
-                self.visit(game, id, folder, &path)?;
-                continue;
-            }
-            if !is_game_image(&path) {
-                continue;
-            }
-            let checked = (|| -> Result<(Vec<u8>, ImageInfo)> {
-                let bytes = stable_read(&confined(&game.root, &path)?, MAX_BYTES)?;
-                let info = inspect_image(&path, game.engine, game.encryption_key.as_deref(), &bytes)?;
-                let current = stable_read(&confined(&game.root, &path)?, MAX_BYTES)?;
-                if sha256_hex(&current) != sha256_hex(&bytes) {
-                    bail!("掃描時來源變更，未建立基準");
-                }
-                Ok((bytes, info))
-            })();
-            match checked {
-                Ok((bytes, info)) => self.store_original(id, folder, &path, &bytes, &info)?,
-                Err(e) => {
-                    self.record_error(id, &path, &message(&e))?;
-                    control.processed.fetch_add(1, Ordering::Relaxed);
-                }
+                problems.push(Checked::Invalid { path, error: "跳過符號連結／接合點".into() });
+            } else if kind.is_dir() {
+                control.set_current(&path);
+                self.visit(game, &path, paths, problems)?;
+            } else if is_game_image(&path) {
+                paths.push(path);
             }
         }
         Ok(())
@@ -410,23 +520,8 @@ impl<'a> Scanner<'a> {
         let engine = catalog::project(self.conn(), id)?.engine;
         let key = catalog::codec(self.conn(), id)?.and_then(|c: Codec| c.key);
         let control = &self.state.control;
-        for path in &draft.plan.added {
-            if control.is_cancelled() {
-                break;
-            }
-            control.set_current(path);
-            let bytes = stable_read(&confined(root, path)?, MAX_BYTES)?;
-            if Some(&sha256_hex(&bytes)) != draft.hashes.get(path) {
-                bail!("新增來源已變更：{path}");
-            }
-            match inspect_image(path, engine, key.as_deref(), &bytes) {
-                Ok(info) => self.store_original(id, &folder, path, &bytes, &info)?,
-                Err(e) => {
-                    self.record_error(id, path, &message(&e))?;
-                    control.processed.fetch_add(1, Ordering::Relaxed);
-                }
-            }
-        }
+        let source = Source { root: root.to_path_buf(), engine, key, expected: Some(&draft.hashes) };
+        self.back_up(id, &source, &folder, &draft.plan.added)?;
         let status = if resume && control.is_cancelled() {
             ProjectStatus::Cancelled
         } else if catalog::assets(self.conn(), id)?.iter().any(|a| a.error.is_some()) {
@@ -494,6 +589,73 @@ mod tests {
     use crate::testing::{GameSpec, PNG, Workspace, copy_dir, read};
 
     const SAME: &[(&str, &[u8])] = &[("img/pictures/same.png", PNG), ("img/faces/same.png", PNG)];
+
+    /// Timing of a first scan on a generated game. Not part of the normal run:
+    /// `cargo test --release -p raw-core scan_benchmark -- --ignored --nocapture`
+    /// (`RAW_BENCH_IMAGES` sets the count, default 1000).
+    #[test]
+    #[ignore]
+    fn scan_benchmark() {
+        let count: usize = std::env::var("RAW_BENCH_IMAGES").ok().and_then(|n| n.parse().ok()).unwrap_or(1000);
+        // A 576×384 RGBA character sheet with noisy pixels (a few bits per channel), so the file
+        // is a realistic size and decoding does real work.
+        let (w, h) = (576u32, 384u32);
+        let mut seed = 0x9e37_79b9u32;
+        let pixels: Vec<u8> = (0..w * h * 4)
+            .map(|i| {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                if i % 4 == 3 { 255 } else { (seed as u8) & 0xe0 }
+            })
+            .collect();
+        let mut sheet = vec![];
+        let mut enc = png::Encoder::new(&mut sheet, w, h);
+        enc.set_color(png::ColorType::Rgba);
+        let mut writer = enc.write_header().unwrap();
+        writer.write_image_data(&pixels).unwrap();
+        writer.finish().unwrap();
+        let names: Vec<String> = (0..count).map(|i| format!("img/{}/s{i:04}.png", ["pictures", "faces"][i % 2])).collect();
+        let images: Vec<(&str, &[u8])> = names.iter().map(|n| (n.as_str(), sheet.as_slice())).collect();
+        let mut w = Workspace::new();
+        let game = w.game("bench", &GameSpec { encrypted: true, images: &images, ..Default::default() });
+        let started = std::time::Instant::now();
+        let p = w.scanner().create(&game, "", true).unwrap();
+        let elapsed = started.elapsed();
+        assert_eq!(p.status, ProjectStatus::Ready);
+        assert_eq!(w.assets(&p.id).len(), count);
+        println!(
+            "scan_benchmark: {count} images of {} KiB in {:.2} s ({:.1} ms/image)",
+            sheet.len() / 1024,
+            elapsed.as_secs_f64(),
+            elapsed.as_secs_f64() * 1000.0 / count as f64
+        );
+    }
+
+    #[test]
+    fn registers_every_file_across_batches_and_counts_invalid_ones() {
+        // More than one 200-file batch, with invalid images spread among valid ones.
+        let names: Vec<String> = (0..450).map(|i| format!("img/pictures/p{i:03}.png")).collect();
+        let images: Vec<(&str, &[u8])> =
+            names.iter().enumerate().map(|(i, n)| (n.as_str(), if i % 90 == 7 { &b"bad"[..] } else { PNG })).collect();
+        let mut w = Workspace::new();
+        let game = w.game("many", &GameSpec { images: &images, ..Default::default() });
+        let p = w.scanner().create(&game, "", true).unwrap();
+        assert_eq!(p.status, ProjectStatus::Warnings);
+        let assets = w.assets(&p.id);
+        assert_eq!(assets.len(), 450);
+        assert_eq!(assets.iter().filter(|a| a.error.is_some()).count(), 5);
+        assert_eq!(w.scan.control.progress().processed, 450);
+        assert_eq!(w.scan.control.progress().errors, 5);
+        let mut paths: Vec<&str> = assets.iter().map(|a| a.path.as_str()).collect();
+        paths.sort_unstable();
+        paths.dedup();
+        assert_eq!(paths.len(), 450);
+        // Every registered original is a complete backup of the game file.
+        for a in assets.iter().filter(|a| a.error.is_none()) {
+            assert_eq!(catalog::original(&w.store.conn, &w.data, &a.id).unwrap().info.sha256, sha256_hex(PNG));
+        }
+    }
 
     #[test]
     fn identifies_engines_wrapped_or_not_without_running_code() {
