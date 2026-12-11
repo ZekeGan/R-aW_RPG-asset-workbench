@@ -322,6 +322,27 @@ where
     .map_err(|e| e.to_string())?
 }
 
+/// Like [`read`], but only `locked` runs under the core lock; `unlocked` then runs with its result
+/// after the lock is released, so slow file and image work does not hold up other commands.
+pub async fn read_then<S, T, F, G>(shared: &Arc<Shared>, locked: F, unlocked: G) -> std::result::Result<T, String>
+where
+    S: Send + 'static,
+    T: Send + 'static,
+    F: FnOnce(&Shared, &mut Core) -> Result<S> + Send + 'static,
+    G: FnOnce(S) -> Result<T> + Send + 'static,
+{
+    let shared = Arc::clone(shared);
+    tauri::async_runtime::spawn_blocking(move || {
+        let found = {
+            let mut core = shared.lock();
+            locked(&shared, &mut core)
+        };
+        found.and_then(unlocked).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Run a write on a worker thread: refused while busy or while storage is failing; a
 /// storage failure it causes locks later writes.
 pub async fn write<T, F>(shared: &Arc<Shared>, f: F) -> std::result::Result<T, String>

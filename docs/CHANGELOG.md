@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.6.0-rust.11 | 2026-12-11 | 縮圖載入加速：畫面端快取、預覽不再完整解壓檢查、預覽移到鎖外限量平行、dev 版依賴最佳化（第一次進入 11.4 秒 → 1.5 秒，返回列表約 14 秒 → 2 毫秒） | [UPDATE_0.6.0-rust.11](updates/UPDATE_0.6.0-rust.11.md) |
 | 0.6.0-rust.10 | 2026-12-11 | rust-rewrite 合併進 main；文件改為單一分支寫法（Electron 與 Tauri 並存，驗收前 Electron 為發行對象） | [UPDATE_0.6.0-rust.10](updates/UPDATE_0.6.0-rust.10.md) |
 | 0.6.0-rust.9 | 2026-12-11 | （rust-rewrite 分支）合併 main 的改名與文件分類整理；Rust 文件搬進 architecture、releasing、updates，檢查腳本改用新路徑 | [UPDATE_0.6.0-rust.9](updates/UPDATE_0.6.0-rust.9.md) |
 | 0.6.0-rust.8 | 2026-12-11 | （rust-rewrite 分支）提交前 hook（typecheck、分層、版號、文件連結）與唯讀遊戲辨識工具 raw-detect | [UPDATE_0.6.0-rust.8](updates/UPDATE_0.6.0-rust.8.md) |

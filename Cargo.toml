@@ -3,6 +3,12 @@ resolver = "3"
 members = ["crates/raw-core", "src-tauri"]
 
 [workspace.package]
-version = "0.6.0-rust.10"
+version = "0.6.0-rust.11"
 edition = "2024"
 license = "MIT"
+
+# Dependencies (PNG decoding, image scaling, SHA-256, SQLite) are optimised even in debug builds,
+# so `tauri dev` and the UI tests are not several times slower than a release. Our own crates stay
+# unoptimised: quick to rebuild and easy to debug.
+[profile.dev.package."*"]
+opt-level = 3
