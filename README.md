@@ -62,7 +62,7 @@ The home-screen language control switches between English, Traditional Chinese, 
 
 ## Project status
 
-The current source version is **0.5.17**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
+The current source version is **0.5.18**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
 
 Humans lead the project direction, requirements, decisions, and acceptance; AI handles software development.
 
