@@ -210,7 +210,8 @@ impl<'a> Operations<'a> {
         result
     }
 
-    /// Apply pending selections, or restore originals for `selected` assets.
+    /// Apply pending selections (all of them, or only `selected` when it is not empty), or
+    /// restore originals for `selected` assets.
     pub fn execute(&self, project_id: &str, kind: OperationKind, selected: &[String]) -> Result<Operation> {
         assert_editable(self.conn(), project_id)?;
         let Some(project) = catalog::find_project(self.conn(), project_id)? else {
@@ -221,7 +222,14 @@ impl<'a> Operations<'a> {
         }
         catalog::validate_game(self.conn(), project_id)?;
         let ids = match kind {
-            OperationKind::Apply => self.pending(project_id)?,
+            OperationKind::Apply if selected.is_empty() => self.pending(project_id)?,
+            OperationKind::Apply => {
+                let pending = self.pending(project_id)?;
+                if selected.iter().any(|id| !pending.contains(id)) {
+                    bail!("選取的素材沒有待套用變更");
+                }
+                selected.to_vec()
+            }
             OperationKind::Restore => selected.to_vec(),
         };
         let mut unique = ids.clone();
@@ -438,6 +446,25 @@ mod tests {
         assert_eq!(read(&g.join(&op.items[1].path)), EDIT);
         assert_eq!(w.versions().state(&first).unwrap().deployed, None);
         assert_eq!(ops.execute(&p, OperationKind::Restore, &[first]).unwrap_err().to_string(), "素材沒有已部署替換");
+    }
+
+    #[test]
+    fn applies_only_the_selected_pending_assets() {
+        let (w, p, g, paths) = staged();
+        let ops = w.operations();
+        let pending = ops.pending(&p).unwrap();
+        let first = pending[0].clone();
+        let first_path = w.versions().asset(&first).unwrap().path;
+        let op = ops.execute(&p, OperationKind::Apply, std::slice::from_ref(&first)).unwrap();
+        assert_eq!((op.status.as_str(), op.items.len()), ("committed", 1));
+        for path in &paths {
+            assert_eq!(read(&g.join(path)), if *path == first_path { EDIT } else { PNG });
+        }
+        assert_eq!(ops.pending(&p).unwrap(), vec![pending[1].clone()]);
+        // Already applied, so no longer pending: refused before anything is written.
+        let err = ops.execute(&p, OperationKind::Apply, &[first, pending[1].clone()]).unwrap_err();
+        assert_eq!(err.to_string(), "選取的素材沒有待套用變更");
+        assert_eq!(ops.list(&p).unwrap().len(), 1);
     }
 
     #[test]

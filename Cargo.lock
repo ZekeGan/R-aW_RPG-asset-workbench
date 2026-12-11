@@ -2475,7 +2475,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "raw-app"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "image",
  "raw-core",
@@ -2488,7 +2488,7 @@ dependencies = [
 
 [[package]]
 name = "raw-core"
-version = "0.7.4"
+version = "0.7.5"
 dependencies = [
  "image",
  "png",
