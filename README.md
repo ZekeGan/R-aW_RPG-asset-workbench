@@ -79,6 +79,6 @@ Please use this repository's [Issues](https://github.com/ZekeGan/R-aW_RPG-asset-
 
 ## Project status
 
-The current source version is **0.7.18**. Version 1.0 is being prepared and has not been released. Humans lead the direction, requirements and acceptance; AI handles software development.
+The current source version is **0.7.19**. Version 1.0 is being prepared and has not been released. Humans lead the direction, requirements and acceptance; AI handles software development.
 
-[Version notes](docs/updates/UPDATE_0.7.18.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_0.7.19.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)

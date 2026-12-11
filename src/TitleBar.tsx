@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useState } from 'react';
 import { Icon } from './ui';
 import { version as appVersion } from '../package.json';
@@ -19,18 +20,17 @@ export function TitleBar({
 }) {
   const [maximized, setMaximized] = useState(false);
   useEffect(() => {
-    if (!window.shell) return;
     let off: (() => void) | undefined,
       alive = true;
     const check = () =>
-      void window.shell.isMaximized().then((m) => {
+      void api.shell.isMaximized().then((m) => {
         if (!alive) return;
         setMaximized(m);
         // A maximized window drops the 1px outline drawn in global.css.
         document.documentElement.toggleAttribute('data-maximized', m);
       });
     check();
-    void window.shell.onResized(check).then((f) => {
+    void api.shell.onResized(check).then((f) => {
       if (alive) off = f;
       else f();
     });
@@ -58,19 +58,19 @@ export function TitleBar({
       {children}
       <div className={l.dragFill} data-tauri-drag-region />
       <div className={l.windowControls}>
-        <button aria-label={t('最小化')} onClick={() => void window.shell?.minimize()}>
+        <button aria-label={t('最小化')} onClick={() => void api.shell.minimize()}>
           <Icon name="minimize" />
         </button>
         <button
           aria-label={maximized ? t('還原視窗') : t('最大化')}
-          onClick={() => void window.shell?.toggleMaximize()}
+          onClick={() => void api.shell.toggleMaximize()}
         >
           <Icon name={maximized ? 'restore' : 'maximize'} />
         </button>
         <button
           className={l.closeWindow}
           aria-label={t('關閉')}
-          onClick={() => void window.shell?.close()}
+          onClick={() => void api.shell.close()}
         >
           <Icon name="close" />
         </button>

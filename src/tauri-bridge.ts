@@ -1,7 +1,7 @@
 /**
- * Installs window.catalog, window.versions, window.operations and window.manager on top of the
- * Rust commands (src-tauri/src/commands.rs). The components only talk to these objects, an
- * interface kept from the former Electron preload.
+ * `api` wraps the Rust commands (src-tauri/src/commands.rs): `api.catalog`, `api.versions`,
+ * `api.operations`, `api.manager` and `api.shell`. The components only talk to these objects, an
+ * interface kept from the former Electron preload (where they were globals on `window`).
  *
  * - Errors come back as untranslated source text and are translated here with `t()`.
  * - Dialogs open in Rust; their texts are translated here and sent with `setLocale`.
@@ -205,7 +205,7 @@ const shell: WindowBridge = {
   onResized: (listener) => appWindow.onResized(listener),
 };
 
-Object.assign(window, {
+export const api = Object.freeze({
   shell: Object.freeze(shell),
   catalog: Object.freeze(catalog),
   versions: Object.freeze(versions),

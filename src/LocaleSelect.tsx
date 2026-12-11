@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { getLocale, isLocale, t } from './i18n';
+import { api } from './tauri-bridge';
 import { Icon, value } from './ui';
 import s from './workbench.module.css';
 export function LocaleSelect() {
@@ -17,7 +18,7 @@ export function LocaleSelect() {
             const next = e.target.value;
             if (!isLocale(next)) return;
             setBusy(true);
-            void window.manager
+            void api.manager
               .setLocale(next)
               .then((r) => {
                 value(r);

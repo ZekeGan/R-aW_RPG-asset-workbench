@@ -1,4 +1,5 @@
 import { t, getLocale } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useState } from 'react';
 import type { Asset, ImportDraft, VersionState } from './contracts';
 import { Icon, Modal, value, usePreview, type ToastState } from './ui';
@@ -84,12 +85,12 @@ export function Inspector({
     run(async () => {
       const previous = state?.active ?? null,
         target = versions.find((v) => v.id === version);
-      value(await window.versions.select(asset.id, version));
+      value(await api.versions.select(asset.id, version));
       await refresh();
       notify({
         text: t('{0} 已換成 {1}', [asset.path.split('/').pop(), label(target)]),
         undo: async () => {
-          value(await window.versions.select(asset.id, previous));
+          value(await api.versions.select(asset.id, previous));
           await refresh();
         },
       });
@@ -98,26 +99,26 @@ export function Inspector({
     run(async () => {
       if (!draft) return;
       const previous = state?.active ?? null,
-        next = value(await window.versions.commit(draft.token, draft.differences.length > 0)),
+        next = value(await api.versions.commit(draft.token, draft.differences.length > 0)),
         created = next.versions.find((v) => v.id === next.active);
       setDraft(null);
       await refresh();
       notify({
         text: t('{0} 已匯入 {1}', [asset.path.split('/').pop(), label(created)]),
         undo: async () => {
-          value(await window.versions.select(asset.id, previous));
+          value(await api.versions.select(asset.id, previous));
           await refresh();
         },
       });
     });
   const discard = () =>
     run(async () => {
-      if (draft) value(await window.versions.discard(draft.token));
+      if (draft) value(await api.versions.discard(draft.token));
       setDraft(null);
     });
   const exportOne = (source: 'original' | 'active') =>
     run(async () => {
-      const r = value(await window.versions.export([asset.id], source));
+      const r = value(await api.versions.export([asset.id], source));
       if (r)
         setError(
           t('匯出 {0}；略過 {1}；失敗 {2} {3}', [
@@ -149,7 +150,7 @@ export function Inspector({
         if (disabled || draft) return;
         if (files.length !== 1)
           return setError(t('這裡只接受一張圖片；多張請拖到素材清單做批量匯入。'));
-        void run(async () => setDraft(value(await window.versions.drop(asset.id, files))));
+        void run(async () => setDraft(value(await api.versions.drop(asset.id, files))));
       }}
     >
       <div className={l.inspectorHead}>
@@ -280,7 +281,7 @@ export function Inspector({
             className={s.primary}
             disabled={disabled}
             onClick={() =>
-              void run(async () => setDraft(value(await window.versions.choose(asset.id))))
+              void run(async () => setDraft(value(await api.versions.choose(asset.id))))
             }
           >
             <Icon name="upload" size={16} />
@@ -413,7 +414,7 @@ export function Inspector({
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  value(await window.versions.remove(asset.id, removing, true));
+                  value(await api.versions.remove(asset.id, removing, true));
                   setRemoving(null);
                   await refresh();
                 })

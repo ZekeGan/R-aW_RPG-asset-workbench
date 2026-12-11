@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useState } from 'react';
 import type { Asset, CoverChoice, Preview, Project } from './contracts';
 import { Modal, value } from './ui';
@@ -128,7 +129,7 @@ export function ProjectSettings({
     [error, setError] = useState('');
   useEffect(() => {
     let alive = true;
-    void window.manager
+    void api.manager
       .cover(project.id)
       .then((r) => {
         if (alive) setPreview(value(r));
@@ -138,7 +139,7 @@ export function ProjectSettings({
       });
     return () => {
       alive = false;
-      void window.manager.discardCover();
+      void api.manager.discardCover();
     };
   }, [project.id]);
   async function run(fn: () => Promise<void>) {
@@ -181,7 +182,7 @@ export function ProjectSettings({
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                const d = value(await window.manager.chooseCover(project.id));
+                const d = value(await api.manager.chooseCover(project.id));
                 if (d) {
                   setCover({ kind: 'import', token: d.token });
                   setPreview(d.preview);
@@ -207,7 +208,7 @@ export function ProjectSettings({
           disabled={busy}
           onClick={() =>
             void run(async () => {
-              const p = value(await window.manager.relink(project.id));
+              const p = value(await api.manager.relink(project.id));
               if (p) {
                 saved(p);
                 setError(t('遊戲位置已重新連結並保存'));
@@ -227,7 +228,7 @@ export function ProjectSettings({
             disabled={busy || !name.trim()}
             onClick={() =>
               void run(async () => {
-                saved(value(await window.manager.saveProject(project.id, name, cover)));
+                saved(value(await api.manager.saveProject(project.id, name, cover)));
                 close();
               })
             }
@@ -243,7 +244,7 @@ export function ProjectSettings({
           multiple={false}
           close={() => setPicker(false)}
           submit={async (ids) => {
-            setPreview(value(await window.versions.preview(ids[0], null)));
+            setPreview(value(await api.versions.preview(ids[0], null)));
             setCover({ kind: 'asset', id: ids[0] });
             setPicker(false);
           }}
@@ -269,7 +270,7 @@ export function DeleteProject({
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   useEffect(() => {
-    void window.operations
+    void api.operations
       .list(project.id)
       .then((r) =>
         setPending(
@@ -320,7 +321,7 @@ export function DeleteProject({
           disabled={busy || pending === null || !confirmed || (!!pending && !abandon)}
           onClick={() => {
             setBusy(true);
-            void window.manager
+            void api.manager
               .deleteProject(project.id, confirmed, abandon)
               .then((r) => {
                 value(r);

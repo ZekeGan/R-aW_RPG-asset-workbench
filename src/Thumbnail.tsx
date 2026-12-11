@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Asset } from './contracts';
 import { Icon } from './ui';
@@ -33,7 +34,7 @@ export function Thumbnail({
         if (!entries.some((e) => e.isIntersecting) || started || asset.error) return;
         started = true;
         void cachedPreview(key, () =>
-          window.versions
+          api.versions
             .preview(asset.id, version)
             .then((r): PreviewResult => (r.ok ? { ok: true, url: r.value.dataUrl } : r)),
         )

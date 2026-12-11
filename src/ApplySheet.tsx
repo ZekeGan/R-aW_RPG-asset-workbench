@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useEffect, useState } from 'react';
 import type { Asset, OperationRecord, Project, VersionState } from './contracts';
 import { Icon, Modal, value, usePreview } from './ui';
@@ -56,7 +57,7 @@ export function ApplySheet({
   const open = unfinished(records),
     scanned = ['ready', 'warnings'].includes(project.status);
   async function reload() {
-    setRecords(value(await window.operations.list(project.id)));
+    setRecords(value(await api.operations.list(project.id)));
   }
   useEffect(() => {
     void reload().catch((e) => setError(t(String(e))));
@@ -109,7 +110,7 @@ export function ApplySheet({
             disabled={busy || !online}
             onClick={() =>
               void run(async () => {
-                value(await window.operations.recover(project.id, o.id, true));
+                value(await api.operations.recover(project.id, o.id, true));
                 await reload();
                 return t('已恢復至操作前');
               })
@@ -174,7 +175,7 @@ export function ApplySheet({
           onClick={() =>
             void run(async () => {
               const ids = chosen.filter((id) => rows.some((a) => a.id === id));
-              const op = value(await window.operations.execute(project.id, kind, ids, true));
+              const op = value(await api.operations.execute(project.id, kind, ids, true));
               return t(kind === 'apply' ? '已套用 {0} 張到遊戲' : '已還原 {0} 張為原圖', [
                 op.items.length,
               ]);

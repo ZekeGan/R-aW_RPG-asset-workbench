@@ -1,4 +1,5 @@
 import { t } from './i18n';
+import { api } from './tauri-bridge';
 import React, { useState } from 'react';
 import type { Asset, ImportDraft, VersionState } from './contracts';
 import { Modal, value } from './ui';
@@ -25,8 +26,8 @@ export function UploadDialog({
     setError('');
     try {
       if (commit) {
-        await done(value(await window.versions.commit(draft.token, accepted)));
-      } else value(await window.versions.discard(draft.token));
+        await done(value(await api.versions.commit(draft.token, accepted)));
+      } else value(await api.versions.discard(draft.token));
       close();
     } catch (e) {
       setError(t(String(e)));
