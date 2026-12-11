@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.7.22 | 2026-12-12 | 拆開 1525 行的 Workbench.tsx：頁面共用狀態留在 Workbench，開啟中專案的狀態與動作移到 useWorkspace，輪詢與重複邏輯改成自訂 hook，畫面拆成元件；畫面與行為不變 | [UPDATE](updates/UPDATE_0.7.22.md) |
 | 0.7.21 | 2026-12-12 | src/ 依功能分資料夾（app、features、shared、styles），只搬檔案與改 import，行為不變 | [UPDATE](updates/UPDATE_0.7.21.md) |
 | 0.7.20 | 2026-12-12 | 元件裡的 CSS 模組名字 s／l 改成 common／layout，刪除沒人引用的 style.module.css；只改名字，行為不變 | [UPDATE](updates/UPDATE_0.7.20.md) |
 | 0.7.19 | 2026-12-12 | 前端呼叫後端改用 import { api }，不再掛在全域 window；只改寫法，行為不變 | [UPDATE](updates/UPDATE_0.7.19.md) |
