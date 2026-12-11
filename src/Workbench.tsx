@@ -1,4 +1,4 @@
-import { t } from './i18n';
+import { t, getLocale } from './i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import type {
   Asset,
@@ -75,7 +75,33 @@ const store = (key: string, value: string) => {
     localStorage.setItem(key, value);
   } catch {}
 };
-/** Window width, for collapsing title-bar controls in the order DESIGN.md gives. */
+/** Scan progress: a bar and "done / total"; numbers are tabular so nothing shifts. */
+function ScanMeter({ progress }: { progress: ScanProgress }) {
+  const { processed, total, errors } = progress,
+    n = (x: number) => x.toLocaleString(getLocale());
+  return (
+    <div className={l.meter}>
+      <div
+        className={l.meterTrack}
+        role="progressbar"
+        aria-label={t('掃描進度')}
+        aria-valuemin={0}
+        aria-valuemax={total || undefined}
+        aria-valuenow={total ? processed : undefined}
+      >
+        <div
+          className={l.meterFill}
+          data-indeterminate={total ? undefined : ''}
+          style={total ? { width: `${Math.min(100, (processed / total) * 100)}%` } : undefined}
+        />
+      </div>
+      <small>
+        {total ? t('{0} / {1} 張', [n(processed), n(total)]) : t('正在列出圖片…')}
+        {errors > 0 && ' · ' + t('注意 {0} 張', [n(errors)])}
+      </small>
+    </div>
+  );
+}/** Window width, for collapsing title-bar controls in the order DESIGN.md gives. */
 function useWidth() {
   const [width, setWidth] = useState(window.innerWidth);
   useEffect(() => {
@@ -279,7 +305,7 @@ export default function Workbench() {
   async function create() {
     if (!candidate) return;
     setBusy(true);
-    setMessage(t('建立原始備份…'));
+    setMessage('');
     try {
       const p = value(await window.catalog.create(candidate.token, name, true));
       await refresh();
@@ -731,14 +757,14 @@ export default function Workbench() {
                 <div className={s.detected}>
                   <strong className={l.withIcon}>
                     <Icon name="check" />
-                    {t('已辨識 RPG Maker')}
-                    {candidate.engine}
+                    {t('已辨識 RPG Maker')} {candidate.engine}
                   </strong>
                   <p>
                     {candidate.name} · {candidate.encrypted ? t('標準加密圖片') : t('未加密圖片')}
                   </p>
                 </div>
               )}
+              {busy && progress?.running && <ScanMeter progress={progress} />}
               <div className={s.modalActions}>
                 {busy && progress?.running ? (
                   <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
@@ -752,10 +778,9 @@ export default function Workbench() {
                   disabled={busy || storage.blocked || !candidate}
                   onClick={() => void create()}
                 >
-                  {t('建立專案')}
+                  {busy && progress?.running ? t('掃描中…') : t('建立專案')}
                 </button>
               </div>
-              {busy && progress?.running && <p>{t('掃描中… {0} 筆', [progress.processed])}</p>}
               <p role="status">{message}</p>
             </section>
           </div>
@@ -1094,16 +1119,7 @@ export default function Workbench() {
       )}
       <footer className={l.tray}>
         <span className={l.trayMessage} role="status">
-          {busy && progress?.running
-            ? t('處理 {0} 筆 · 注意 {1} 筆 · {2}', [
-                progress.processed,
-                progress.errors,
-                progress.current,
-              ])
-            : message}
-          {busy && progress?.running && (
-            <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
-          )}
+          {message}
         </span>
         {project && !creating && (
           <>
@@ -1220,22 +1236,18 @@ export default function Workbench() {
               <span className={s.spinner} aria-hidden="true" />
               <div>
                 <strong>{t('掃描中…')}</strong>
-                {progress?.running && (
-                  <small>
-                    {t('處理 {0} 筆 · 注意 {1} 筆 · {2}', [
-                      progress.processed,
-                      progress.errors,
-                      progress.current,
-                    ])}
-                  </small>
-                )}
+                {progress?.running && <ScanMeter progress={progress} />}
               </div>
             </div>
           )}
           <div className={s.modalActions}>
-            <button disabled={busy} onClick={() => setScanPlan(null)}>
-              {t('取消')}
-            </button>
+            {busy && progress?.running ? (
+              <button onClick={() => void window.catalog.cancel()}>{t('取消掃描')}</button>
+            ) : (
+              <button disabled={busy} onClick={() => setScanPlan(null)}>
+                {t('取消')}
+              </button>
+            )}
             <button
               className={s.primary}
               disabled={busy}

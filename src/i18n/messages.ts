@@ -106,7 +106,6 @@ const rows = String.raw`
 載入專案…|Loading projects…|プロジェクトを読み込み中…
 無法檢查遊戲位置|Cannot check game location|ゲームの場所を確認できません
 發現未完成操作，請確認恢復|Unfinished operation found; confirm recovery|未完了の操作があります。復旧を確認してください
-建立原始備份…|Creating original backups…|元画像のバックアップを作成中…
 · 原始基準已保存|· Original baseline saved|· 元画像の基準を保存済み
 已取消選擇資料夾|Folder selection cancelled|フォルダー選択をキャンセルしました
 請選擇群組|Select a group|グループを選択してください
@@ -145,7 +144,6 @@ const rows = String.raw`
 從目前群組移除|Remove from group|グループから除外
 匯出|Export|エクスポート
 目前範圍沒有素材|No assets in this scope|この範囲に素材はありません
-處理 {0} 筆 · 注意 {1} 筆 · {2}|Processed {0} · Warnings {1} · {2}|処理済み {0} 件 · 注意 {1} 件 · {2}
 確認掃描差異|Review scan changes|スキャンの差分を確認
 掃描結果已保存|Scan results saved|スキャン結果を保存しました
 確認新增|Confirm additions|追加を確定
@@ -247,7 +245,6 @@ const rows = String.raw`
 匯出圖片…|Export images…|画像をエクスポート…
 還原遊戲…|Restore game…|ゲームを復元…
 遊戲辨識完成|Game detected|ゲームを認識しました
-掃描中… {0} 筆|Scanning… {0}|スキャン中… {0} 件
 尚無遊戲專案。|No game projects yet.|ゲームプロジェクトはまだありません。
 取消選取|Clear selection|選択を解除
 檢視面板|Inspector|詳細パネル
@@ -275,6 +272,10 @@ const rows = String.raw`
 目前無法建立專案|Cannot create a project right now|現在プロジェクトを作成できません
 請等目前的操作完成|Wait for the current operation to finish|現在の操作が終わるまでお待ちください
 正在辨識…|Detecting…|検出中…
+掃描進度|Scan progress|スキャンの進行状況
+{0} / {1} 張|{0} / {1} images|{0} / {1} 枚
+正在列出圖片…|Listing images…|画像を一覧中…
+注意 {0} 張|{0} need attention|要確認 {0} 枚
 把遊戲資料夾拖到這裡，或按「建立專案」|Drop a game folder here, or press “Create project”|ゲームフォルダーをここにドロップするか、「プロジェクトを作成」を押してください
 重新連結|Relink|再リンク
 第一次掃描沒有完成，請刪除專案後重新建立|The first scan did not finish. Delete the project and create it again.|最初のスキャンが完了していません。プロジェクトを削除して作り直してください。

@@ -30,6 +30,8 @@ use std::time::{Duration, Instant};
 pub struct ScanProgress {
     pub running: bool,
     pub processed: u64,
+    /// Files this scan will process; 0 while the folders are still being listed.
+    pub total: u64,
     pub errors: u64,
     pub current: String,
 }
@@ -42,6 +44,7 @@ pub struct ScanProgress {
 pub struct ScanControl {
     running: AtomicBool,
     processed: AtomicU64,
+    total: AtomicU64,
     errors: AtomicU64,
     cancelled: AtomicBool,
     current: Mutex<String>,
@@ -52,6 +55,7 @@ impl ScanControl {
         ScanProgress {
             running: self.running.load(Ordering::Relaxed),
             processed: self.processed.load(Ordering::Relaxed),
+            total: self.total.load(Ordering::Relaxed),
             errors: self.errors.load(Ordering::Relaxed),
             current: self.current.lock().map(|c| c.clone()).unwrap_or_default(),
         }
@@ -72,6 +76,7 @@ impl ScanControl {
     /// whether the scan returns normally or with an error (RAII instead of `finally`).
     fn start(&self, current: &str) -> RunningGuard<'_> {
         self.processed.store(0, Ordering::Relaxed);
+        self.total.store(0, Ordering::Relaxed);
         self.errors.store(0, Ordering::Relaxed);
         self.cancelled.store(false, Ordering::Relaxed);
         self.set_current(current);
@@ -310,6 +315,7 @@ impl<'a> Scanner<'a> {
     /// plan) abort the scan; files already reported are registered, and the caller removes them.
     fn back_up(&self, project_id: &str, source: &Source, folder: &Path, paths: &[String]) -> Result<()> {
         let control = &self.state.control;
+        control.total.store(paths.len() as u64, Ordering::Relaxed);
         let next = AtomicUsize::new(0);
         let stop = AtomicBool::new(false);
         let threads = std::thread::available_parallelism().map_or(2, |n| n.get() * 2).clamp(2, 16);
@@ -717,6 +723,7 @@ mod tests {
         assert_eq!(assets.len(), 450);
         assert_eq!(assets.iter().filter(|a| a.error.is_some()).count(), 5);
         assert_eq!(w.scan.control.progress().processed, 450);
+        assert_eq!(w.scan.control.progress().total, 450);
         assert_eq!(w.scan.control.progress().errors, 5);
         let mut paths: Vec<&str> = assets.iter().map(|a| a.path.as_str()).collect();
         paths.sort_unstable();

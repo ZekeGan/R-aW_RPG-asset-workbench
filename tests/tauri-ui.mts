@@ -55,6 +55,9 @@ for (const d of ['js', 'data', 'img/pictures']) await mkdir(join(game, d), { rec
 await writeFile(join(game, 'js/rmmz_core.js'), "Utils.RPGMAKER_NAME = 'MZ';");
 await writeFile(join(game, 'data/System.json'), JSON.stringify({ gameTitle: 'UI 測試遊戲' }));
 await writeFile(join(game, 'img/pictures/a.png'), image(255, 0, 0));
+// With RAW_UI_SHOT the game gets enough extra images for the scan progress to be captured.
+if (process.env.RAW_UI_SHOT)
+  for (let i = 0; i < 1500; i++) await writeFile(join(game, `img/pictures/z${i}.png`), image(0, 0, 255));
 await writeFile(replacement, image(0, 255, 0));
 await writeFile(answers, '');
 /** Queue the answer for the next native dialog. */
@@ -116,6 +119,10 @@ try {
   await button('選擇資料夾').click();
   await page.getByText('已辨識 RPG Maker').waitFor();
   await button('建立專案').click();
+  if (process.env.RAW_UI_SHOT) {
+    await page.getByText(/ \/ [\d,]+ 張/).waitFor();
+    await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-scan.png') });
+  }
   const row = page.getByTestId('asset-list').locator('article').first();
   await row.getByText('a.png', { exact: true }).waitFor({ timeout: 60000 });
 

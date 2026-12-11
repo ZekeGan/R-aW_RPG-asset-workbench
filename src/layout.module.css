@@ -936,3 +936,37 @@
   border: 2px dashed #465057;
   border-radius: 12px;
 }
+
+/* ---- scan progress ---- */
+.meter {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.meter small {
+  font-variant-numeric: tabular-nums;
+  color: #9fb0ab;
+}
+.meterTrack {
+  height: 6px;
+  border-radius: 3px;
+  background: #2a3236;
+  overflow: hidden;
+}
+.meterFill {
+  height: 100%;
+  background: #5fb7a2;
+  transition: width 0.2s linear;
+}
+.meterFill[data-indeterminate] {
+  width: 30%;
+  animation: meterSlide 1.1s ease-in-out infinite;
+}
+@keyframes meterSlide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
