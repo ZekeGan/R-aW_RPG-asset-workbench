@@ -7,13 +7,19 @@
 ```
 src/                    React 介面（在 WebView2 中執行）
   main.tsx index.html   進入點：bridge 接受語言後才繪製
-  app/                  外殼：Workbench.tsx（首頁與工作臺的狀態）、TitleBar.tsx
-  features/projects/    專案：ProjectDialogs.tsx、ProjectDrop.tsx
-  features/browse/      瀏覽：Sidebar.tsx、Inspector.tsx、Thumbnail.tsx
+  app/                  外殼：Workbench.tsx（標題列、三個頁面之一、底部托盤；頁面共用的狀態）、TitleBar.tsx、
+                        useStorageHealth.ts（儲存狀態輪詢）、useTrayMessage.ts（托盤訊息）
+  app/workspace/        開啟中的專案：useWorkspace.ts（資料、篩選、對話框與操作）、useGameAvailability.ts（遊戲位置輪詢）、
+                        WorkspaceToolbar／WorkspaceView／WorkspaceTray／WorkspaceDialogs.tsx（標題列中段、主畫面、托盤右側、對話框）
+  features/projects/    專案：ProjectList.tsx（首頁）、CreateProjectPage.tsx、useProjects.ts、ProjectDialogs.tsx、ProjectDrop.tsx、
+                        RescanDialog.tsx
+  features/browse/      瀏覽：AssetList.tsx、useAssetFilter.ts、Sidebar.tsx、Inspector.tsx、Thumbnail.tsx、ExportDialog.tsx、
+                        GroupDialog.tsx
   features/import/      匯入：BatchPanel.tsx（批量）、UploadDialog.tsx（單張）
   features/apply/       套用：ApplySheet.tsx
   shared/               共用：tauri-bridge.ts（匯出 `api`：api.catalog／versions／operations／manager／shell → Tauri 指令；翻譯錯誤；拖放轉譯）、
-                        contracts.ts（前端與 Rust 之間的資料型別，Rust 以 serde 對應）、ui.tsx、LocaleSelect.tsx、preview-cache.ts（縮圖快取）
+                        contracts.ts（前端與 Rust 之間的資料型別，Rust 以 serde 對應）、ui.tsx、LocaleSelect.tsx、preview-cache.ts（縮圖快取）、
+                        ScanMeter.tsx（掃描進度與輪詢）、usePersistentState.ts（記在 localStorage 的設定）、useWindowWidth.ts
   styles/               global.css、common.module.css、layout.module.css
   i18n/                 四語翻譯：index.ts（t、語言）、messages.ts、error-messages.ts
 src-tauri/              Tauri 外殼（raw-app）
