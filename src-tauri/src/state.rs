@@ -185,12 +185,12 @@ impl Shared {
         dialog.blocking_pick_folder().and_then(|p| p.into_path().ok())
     }
 
-    /// Native single-PNG picker; `None` when cancelled.
-    pub fn pick_png(&self) -> Option<PathBuf> {
-        if let Some(answer) = scripted::answer("pick_png", "") {
+    /// Native picker for one image (PNG, JPG or WebP); `None` when cancelled.
+    pub fn pick_image(&self) -> Option<PathBuf> {
+        if let Some(answer) = scripted::answer("pick_image", "") {
             return (answer != "cancel").then(|| PathBuf::from(answer));
         }
-        let mut dialog = self.app.dialog().file().add_filter(self.tr("靜態 PNG"), &["png"]);
+        let mut dialog = self.app.dialog().file().add_filter(self.tr("圖片（PNG、JPG、WebP）"), &["png", "jpg", "jpeg", "webp"]);
         if let Some(window) = self.window() {
             dialog = dialog.set_parent(&window);
         }

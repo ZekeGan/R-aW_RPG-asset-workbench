@@ -6,9 +6,10 @@ import type { Result } from '../../shared/contracts';
 import { pngPath } from '../infra/codec';
 import { decodePng } from '../infra/png';
 import { stableRead } from '../infra/fs';
+import { conversionNote, upload } from '../infra/upload';
 import { ProjectDrafts } from '../core/project-drafts';
 import type { Services } from '../services';
-import { confirmLarge, pickPng, pickFolder, askExportConflicts } from './dialogs';
+import { confirmLarge, pickImage, pickFolder, askExportConflicts } from './dialogs';
 import {
   checkArgs,
   str,
@@ -80,11 +81,12 @@ export function registerIpc(win: BrowserWindow, allowedUrl: string, s: Services)
 
   /** Read a chosen replacement image, confirm large sizes, and stage it as a draft. */
   async function stageReplacement(assetId: string, path: string) {
-    const bytes = await stableRead(path),
-      name = basename(path);
+    // JPG and WebP become PNG here; everything after sees an ordinary PNG.
+    const { png: bytes, name, convertedFrom } = await upload(await stableRead(path), basename(path));
     const largeAccepted = await confirmLarge(win, bytes, name);
     const checked = await s.versions.check(assetId, bytes, name, largeAccepted),
       token = randomUUID();
+    if (convertedFrom) checked.differences.unshift(conversionNote(convertedFrom));
     drafts.clear();
     drafts.set(token, { assetId, bytes, name, largeAccepted });
     return { token, ...checked };
@@ -137,7 +139,7 @@ export function registerIpc(win: BrowserWindow, allowedUrl: string, s: Services)
     { mutation: true, args: [str], invalid: '素材 ID 無效' },
     async (id) => {
       s.versions.asset(id);
-      const path = await pickPng(win);
+      const path = await pickImage(win);
       return path ? stageReplacement(id, path) : null;
     },
   );
@@ -211,10 +213,10 @@ export function registerIpc(win: BrowserWindow, allowedUrl: string, s: Services)
     if (typeof id !== 'string' || !s.catalog.list().some((p) => p.id === id))
       throw Error('專案不存在');
     s.operations.assertEditable(id);
-    const path = await pickPng(win);
+    const path = await pickImage(win);
     if (!path) return null;
-    const bytes = await stableRead(path);
-    const preview = await decodePng(bytes, basename(path));
+    const { png: bytes, name } = await upload(await stableRead(path), basename(path));
+    const preview = await decodePng(bytes, name);
     const token = randomUUID();
     coverDrafts.clear();
     coverDrafts.set(token, { projectId: id, bytes });

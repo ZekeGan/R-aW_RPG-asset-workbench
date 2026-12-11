@@ -8,7 +8,7 @@ const rows = String.raw`
 請先確認未修改來源|Confirm that the source is unmodified first|元データが未変更であることを確認してください
 詳細頁只接受一張圖片|Only one image is accepted here|ここでは画像を1枚だけ受け付けます
 素材 ID 無效|Invalid asset ID|素材 ID が無効です
-靜態 PNG|Static PNG|静止 PNG
+圖片（PNG、JPG、WebP）|Images (PNG, JPG, WebP)|画像（PNG、JPG、WebP）
 匯入預覽已過期，請重新選圖|Import preview expired. Choose the image again.|インポートのプレビューが期限切れです。画像を選び直してください。
 匯出參數無效|Invalid export parameters|エクスポートのパラメーターが無効です
 {0} 個同名檔案|{0} files with matching names|同名ファイルが {0} 件あります
@@ -138,6 +138,9 @@ PNG 缺少有效 IHDR|PNG has no valid IHDR|PNG に有効な IHDR がありま�
 PNG 重複 IHDR|Duplicate PNG IHDR|PNG の IHDR が重複しています
 PNG 結尾錯誤|Invalid PNG ending|PNG の終端が不正です
 PNG 不完整|Incomplete PNG|PNG が不完全です
+只接受 PNG、JPG、WebP 圖片|Only PNG, JPG and WebP images are accepted|PNG・JPG・WebP 画像のみ対応しています
+檔案內容與副檔名不符|The file content does not match its extension|ファイルの内容が拡張子と一致しません
+不支援 WebP 動態圖片|Animated WebP is not supported|アニメーション WebP には対応していません
 只接受 .png 圖片，其他格式不能匯入|Only .png images can be imported|インポートできるのは .png 画像のみです
 圖片 {0} × {1} 超過一般上限 {2} 像素，需確認大圖處理|Image {0} × {1} exceeds the regular limit of {2} pixels; large-image confirmation required|画像 {0} × {1} は通常上限の {2} ピクセルを超えています。大きな画像の処理を確認してください
 遊戲辨識已過期，請重新選擇資料夾|Game detection expired. Choose the folder again.|ゲーム検出が期限切れです。フォルダーを選び直してください。
@@ -157,6 +160,7 @@ SQLite 設定驗證失敗|SQLite configuration verification failed|SQLite 設定
 沒有可用的原始基準|No valid original baseline|有効な元画像の基準がありません
 尺寸：{0} × {1} → {2} × {3}|Dimensions: {0} × {1} → {2} × {3}|サイズ：{0} × {1} → {2} × {3}
 比例：{0}:{1} → {2}:{3}|Aspect ratio: {0}:{1} → {2}:{3}|縦横比：{0}:{1} → {2}:{3}
+格式：{0} → PNG|Format: {0} → PNG|形式：{0} → PNG
 透明通道：{0} → {1}|Alpha channel: {0} → {1}|アルファチャンネル：{0} → {1}
 有|Yes|あり
 版本正在保存|Version is being saved|バージョンを保存中です

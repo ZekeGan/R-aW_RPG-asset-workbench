@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-- 程式版號 0.6.0-rust.11。main 同時有 Electron 版（TypeScript，目前的發行對象）與 Tauri 版（Rust 重寫，進度見 [RUST_REWRITE](docs/architecture/RUST_REWRITE.md)）；Tauri 版通過 [驗收清單](docs/releasing/TAURI_ACCEPTANCE.md) 前不移除 Electron。正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
+- 程式版號 0.6.0-rust.12。main 同時有 Electron 版（TypeScript，目前的發行對象）與 Tauri 版（Rust 重寫，進度見 [RUST_REWRITE](docs/architecture/RUST_REWRITE.md)）；Tauri 版通過 [驗收清單](docs/releasing/TAURI_ACCEPTANCE.md) 前不移除 Electron。正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
 - 0.5.4 `pack:zip` 的 ZIP、四語文件、12 份授權檔、版號及 SHA-256 已核對；0.5.5 補上確認掃描時的作業提示（typecheck、build、隔離 Electron 驗收通過）。
 - 乾淨 Windows／舊資料升級驗收與 LGPL 發行義務核對仍待完成，見 [發行準備](docs/releasing/RELEASE_PREPARATION.md)。
 - 使用者曾口頭回報手動測試「沒什麼大問題」，那是摘要回報，不補造逐項證據。
@@ -19,7 +19,7 @@
 ## 升版與提交規則（使用者 2026-11-01 指定）
 
 - **每次修改完成後都升版並 commit**，包含只改文件的批次。一個完成並驗證的修改批次為一單位，不是每次存檔；不逐檔零碎提交。
-- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 0.6.0-rust.12。
+- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 0.6.0-rust.13。
 - 同步 `package.json`、`package-lock.json`（根專案兩處）、README 與文件索引 `docs/README.md` 的版號、新增 `docs/updates/UPDATE_<版號>.md`（打包腳本依此路徑與檔名取更新紀錄，不可改名）及 `docs/CHANGELOG.md` 一行。
 - commit 訊息簡述內容並含版號；只 commit，**不推送、不打標籤、不發布**，那些仍須使用者明確指示。
 
@@ -32,6 +32,7 @@
 - 固定原圖不可覆寫；選用（active）與部署（deployed）分離，匯入不寫遊戲；外部變更阻擋套用與還原。
 - 永久刪除專案只清理工具管理資料，須確認失去備份／還原能力，遊戲保持當前狀態。已部署版本與原圖不可單獨刪除。
 - 視覺與版面以 Mockup 為準、Wireframe 為參考；Mockup 示意文字不得放寬靜態 PNG、基準保護等安全規則。
+- 寫入遊戲與工具儲存的版本一律是靜態 PNG。匯入時接受 JPG／WebP 並轉成 PNG（套用 EXIF 方向，差異列出格式轉換）；GIF、APNG、動態 WebP、副檔名不符仍拒絕。此為使用者 2026-12-11 決定，取代原規格與 DECISIONS 中拒收 JPG 的條目（那些文件凍結不改）。
 - 原 FR／SCREEN／DEC 編號與 H-B／H-D 追蹤號保留，不重編；`INTEGRATION_MANIFEST.json` 為當時交付紀錄不改寫；歷史交接包的內容未經使用者同意不改，2026-11-01 使用者已同意刪除其中與正本逐 byte 相同的副本（見 `docs/handoff-2026-10-23/reference/README.md`）。
 
 ## 驗證規則

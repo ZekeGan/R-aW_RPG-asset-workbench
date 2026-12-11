@@ -177,7 +177,27 @@ it('initial basename pairing handles unique names, ambiguous names and invalid d
   );
   expect(rows[1].assetId).toBeNull();
   expect(rows[1].candidates).toHaveLength(2);
-  expect(rows[2].error).toBeTruthy();
+  expect(rows[2].error).toContain('檔案內容與副檔名不符');
+});
+it('a JPG pairs with the PNG asset of the same name and is stored as PNG', async () => {
+  const f = await fixture();
+  await writeFile(join(f.game, 'img/pictures/hero.png'), f.bytes);
+  await f.catalog.scanCommit(f.p.id, (await f.catalog.scanPlan(f.p.id)).token);
+  const input = join(f.root, 'input');
+  await mkdir(input);
+  await writeFile(
+    join(input, 'hero.jpg'),
+    await readFile('crates/raw-core/tests/fixtures/upload/rotated.jpg'),
+  );
+  const [row] = await f.batch.choose(f.p.id, input);
+  const hero = f.catalog.assets(f.p.id).find((a) => a.path === 'img/pictures/hero.png')!.id;
+  expect([row.assetId, row.error]).toEqual([hero, null]);
+  expect((await f.batch.inspect(row.token, hero)).differences[0]).toBe('格式：JPG → PNG');
+  await f.batch.commit(f.p.id, [{ token: row.token, assetId: hero, accepted: true }]);
+  const state = f.versions.state(hero);
+  const stored = await f.versions.bytes(hero, state.active);
+  expect([state.versions[0].name, stored.toString('latin1', 1, 4)]).toEqual(['hero.png', 'PNG']);
+  expect(await readFile(join(f.game, 'img/pictures/hero.png'))).toEqual(f.bytes);
 });
 it('incremental scan compares deployed bytes rather than treating replacement as a new original', async () => {
   const f = await fixture(),

@@ -99,7 +99,7 @@ export function BatchPanel({
       <h1>{t('批量匯入與配對')}</h1>
       <p>
         {t(
-          '拖入圖片，或選擇圖片資料夾。完整相對路徑優先，其次全專案唯一檔名；多個候選請手動指定。只接受靜態 PNG。',
+          '拖入圖片，或選擇圖片資料夾。完整相對路徑優先，其次全專案唯一檔名；多個候選請手動指定。支援 PNG、JPG、WebP，JPG 與 WebP 會轉成 PNG。',
         )}
       </p>
       <div className={s.dropZone}>

@@ -24,7 +24,7 @@ export function simplify(text: string) {
 }
 const rows = String.raw`
 批量匯入與配對|Batch import and matching|一括インポートと照合
-拖入圖片，或選擇圖片資料夾。完整相對路徑優先，其次全專案唯一檔名；多個候選請手動指定。只接受靜態 PNG。|Drop images or choose a folder. Match full relative paths first, then filenames unique to this project. Select ambiguous matches manually. Static PNG only.|画像をドロップするかフォルダーを選択してください。相対パスを優先し、次にプロジェクト内で一意のファイル名を照合します。候補が複数ある場合は手動で指定してください。静止 PNG のみ対応。
+拖入圖片，或選擇圖片資料夾。完整相對路徑優先，其次全專案唯一檔名；多個候選請手動指定。支援 PNG、JPG、WebP，JPG 與 WebP 會轉成 PNG。|Drop images or choose a folder. Match full relative paths first, then filenames unique to this project. Select ambiguous matches manually. PNG, JPG and WebP are accepted; JPG and WebP are converted to PNG.|画像をドロップするかフォルダーを選択してください。相対パスを優先し、次にプロジェクト内で一意のファイル名を照合します。候補が複数ある場合は手動で指定してください。PNG・JPG・WebP に対応し、JPG と WebP は PNG に変換します。
 拖曳圖片到此處，或選擇圖片資料夾|Drop images here or choose a folder|ここに画像をドロップするか、フォルダーを選択
 選擇圖片資料夾|Choose image folder|画像フォルダーを選択
 匯入圖片|Incoming image|インポート画像
@@ -108,7 +108,7 @@ const rows = String.raw`
 從專案素材選擇|Choose from project|プロジェクト素材から選択
 匯入封面圖片|Import cover image|カバー画像をインポート
 恢復預設封面|Reset cover|カバーをリセット
-封面另存副本，不改動遊戲圖片。支援靜態 PNG。|The cover is saved as a separate copy. Game images are unchanged. Static PNG only.|カバーは別コピーとして保存します。ゲーム画像は変更しません。静止 PNG のみ対応。
+封面另存副本，不改動遊戲圖片。支援 PNG、JPG、WebP。|The cover is saved as a separate copy. Game images are unchanged. PNG, JPG and WebP are supported.|カバーは別コピーとして保存します。ゲーム画像は変更しません。PNG・JPG・WebP に対応。
 遊戲位置已重新連結並保存|Game location relinked and saved|ゲームの場所を再リンクして保存しました
 重新連結遊戲位置|Relink game location|ゲームの場所を再リンク
 重新連結會立即保存位置並核對引擎與部署內容，保留原始備份。|Relinking saves the location immediately and verifies the engine and deployed content. Original backups are preserved.|再リンクすると場所を即時保存し、エンジンと適用済み内容を確認します。元のバックアップは保持します。

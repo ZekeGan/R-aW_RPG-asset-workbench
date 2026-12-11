@@ -18,6 +18,7 @@ use raw_core::operations::{Operation, OperationKind, assert_editable};
 use raw_core::png::{MAX_BYTES, validate_png};
 use raw_core::projects::{CoverChange, CoverSource};
 use raw_core::scan::{ScanPlan, ScanProgress};
+use raw_core::upload::{Upload, conversion_note, upload};
 use raw_core::versions::{ImportItem, VersionState};
 use raw_core::write_guard::StorageHealth;
 use raw_core::{Result, new_id};
@@ -55,10 +56,13 @@ fn base_name(path: &str) -> &str {
 
 /// Read a chosen replacement image, confirm large sizes, and stage it as a draft.
 fn stage_replacement(s: &Shared, c: &mut Core, asset_id: &str, path: &Path) -> Result<ImportDraft> {
-    let bytes = stable_read(path, MAX_BYTES)?;
-    let name = file_name(path);
+    // JPG and WebP become PNG here; everything after sees an ordinary PNG.
+    let Upload { png: bytes, name, converted_from } = upload(stable_read(path, MAX_BYTES)?, &file_name(path))?;
     let large_accepted = s.confirm_large(&bytes, &name)?;
-    let checked = c.versions().check(asset_id, &bytes, &name, large_accepted)?;
+    let mut checked = c.versions().check(asset_id, &bytes, &name, large_accepted)?;
+    if let Some(from) = converted_from {
+        checked.differences.insert(0, conversion_note(from));
+    }
     let preview = thumbnail(checked.info, &bytes)?;
     let token = new_id();
     c.replacements.clear();
@@ -171,7 +175,7 @@ pub async fn version_drop(app: App<'_>, id: String, paths: Vec<String>) -> Reply
 pub async fn version_choose(app: App<'_>, id: String) -> Reply<Option<ImportDraft>> {
     write(&app, move |s, c| {
         c.versions().asset(&id)?;
-        match s.pick_png() {
+        match s.pick_image() {
             Some(path) => stage_replacement(s, c, &id, &path).map(Some),
             None => Ok(None),
         }
@@ -346,9 +350,9 @@ pub async fn manager_cover_choose(app: App<'_>, id: String) -> Reply<Option<Cove
             return Err(invalid("專案不存在"));
         }
         assert_editable(&c.store.conn, &id)?;
-        let Some(path) = s.pick_png() else { return Ok(None) };
-        let bytes = stable_read(&path, MAX_BYTES)?;
-        let preview = thumbnail(validate_png(&bytes, &file_name(&path), false)?, &bytes)?;
+        let Some(path) = s.pick_image() else { return Ok(None) };
+        let Upload { png: bytes, name, .. } = upload(stable_read(&path, MAX_BYTES)?, &file_name(&path))?;
+        let preview = thumbnail(validate_png(&bytes, &name, false)?, &bytes)?;
         let token = new_id();
         c.covers.clear();
         c.covers.insert(token.clone(), (id, bytes));
