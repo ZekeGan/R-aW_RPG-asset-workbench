@@ -26,8 +26,6 @@ export function TitleBar({
       void api.shell.isMaximized().then((m) => {
         if (!alive) return
         setMaximized(m)
-        // A maximized window drops the 1px outline drawn in global.css.
-        document.documentElement.toggleAttribute('data-maximized', m)
       })
     check()
     void api.shell.onResized(check).then((f) => {
