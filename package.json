@@ -1,8 +1,8 @@
 {
-  "name": "rpg-image-tool-poc",
-  "version": "0.5.17",
+  "name": "R-aW-rpg-asset-workbench",
+  "version": "0.5.18",
   "private": true,
-  "description": "RPG Maker image tool development build",
+  "description": "R-aW — RPG Asset Workbench, an image asset manager for RPG Maker MV/MZ",
   "main": "out/main/index.js",
   "author": "Zeke Gan",
   "license": "SEE LICENSE IN LICENSE",
@@ -38,7 +38,7 @@
     "vitest": "5.0.5"
   },
   "build": {
-    "appId": "local.rpg-image-tool.poc",
+    "appId": "local.r-aw.rpg-asset-workbench",
     "productName": "RPG Asset Workbench",
     "files": [
       "out/**/*",

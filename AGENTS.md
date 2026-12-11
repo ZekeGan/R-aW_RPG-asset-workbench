@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-- 程式版號 0.5.17，正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
+- 程式版號 0.5.18，正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
 - 0.5.4 `pack:zip` 的 ZIP、四語文件、12 份授權檔、版號及 SHA-256 已核對；0.5.5 補上確認掃描時的作業提示（typecheck、build、隔離 Electron 驗收通過）。
 - 乾淨 Windows／舊資料升級驗收與 LGPL 發行義務核對仍待完成，見 [發行準備](docs/development/RELEASE_PREPARATION.md)。
 - 使用者曾口頭回報手動測試「沒什麼大問題」，那是摘要回報，不補造逐項證據。
