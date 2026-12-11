@@ -1,6 +1,6 @@
 {
   "name": "R-aW-rpg-asset-workbench",
-  "version": "0.7.17",
+  "version": "0.7.18",
   "private": true,
   "description": "R-aW ??RPG Asset Workbench, an image asset manager for RPG Maker MV/MZ",
   "author": "Zeke Gan",
@@ -16,6 +16,7 @@
     "test:tauri": "node tests/tauri-ui.mts",
     "pack": "npm run build && node scripts/pack.mjs",
     "format": "prettier --write src tests scripts *.mts *.json .vscode/*.json",
+    "lint": "oxlint src tests scripts",
     "format:check": "prettier --check src tests scripts *.mts *.json .vscode/*.json",
     "check": "tsc --noEmit && node scripts/check-layers.mjs && node scripts/check-version.mjs",
     "hooks": "git config core.hooksPath .githooks"
@@ -26,6 +27,7 @@
     "@types/node": "26.6.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "oxlint": "1.97.0",
     "playwright-core": "1.66.0",
     "prettier": "3.9.10",
     "react": "19.3.1",
