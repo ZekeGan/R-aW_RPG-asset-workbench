@@ -1,6 +1,6 @@
 node_modules
 out
 release
-docs/spec-v1.0.0
+docs/baseline
 package-lock.json
 .crash-test-*

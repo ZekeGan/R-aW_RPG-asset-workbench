@@ -7,7 +7,7 @@ set -e
 npx tsc --noEmit
 node scripts/check-layers.mjs
 node scripts/check-version.mjs
-docs=$(git diff --cached --name-only --diff-filter=ACM -- '*.md' | grep -v -e '^docs/handoff-' -e '^docs/spec-v1' -e 'AGENTS_HISTORY' || true)
+docs=$(git diff --cached --name-only --diff-filter=ACM -- '*.md' | grep -v -e '^docs/baseline/' -e 'AGENTS_HISTORY' || true)
 if [ -n "$docs" ]; then
   node scripts/check-docs.mjs $docs
 fi

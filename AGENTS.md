@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-- 程式版號 0.7.1。只有 Tauri 版：React 介面（`src`）、Tauri 外殼（`src-tauri`）、Rust 核心（`crates/raw-core`），見 [程式架構](docs/architecture/ARCHITECTURE.md)。Electron 版在 0.7.0 移除（使用者 2026-12-11 回報 Tauri [驗收清單](docs/releasing/TAURI_ACCEPTANCE.md) 通過後指示），過程見 [Rust 重寫](docs/architecture/RUST_REWRITE.md)。正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
+- 程式版號 0.7.2。只有 Tauri 版：React 介面（`src`）、Tauri 外殼（`src-tauri`）、Rust 核心（`crates/raw-core`），見 [程式架構](docs/architecture/ARCHITECTURE.md)。Electron 版在 0.7.0 移除（使用者 2026-12-11 回報 Tauri [驗收清單](docs/releasing/TAURI_ACCEPTANCE.md) 通過後指示），過程見 [Rust 重寫](docs/architecture/RUST_REWRITE.md)。正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
 - 使用者的驗收結果是摘要回報（「沒什麼大問題」「驗收通過了」），不補造逐項證據。
 - 乾淨 Windows 驗收與發行前其餘項目見 [發行準備](docs/releasing/RELEASE_PREPARATION.md)。
 - 尚未發布；推送由使用者自行操作。
@@ -13,12 +13,12 @@
 
 - 使用者已授權以完成 MVP 與發行準備為目標持續實作，包含 0.5 的四語介面、R-aW 品牌、專案管理、批量配對、掃描作業提示等已定案項目。
 - **不自動**推送、打標籤、發布、改依賴或操作真實遊戲；保留所有本機修改，不格式化來源。提交規則見下方升版規則。
-- OPEN-005（刪專案入口）已確認放在首頁「開啟專案」旁；其他未決項見 [OPEN_ITEMS](docs/handoff-2026-10-23/OPEN_ITEMS.md)，不擅自定案。
+- OPEN-005（刪專案入口）已確認放在首頁「開啟專案」旁；其他未決項見 [OPEN_ITEMS](docs/baseline/handoff-2026-10-23/OPEN_ITEMS.md)，不擅自定案。
 
 ## 升版與提交規則（使用者 2026-11-01 指定）
 
 - **每次修改完成後都升版並 commit**，包含只改文件的批次。一個完成並驗證的修改批次為一單位，不是每次存檔；不逐檔零碎提交。
-- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 0.7.2。
+- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 0.7.3。
 - 同步 `package.json`、`package-lock.json`（根專案兩處）、README 與文件索引 `docs/README.md` 的版號、新增 `docs/updates/UPDATE_<版號>.md`（打包腳本依此路徑與檔名取更新紀錄，不可改名）及 `docs/CHANGELOG.md` 一行。
 - commit 訊息簡述內容並含版號；只 commit，**不推送、不打標籤、不發布**，那些仍須使用者明確指示。
 
@@ -32,7 +32,7 @@
 - 永久刪除專案只清理工具管理資料，須確認失去備份／還原能力，遊戲保持當前狀態。已部署版本與原圖不可單獨刪除。
 - 視覺與版面以 Mockup 為準、Wireframe 為參考；Mockup 示意文字不得放寬靜態 PNG、基準保護等安全規則。
 - 寫入遊戲與工具儲存的版本一律是靜態 PNG。匯入時接受 JPG／WebP 並轉成 PNG（套用 EXIF 方向，差異列出格式轉換）；GIF、APNG、動態 WebP、副檔名不符仍拒絕。此為使用者 2026-12-11 決定，取代原規格與 DECISIONS 中拒收 JPG 的條目（那些文件凍結不改）。
-- 原 FR／SCREEN／DEC 編號與 H-B／H-D 追蹤號保留，不重編；`INTEGRATION_MANIFEST.json` 為當時交付紀錄不改寫；歷史交接包的內容未經使用者同意不改，2026-11-01 使用者已同意刪除其中與正本逐 byte 相同的副本（見 `docs/handoff-2026-10-23/reference/README.md`）。
+- 原 FR／SCREEN／DEC 編號與 H-B／H-D 追蹤號保留，不重編；`INTEGRATION_MANIFEST.json` 為當時交付紀錄不改寫；歷史交接包的內容未經使用者同意不改，2026-11-01 使用者已同意刪除其中與正本逐 byte 相同的副本（見 `docs/baseline/handoff-2026-10-23/reference/README.md`）。
 
 ## 驗證規則
 
