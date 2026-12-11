@@ -3,3 +3,5 @@
 *.ico binary
 *.jpg binary
 *.zip binary
+*.sqlite binary
+.githooks/* text eol=lf

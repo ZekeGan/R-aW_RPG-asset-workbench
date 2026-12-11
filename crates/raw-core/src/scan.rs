@@ -132,8 +132,9 @@ fn message(e: &crate::Error) -> String {
     e.to_string()
 }
 
-/// Validate one game image (extension, container, PNG) without storing anything.
-fn inspect_image(path: &str, engine: Engine, key: Option<&str>, bytes: &[u8]) -> Result<ImageInfo> {
+/// Validate one game image (extension, container, PNG) without storing anything. Public so
+/// `raw-detect --check` gives exactly the verdict a scan would.
+pub fn inspect_image(path: &str, engine: Engine, key: Option<&str>, bytes: &[u8]) -> Result<ImageInfo> {
     if encrypted_path(path) && !ends_with_ci(path, engine.encrypted_extension()) {
         bail!("加密副檔名與引擎不符");
     }

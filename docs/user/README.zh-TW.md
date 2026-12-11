@@ -62,7 +62,7 @@ R-aW 是適用於 Windows 的 RPG Maker MV／MZ 圖片素材管理工具。它�
 
 ## 專案狀態
 
-目前原始碼版本為 **0.6.0-rust.7**，正準備 1.0 發行，但尚未宣布發布。乾淨 Windows、最終套件、升級相容性與第三方聲明仍有待完成項目。
+目前原始碼版本為 **0.6.0-rust.8**，正準備 1.0 發行，但尚未宣布發布。乾淨 Windows、最終套件、升級相容性與第三方聲明仍有待完成項目。
 
 人類主導專案方向、需求、決策與驗收；AI 負責軟體開發。
 
@@ -72,4 +72,4 @@ R-aW 是適用於 Windows 的 RPG Maker MV／MZ 圖片素材管理工具。它�
 
 本軟體採用 [MIT License with the Commons Clause](../../LICENSE)，Copyright © 2026 Zeke Gan。你可以使用及修改軟體，但不得販售本軟體，或販售以本軟體為主要價值的產品／服務；更名或更換 LOGO 不影響此限制。允許使用 R-aW 製作商業遊戲。0.5.11（含）以前版本維持純 MIT；第三方元件與遊戲素材各自保留原授權。
 
-[版本更新](../UPDATE_0.6.0-rust.7.md) · [開發與 AI 文件](../development/INDEX.md)
+[版本更新](../UPDATE_0.6.0-rust.8.md) · [開發與 AI 文件](../development/INDEX.md)
