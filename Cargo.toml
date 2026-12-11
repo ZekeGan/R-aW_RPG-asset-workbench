@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/raw-core"]
+members = ["crates/raw-core", "src-tauri"]
 
 [workspace.package]
-version = "0.6.0-rust.4"
+version = "0.6.0-rust.5"
 edition = "2024"
 license = "MIT"
