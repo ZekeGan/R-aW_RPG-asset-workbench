@@ -107,6 +107,15 @@ const catalog: CatalogBridge = {
   scanCommit: (id, token) => call('catalog_scan_commit', { id, token }),
   projects: () => call('catalog_projects'),
   choose: () => call('catalog_choose'),
+  checkDrop: async (files) => {
+    const list = paths(files);
+    return list ? call('catalog_check_drop', { paths: list }) : { ok: true, value: { kind: 'many' } };
+  },
+  chooseDropped: async (files) => {
+    const list = paths(files);
+    if (!list || list.length !== 1) return { ok: false, error: t('一次只能拖入一個遊戲') };
+    return call('catalog_choose_dropped', { path: list[0] });
+  },
   create: (token, name, confirmed) => call('catalog_create', { token, name, confirmed }),
   assets: (id) => call('catalog_assets', { id }),
   preview: (id) => call('catalog_preview', { id }),

@@ -177,7 +177,7 @@ fn sweep_orphans(conn: &Connection, data_root: &Path) {
 }
 
 /// `root_key`: Windows paths compare case-insensitively.
-fn root_key(root: &str) -> String {
+pub(crate) fn root_key(root: &str) -> String {
     if cfg!(windows) { root.to_lowercase() } else { root.to_string() }
 }
 

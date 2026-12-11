@@ -39,11 +39,22 @@ export interface ProjectDraft {
   engine: 'MV' | 'MZ';
   encrypted: boolean;
 }
+/** What dropping a drag on the project list would do (raw-core `DropCheck`). */
+export type DropCheck =
+  | { kind: 'game'; name: string; engine: 'MV' | 'MZ'; root: string }
+  | { kind: 'existing'; id: string; name: string }
+  | { kind: 'notGame' }
+  | { kind: 'images' }
+  | { kind: 'many' }
+  | { kind: 'unreadable'; error: string };
 export interface CatalogBridge {
   availability: (id: string) => Promise<Result<{ online: boolean; error: string | null }>>;
   scanPlan: (id: string) => Promise<Result<ScanPlan>>;
   scanCommit: (id: string, token: string) => Promise<Result<Project>>;
   choose: () => Promise<Result<ProjectDraft | null>>;
+  /** Files from a drag event over the window (their native paths are known to the bridge). */
+  checkDrop: (files: File[]) => Promise<Result<DropCheck>>;
+  chooseDropped: (files: File[]) => Promise<Result<ProjectDraft>>;
   projects: () => Promise<Result<Project[]>>;
   create: (token: string, name: string, confirmed: boolean) => Promise<Result<Project | null>>;
   assets: (id: string) => Promise<Result<Asset[]>>;

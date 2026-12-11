@@ -266,6 +266,18 @@ const rows = String.raw`
 放大|Zoom in|拡大
 調整資料夾欄寬度|Resize the folder list|フォルダー一覧の幅を調整
 拖動調整寬度，雙擊恢復預設|Drag to resize, double-click to reset|ドラッグで幅を調整、ダブルクリックで元に戻す
+放開以建立專案|Drop to create a project|ドロップしてプロジェクトを作成
+放開以開啟專案|Drop to open the project|ドロップしてプロジェクトを開く
+這不是 RPG Maker 遊戲資料夾|This is not an RPG Maker game folder|RPG Maker のゲームフォルダーではありません
+請拖入含有 Game.exe 或 index.html 的遊戲資料夾|Drop the game folder that contains Game.exe or index.html|Game.exe または index.html があるゲームフォルダーをドロップしてください
+圖片要先開啟專案|Open a project before dropping images|画像はプロジェクトを開いてから
+開啟專案後，再拖到素材上|Open the project, then drop images on its assets|プロジェクトを開き、素材の上にドロップしてください
+一次只能拖入一個遊戲|Drop one game at a time|一度にドロップできるゲームは 1 つです
+無法讀取這個位置|Cannot read this location|この場所を読み取れません
+目前無法建立專案|Cannot create a project right now|現在プロジェクトを作成できません
+請等目前的操作完成|Wait for the current operation to finish|現在の操作が終わるまでお待ちください
+正在辨識…|Detecting…|検出中…
+把遊戲資料夾拖到這裡，或按「建立專案」|Drop a game folder here, or press “Create project”|ゲームフォルダーをここにドロップするか、「プロジェクトを作成」を押してください
 重新連結|Relink|再リンク
 第一次掃描沒有完成，請刪除專案後重新建立|The first scan did not finish. Delete the project and create it again.|最初のスキャンが完了していません。プロジェクトを削除して作り直してください。
 刪除專案…|Delete project…|プロジェクトを削除…

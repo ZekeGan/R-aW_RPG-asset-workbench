@@ -113,6 +113,8 @@ fn main() {
             commands::catalog_scan_plan,
             commands::catalog_scan_commit,
             commands::catalog_choose,
+            commands::catalog_check_drop,
+            commands::catalog_choose_dropped,
             commands::catalog_create,
             commands::version_state,
             commands::version_drop,

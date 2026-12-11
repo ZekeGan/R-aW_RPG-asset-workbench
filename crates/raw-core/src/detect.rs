@@ -225,6 +225,9 @@ fn is_key_error(e: &Error) -> bool {
 }
 
 /// Look for exactly one standard MV/MZ asset root in `selected` or `selected/www`.
+/// The error for a folder that is not a game (as opposed to a game with a problem).
+pub const NOT_A_GAME: &str = "無法辨識標準 MV／MZ 遊戲；需要 data/System.json、核心腳本及 img 資料夾";
+
 pub fn detect_game(selected: &Path) -> Result<GameInfo> {
     let base = fs::canonicalize(selected)?;
     let mut found: Vec<GameInfo> = vec![];
@@ -292,7 +295,7 @@ pub fn detect_game(selected: &Path) -> Result<GameInfo> {
     }
     match found.len() {
         1 => Ok(found.remove(0)),
-        0 => bail!("無法辨識標準 MV／MZ 遊戲；需要 data/System.json、核心腳本及 img 資料夾"),
+        0 => bail!("{NOT_A_GAME}"),
         _ => bail!("找到多個引擎位置，請直接選擇正確的素材根目錄"),
     }
 }
