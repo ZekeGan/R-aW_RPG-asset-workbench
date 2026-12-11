@@ -76,7 +76,11 @@ function replay(type: string, position: { x: number; y: number }) {
     dragTarget.dispatchEvent(new DragEvent('dragleave', { bubbles: true }));
   if (type === 'dragover' && dragTarget !== target)
     target.dispatchEvent(
-      new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: transfer(dragPaths) }),
+      new DragEvent('dragenter', {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: transfer(dragPaths),
+      }),
     );
   dragTarget = type === 'drop' ? null : target;
   target.dispatchEvent(
@@ -109,7 +113,9 @@ const catalog: CatalogBridge = {
   choose: () => call('catalog_choose'),
   checkDrop: async (files) => {
     const list = paths(files);
-    return list ? call('catalog_check_drop', { paths: list }) : { ok: true, value: { kind: 'many' } };
+    return list
+      ? call('catalog_check_drop', { paths: list })
+      : { ok: true, value: { kind: 'many' } };
   },
   chooseDropped: async (files) => {
     const list = paths(files);
@@ -126,7 +132,9 @@ const catalog: CatalogBridge = {
 const versions: VersionBridge = {
   drop: async (id, files) => {
     const list = paths(files);
-    return list ? call('version_drop', { id, paths: list }) : { ok: false, error: t('詳細頁只接受一張圖片') };
+    return list
+      ? call('version_drop', { id, paths: list })
+      : { ok: false, error: t('詳細頁只接受一張圖片') };
   },
   state: (id) => call('version_state', { id }),
   choose: (id) => call('version_choose', { id }),
@@ -134,14 +142,16 @@ const versions: VersionBridge = {
   discard: (token) => call('version_discard', { token }),
   preview: (id, version) => call('version_preview', { id, version }),
   select: (id, version) => call('version_select', { id, version }),
-  remove: (id, version, cancelActive = false) => call('version_remove', { id, version, cancelActive }),
+  remove: (id, version, cancelActive = false) =>
+    call('version_remove', { id, version, cancelActive }),
   export: (ids, source) => call('version_export', { ids, source }),
 };
 
 const operations: OperationBridge = {
   list: (id) => call('operation_list', { id }),
   execute: (id, kind, ids, confirmed) => call('operation_execute', { id, kind, ids, confirmed }),
-  recover: (id, operationId, confirmed) => call('operation_recover', { id, operationId, confirmed }),
+  recover: (id, operationId, confirmed) =>
+    call('operation_recover', { id, operationId, confirmed }),
 };
 
 const manager: ManagerBridge = {
@@ -165,14 +175,17 @@ const manager: ManagerBridge = {
     call('manager_project_delete', { id, confirmed, abandonRecovery }),
   dropBatch: async (id, files) => {
     const list = paths(files);
-    return list ? call('manager_batch_drop', { id, paths: list }) : { ok: false, error: t('拖放參數無效') };
+    return list
+      ? call('manager_batch_drop', { id, paths: list })
+      : { ok: false, error: t('拖放參數無效') };
   },
   storage: () => call('manager_storage'),
   retryStorage: () => call('manager_retry'),
   groups: (id) => call('manager_groups', { id }),
   createGroup: (id, name) => call('manager_group_create', { id, name }),
   renameGroup: (project, id, name) => call('manager_group_rename', { project, id, name }),
-  changeGroup: (project, id, action, ids) => call('manager_group_change', { project, id, action, ids }),
+  changeGroup: (project, id, action, ids) =>
+    call('manager_group_change', { project, id, action, ids }),
   states: (id) => call('manager_states', { id }),
   chooseBatch: (id) => call('manager_batch_choose', { id }),
   inspectBatch: (token, id) => call('manager_batch_inspect', { token, id }),

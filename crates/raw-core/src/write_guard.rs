@@ -37,10 +37,15 @@ struct Marker {
 fn is_storage_failure(e: &Error) -> bool {
     match e {
         Error::Rule(_) => false,
-        Error::Io(io) => matches!(
-            io.kind(),
-            ErrorKind::StorageFull | ErrorKind::QuotaExceeded | ErrorKind::ReadOnlyFilesystem | ErrorKind::PermissionDenied
-        ) || (cfg!(unix) && io.raw_os_error() == Some(5)), // EIO
+        Error::Io(io) => {
+            matches!(
+                io.kind(),
+                ErrorKind::StorageFull
+                    | ErrorKind::QuotaExceeded
+                    | ErrorKind::ReadOnlyFilesystem
+                    | ErrorKind::PermissionDenied
+            ) || (cfg!(unix) && io.raw_os_error() == Some(5))
+        } // EIO
         Error::Sqlite(rusqlite::Error::SqliteFailure(f, _)) => matches!(
             f.code,
             ErrorCode::SystemIoFailure
@@ -67,11 +72,18 @@ impl WriteGuard {
                 Err(_) => "儲存故障紀錄無法讀取".to_string(),
             }),
         };
-        WriteGuard { root: root.to_path_buf(), marker, failure }
+        WriteGuard {
+            root: root.to_path_buf(),
+            marker,
+            failure,
+        }
     }
 
     pub fn status(&self) -> StorageHealth {
-        StorageHealth { blocked: self.failure.is_some(), error: self.failure.clone() }
+        StorageHealth {
+            blocked: self.failure.is_some(),
+            error: self.failure.clone(),
+        }
     }
 
     pub fn assert_writable(&self) -> Result<()> {
@@ -88,7 +100,10 @@ impl WriteGuard {
             return;
         }
         let message = error.to_string();
-        let json = serde_json::to_vec(&Marker { error: Some(message.clone()) }).expect("serializable");
+        let json = serde_json::to_vec(&Marker {
+            error: Some(message.clone()),
+        })
+        .expect("serializable");
         let _ = fs::File::create(&self.marker).and_then(|mut f| {
             std::io::Write::write_all(&mut f, &json)?;
             f.sync_all()
@@ -108,9 +123,13 @@ impl WriteGuard {
 
     /// Probe the database (integrity check and a real write) and the disk; unlock on success.
     pub fn retry(&mut self, store: &Store) -> Result<StorageHealth> {
-        let probe = self.root.join(format!(".storage-probe-{}", crate::new_id()));
+        let probe = self
+            .root
+            .join(format!(".storage-probe-{}", crate::new_id()));
         let result = (|| -> Result<()> {
-            let check: String = store.conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
+            let check: String = store
+                .conn
+                .query_row("PRAGMA quick_check", [], |r| r.get(0))?;
             if check != "ok" {
                 bail!("資料庫完整性檢查失敗");
             }
@@ -154,8 +173,17 @@ mod tests {
         let mut guard = WriteGuard::open(&w.data);
         let full = Error::Io(std::io::Error::from(ErrorKind::StorageFull));
         assert!(guard.guarded(|| -> Result<()> { Err(full) }).is_err());
-        assert!(guard.assert_writable().unwrap_err().to_string().starts_with("儲存故障"));
-        assert!(guard.guarded(|| Ok(())).is_err(), "writes are refused while blocked");
+        assert!(
+            guard
+                .assert_writable()
+                .unwrap_err()
+                .to_string()
+                .starts_with("儲存故障")
+        );
+        assert!(
+            guard.guarded(|| Ok(())).is_err(),
+            "writes are refused while blocked"
+        );
         let mut reopened = WriteGuard::open(&w.data);
         assert!(reopened.status().blocked);
         assert!(!reopened.retry(&w.store).unwrap().blocked);
@@ -170,6 +198,9 @@ mod tests {
         guard.record(&Error::Io(std::io::Error::from(ErrorKind::NotFound)));
         assert!(!guard.status().blocked);
         fs::write(w.data.join("storage-failure.json"), "{").unwrap();
-        assert_eq!(WriteGuard::open(&w.data).status().error.as_deref(), Some("儲存故障紀錄無法讀取"));
+        assert_eq!(
+            WriteGuard::open(&w.data).status().error.as_deref(),
+            Some("儲存故障紀錄無法讀取")
+        );
     }
 }

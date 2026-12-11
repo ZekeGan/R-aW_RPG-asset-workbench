@@ -48,7 +48,12 @@ export function TitleBar({
         disabled={!home || homeDisabled}
         onClick={home}
       >
-        <img src={new URL('../resources/icon.png', import.meta.url).href} width="22" height="22" alt="" />
+        <img
+          src={new URL('../resources/icon.png', import.meta.url).href}
+          width="22"
+          height="22"
+          alt=""
+        />
       </button>
       {children}
       <div className={l.dragFill} data-tauri-drag-region />

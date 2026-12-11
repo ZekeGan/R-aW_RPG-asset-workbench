@@ -102,8 +102,11 @@ function ScanMeter({ progress }: { progress: ScanProgress }) {
       </small>
     </div>
   );
-}const megabytes = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+const megabytes = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 /** Window width, for collapsing title-bar controls in the order DESIGN.md gives. */
 function useWidth() {
   const [width, setWidth] = useState(window.innerWidth);
@@ -358,7 +361,9 @@ export default function Workbench() {
     .filter((a) => !a.error && states[a.id] && states[a.id].active !== states[a.id].deployed)
     .map((a) => a.id);
   const liveIds = assets
-    .filter((a) => !a.error && states[a.id]?.deployed && states[a.id].active === states[a.id].deployed)
+    .filter(
+      (a) => !a.error && states[a.id]?.deployed && states[a.id].active === states[a.id].deployed,
+    )
     .map((a) => a.id);
   const filtered = assets.filter((a) => {
     const st = states[a.id],
@@ -508,7 +513,7 @@ export default function Workbench() {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [creating, busy]);  // Keyboard: ↑↓ move, Space enlarges, Ctrl+F searches, Ctrl+Z undoes, Escape folds the drawer.
+  }, [creating, busy]); // Keyboard: ↑↓ move, Space enlarges, Ctrl+F searches, Ctrl+Z undoes, Escape folds the drawer.
   useEffect(() => {
     if (!project || batch) return;
     const key = (e: KeyboardEvent) => {
@@ -671,7 +676,9 @@ export default function Workbench() {
                   label={<Icon name="more" />}
                   disabled={locked}
                   items={[
-                    ...(compact.batchInMenu ? [{ label: t('批量匯入'), run: () => setBatch(true) }] : []),
+                    ...(compact.batchInMenu
+                      ? [{ label: t('批量匯入'), run: () => setBatch(true) }]
+                      : []),
                     // An unfinished first scan is not resumed: the project is deleted and created again.
                     ...(scanned
                       ? [
@@ -743,7 +750,8 @@ export default function Workbench() {
           if (p) void openProject(p);
         }}
         failed={showError}
-      />      {creating ? (
+      />{' '}
+      {creating ? (
         <main className={s.home}>
           <div className={s.createPage}>
             <h1>{t('建立新遊戲專案')}</h1>
@@ -901,12 +909,18 @@ export default function Workbench() {
                 </div>
               ))}
             </details>
-          )}        </main>
+          )}{' '}
+        </main>
       ) : (
         <div
           className={l.workspace}
           data-panel={panel && focused && !batch ? 'open' : 'closed'}
-          style={{ '--panel-width': panelWidth + 'px', '--side-width': sideWidth + 'px' } as React.CSSProperties}
+          style={
+            {
+              '--panel-width': panelWidth + 'px',
+              '--side-width': sideWidth + 'px',
+            } as React.CSSProperties
+          }
         >
           <div
             className={l.sideResizer}
@@ -1074,11 +1088,17 @@ export default function Workbench() {
                           )
                         }
                       />
-                      <Thumbnail asset={a} className={l.thumb} onOpen={() => void openImage(a, null)} />
+                      <Thumbnail
+                        asset={a}
+                        className={l.thumb}
+                        onOpen={() => void openImage(a, null)}
+                      />
                       <div className={l.rowName} title={a.path}>
                         <strong>
                           {fileName(a.path)}
-                          {sameName.has(fileName(a.path)) && <small className={l.rowFolder}>{folderOf(a.path)}</small>}
+                          {sameName.has(fileName(a.path)) && (
+                            <small className={l.rowFolder}>{folderOf(a.path)}</small>
+                          )}
                         </strong>
                         <small>
                           {a.error ? (

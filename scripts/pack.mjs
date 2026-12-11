@@ -46,8 +46,19 @@ const readmes = [
   'docs/user/README.zh-CN.md',
   'docs/user/README.ja.md',
 ];
-const guides = ['docs/user/GUIDE.en.md', 'docs/user/GUIDE.zh-TW.md', 'docs/user/GUIDE.zh-CN.md', 'docs/user/GUIDE.ja.md'];
-for (const f of ['LICENSE', ...readmes, ...guides, `docs/updates/UPDATE_${version}.md`, 'resources/icon.png'])
+const guides = [
+  'docs/user/GUIDE.en.md',
+  'docs/user/GUIDE.zh-TW.md',
+  'docs/user/GUIDE.zh-CN.md',
+  'docs/user/GUIDE.ja.md',
+];
+for (const f of [
+  'LICENSE',
+  ...readmes,
+  ...guides,
+  `docs/updates/UPDATE_${version}.md`,
+  'resources/icon.png',
+])
   await copyDoc(f);
 for (const f of readmes) {
   const body = await readFile(join(docs, f), 'utf8');
@@ -70,17 +81,21 @@ async function copyLicenses(dir, target) {
 }
 
 const metadata = JSON.parse(
-  execFileSync('cargo', ['metadata', '--format-version', '1', '--locked', '--filter-platform', TARGET], {
-    cwd: root,
-    maxBuffer: 256 * 1024 * 1024,
-    encoding: 'utf8',
-  }),
+  execFileSync(
+    'cargo',
+    ['metadata', '--format-version', '1', '--locked', '--filter-platform', TARGET],
+    {
+      cwd: root,
+      maxBuffer: 256 * 1024 * 1024,
+      encoding: 'utf8',
+    },
+  ),
 );
 const packages = new Map(metadata.packages.map((p) => [p.id, p]));
 const nodes = new Map(metadata.resolve.nodes.map((n) => [n.id, n]));
 const start = metadata.packages.find((p) => p.name === 'raw-app').id;
 const shipped = new Set([start]);
-for (const queue = [start]; queue.length; ) {
+for (const queue = [start]; queue.length;) {
   for (const dep of nodes.get(queue.pop()).deps)
     if (dep.dep_kinds.some((k) => k.kind === null) && !shipped.has(dep.pkg)) {
       shipped.add(dep.pkg);
@@ -95,7 +110,10 @@ const crates = [...shipped].map((id) => packages.get(id)).filter((p) => !own.has
 crates.sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 for (const p of crates) {
   const folder = `${p.name}-${p.version}`;
-  const files = await copyLicenses(dirname(p.manifest_path), join(docs, 'third-party', 'rust', folder));
+  const files = await copyLicenses(
+    dirname(p.manifest_path),
+    join(docs, 'third-party', 'rust', folder),
+  );
   if (!files.length && p.license_file) {
     const target = join(docs, 'third-party', 'rust', folder);
     await mkdir(target, { recursive: true });
@@ -103,7 +121,9 @@ for (const p of crates) {
     files.push('LICENSE');
   }
   if (!files.length) missing.push(`${p.name} ${p.version}`);
-  rows.push(`| ${p.name} | ${p.version} | ${p.license ?? p.license_file ?? '?'} | ${files.length ? `rust/${folder}/` : '—'} |`);
+  rows.push(
+    `| ${p.name} | ${p.version} | ${p.license ?? p.license_file ?? '?'} | ${files.length ? `rust/${folder}/` : '—'} |`,
+  );
 }
 for (const pkg of BUNDLED_NPM) {
   const dir = join(root, 'node_modules', ...pkg.split('/'));
@@ -111,7 +131,9 @@ for (const pkg of BUNDLED_NPM) {
   const folder = pkg.replace('/', '__');
   const files = await copyLicenses(dir, join(docs, 'third-party', 'npm', folder));
   if (!files.length) missing.push(`${pkg} ${manifest.version}`);
-  rows.push(`| ${pkg} (npm) | ${manifest.version} | ${manifest.license} | ${files.length ? `npm/${folder}/` : '—'} |`);
+  rows.push(
+    `| ${pkg} (npm) | ${manifest.version} | ${manifest.license} | ${files.length ? `npm/${folder}/` : '—'} |`,
+  );
 }
 
 const notice = [
@@ -160,7 +182,11 @@ execFileSync(
   ],
   { env: { ...process.env, RAW_PACK_SRC: out, RAW_PACK_ZIP: zip }, stdio: 'inherit' },
 );
-const hash = createHash('sha256').update(await readFile(zip)).digest('hex');
+const hash = createHash('sha256')
+  .update(await readFile(zip))
+  .digest('hex');
 await writeFile(zip + '.sha256', `${hash}  ${name}.zip\n`);
-console.log(`${relative(root, zip)}  (${crates.length} crates, ${BUNDLED_NPM.length} npm packages, ${missing.length} without license files)`);
+console.log(
+  `${relative(root, zip)}  (${crates.length} crates, ${BUNDLED_NPM.length} npm packages, ${missing.length} without license files)`,
+);
 console.log(`SHA-256 ${hash}`);

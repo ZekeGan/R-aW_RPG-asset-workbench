@@ -47,7 +47,9 @@ pub struct CoverDraft {
 }
 
 fn file_name(path: &Path) -> String {
-    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 fn base_name(path: &str) -> &str {
@@ -57,17 +59,35 @@ fn base_name(path: &str) -> &str {
 /// Read a chosen replacement image, confirm large sizes, and stage it as a draft.
 fn stage_replacement(s: &Shared, c: &mut Core, asset_id: &str, path: &Path) -> Result<ImportDraft> {
     // JPG and WebP become PNG here; everything after sees an ordinary PNG.
-    let Upload { png: bytes, name, converted_from } = upload(stable_read(path, MAX_BYTES)?, &file_name(path))?;
+    let Upload {
+        png: bytes,
+        name,
+        converted_from,
+    } = upload(stable_read(path, MAX_BYTES)?, &file_name(path))?;
     let large_accepted = s.confirm_large(&bytes, &name)?;
-    let mut checked = c.versions().check(asset_id, &bytes, &name, large_accepted)?;
+    let mut checked = c
+        .versions()
+        .check(asset_id, &bytes, &name, large_accepted)?;
     if let Some(from) = converted_from {
         checked.differences.insert(0, conversion_note(from));
     }
     let preview = thumbnail(checked.info, &bytes)?;
     let token = new_id();
     c.replacements.clear();
-    c.replacements.insert(token.clone(), Replacement { asset_id: asset_id.into(), bytes, name, large_accepted });
-    Ok(ImportDraft { token, preview, differences: checked.differences })
+    c.replacements.insert(
+        token.clone(),
+        Replacement {
+            asset_id: asset_id.into(),
+            bytes,
+            name,
+            large_accepted,
+        },
+    );
+    Ok(ImportDraft {
+        token,
+        preview,
+        differences: checked.differences,
+    })
 }
 
 fn original_preview(c: &Core, asset_id: &str) -> Result<Preview> {
@@ -81,14 +101,20 @@ fn original_preview(c: &Core, asset_id: &str) -> Result<Preview> {
 pub async fn catalog_projects(app: App<'_>) -> Reply<Vec<Project>> {
     // Projects in "Recently deleted" are listed separately (`manager_trashed`).
     read(&app, |_, c| {
-        Ok(catalog::projects(&c.store.conn)?.into_iter().filter(|p| p.status != ProjectStatus::Trashed).collect())
+        Ok(catalog::projects(&c.store.conn)?
+            .into_iter()
+            .filter(|p| p.status != ProjectStatus::Trashed)
+            .collect())
     })
     .await
 }
 
 #[tauri::command]
 pub async fn catalog_availability(app: App<'_>, id: String) -> Reply<Availability> {
-    read(&app, move |_, c| Ok(catalog::availability(&c.store.conn, &id))).await
+    read(&app, move |_, c| {
+        Ok(catalog::availability(&c.store.conn, &id))
+    })
+    .await
 }
 
 #[tauri::command]
@@ -158,7 +184,12 @@ pub async fn catalog_choose_dropped(app: App<'_>, path: String) -> Reply<Project
 }
 
 #[tauri::command]
-pub async fn catalog_create(app: App<'_>, token: String, name: String, confirmed: bool) -> Reply<Project> {
+pub async fn catalog_create(
+    app: App<'_>,
+    token: String,
+    name: String,
+    confirmed: bool,
+) -> Reply<Project> {
     write(&app, move |_, c| {
         if !confirmed {
             return Err(invalid("請先確認未修改來源"));
@@ -180,7 +211,9 @@ pub async fn version_state(app: App<'_>, id: String) -> Reply<VersionState> {
 #[tauri::command]
 pub async fn version_drop(app: App<'_>, id: String, paths: Vec<String>) -> Reply<ImportDraft> {
     write(&app, move |s, c| {
-        let [path] = paths.as_slice() else { return Err(invalid("詳細頁只接受一張圖片")) };
+        let [path] = paths.as_slice() else {
+            return Err(invalid("詳細頁只接受一張圖片"));
+        };
         if path.is_empty() {
             return Err(invalid("詳細頁只接受一張圖片"));
         }
@@ -240,7 +273,10 @@ pub async fn version_preview(app: App<'_>, id: String, version: Option<String>) 
         &app,
         move |_, c| {
             let v = c.versions();
-            Ok((v.source(&id, version.as_deref())?, png_path(&v.asset(&id)?.path)))
+            Ok((
+                v.source(&id, version.as_deref())?,
+                png_path(&v.asset(&id)?.path),
+            ))
         },
         |(source, name)| stored_thumbnail(source, name),
     )
@@ -248,7 +284,11 @@ pub async fn version_preview(app: App<'_>, id: String, version: Option<String>) 
 }
 
 #[tauri::command]
-pub async fn version_select(app: App<'_>, id: String, version: Option<String>) -> Reply<VersionState> {
+pub async fn version_select(
+    app: App<'_>,
+    id: String,
+    version: Option<String>,
+) -> Reply<VersionState> {
     write(&app, move |_, c| {
         c.assert_editable_asset(&id)?;
         c.versions().select(&id, version.as_deref())
@@ -265,15 +305,22 @@ pub async fn version_remove(
 ) -> Reply<VersionState> {
     write(&app, move |_, c| {
         c.assert_editable_asset(&id)?;
-        c.versions().remove(&id, &version, cancel_active.unwrap_or(false))
+        c.versions()
+            .remove(&id, &version, cancel_active.unwrap_or(false))
     })
     .await
 }
 
 #[tauri::command]
-pub async fn version_export(app: App<'_>, ids: Vec<String>, source: ExportSource) -> Reply<Option<ExportResult>> {
+pub async fn version_export(
+    app: App<'_>,
+    ids: Vec<String>,
+    source: ExportSource,
+) -> Reply<Option<ExportResult>> {
     write(&app, move |s, c| {
-        let Some(folder) = s.pick_folder(None, true) else { return Ok(None) };
+        let Some(folder) = s.pick_folder(None, true) else {
+            return Ok(None);
+        };
         let versions = c.versions();
         let exporter = Exporter::new(&versions, &c.data);
         let plan = exporter.prepare(&ids, source, &folder)?;
@@ -308,7 +355,12 @@ pub async fn operation_execute(
 }
 
 #[tauri::command]
-pub async fn operation_recover(app: App<'_>, id: String, operation_id: String, confirmed: bool) -> Reply<Operation> {
+pub async fn operation_recover(
+    app: App<'_>,
+    id: String,
+    operation_id: String,
+    confirmed: bool,
+) -> Reply<Operation> {
     write(&app, move |_, c| {
         if !confirmed {
             return Err(invalid("請確認恢復"));
@@ -344,9 +396,10 @@ pub async fn manager_cover(app: App<'_>, id: String) -> Reply<Option<Preview>> {
     read(&app, move |_, c| {
         Ok(match c.projects().cover(&id)? {
             None => None,
-            Some(CoverSource::Custom(bytes)) => {
-                Some(thumbnail(validate_png(&bytes, "專案封面.png", false)?, &bytes)?)
-            }
+            Some(CoverSource::Custom(bytes)) => Some(thumbnail(
+                validate_png(&bytes, "專案封面.png", false)?,
+                &bytes,
+            )?),
             Some(CoverSource::Asset(asset)) => Some(original_preview(c, &asset)?),
         })
     })
@@ -369,8 +422,12 @@ pub async fn manager_cover_choose(app: App<'_>, id: String) -> Reply<Option<Cove
             return Err(invalid("專案不存在"));
         }
         assert_editable(&c.store.conn, &id)?;
-        let Some(path) = s.pick_image() else { return Ok(None) };
-        let Upload { png: bytes, name, .. } = upload(stable_read(&path, MAX_BYTES)?, &file_name(&path))?;
+        let Some(path) = s.pick_image() else {
+            return Ok(None);
+        };
+        let Upload {
+            png: bytes, name, ..
+        } = upload(stable_read(&path, MAX_BYTES)?, &file_name(&path))?;
         let preview = thumbnail(validate_png(&bytes, &name, false)?, &bytes)?;
         let token = new_id();
         c.covers.clear();
@@ -382,21 +439,30 @@ pub async fn manager_cover_choose(app: App<'_>, id: String) -> Reply<Option<Cove
 
 /// `cover` is `{ kind: 'keep' | 'reset' } | { kind: 'asset', id } | { kind: 'import', token }`.
 #[tauri::command]
-pub async fn manager_project_save(app: App<'_>, id: String, name: String, cover: Value) -> Reply<Project> {
+pub async fn manager_project_save(
+    app: App<'_>,
+    id: String,
+    name: String,
+    cover: Value,
+) -> Reply<Project> {
     write(&app, move |_, c| {
         let field = |key: &str| cover.get(key).and_then(Value::as_str);
         let change = match field("kind") {
             Some("keep") => CoverChange::Keep,
             Some("reset") => CoverChange::Reset,
             Some("asset") => {
-                let Some(asset) = field("id") else { return Err(invalid("封面參數無效")) };
+                let Some(asset) = field("id") else {
+                    return Err(invalid("封面參數無效"));
+                };
                 if c.versions().asset(asset)?.project_id != id {
                     return Err(invalid("素材不屬於此專案"));
                 }
                 CoverChange::Set(c.versions().bytes(asset, None)?)
             }
             Some("import") => {
-                let Some(token) = field("token") else { return Err(invalid("封面參數無效")) };
+                let Some(token) = field("token") else {
+                    return Err(invalid("封面參數無效"));
+                };
                 match c.covers.get(token) {
                     Some((project, bytes)) if *project == id => CoverChange::Set(bytes.clone()),
                     _ => return Err(invalid("封面預覽已過期，請重新選圖")),
@@ -433,7 +499,12 @@ pub async fn manager_trashed(app: App<'_>) -> Reply<Vec<TrashedProject>> {
 }
 
 #[tauri::command]
-pub async fn manager_project_delete(app: App<'_>, id: String, confirmed: bool, abandon_recovery: bool) -> Reply<()> {
+pub async fn manager_project_delete(
+    app: App<'_>,
+    id: String,
+    confirmed: bool,
+    abandon_recovery: bool,
+) -> Reply<()> {
     write(&app, move |_, c| {
         c.projects().remove(&id, confirmed, abandon_recovery)?;
         c.discard_drafts();
@@ -453,7 +524,12 @@ pub async fn manager_group_create(app: App<'_>, id: String, name: String) -> Rep
 }
 
 #[tauri::command]
-pub async fn manager_group_rename(app: App<'_>, project: String, id: String, name: String) -> Reply<Vec<Group>> {
+pub async fn manager_group_rename(
+    app: App<'_>,
+    project: String,
+    id: String,
+    name: String,
+) -> Reply<Vec<Group>> {
     write(&app, move |_, c| {
         assert_editable(&c.store.conn, &project)?;
         c.groups().rename(&project, &id, &name)
@@ -499,10 +575,14 @@ pub async fn manager_states(app: App<'_>, id: String) -> Reply<HashMap<String, V
 pub async fn manager_batch_choose(app: App<'_>, id: String) -> Reply<Option<Vec<BatchFile>>> {
     write(&app, move |s, c| {
         assert_editable(&c.store.conn, &id)?;
-        let Some(folder) = s.pick_folder(Some("選擇匯入資料夾（內含 img 相對路徑可自動配對）"), false) else {
+        let Some(folder) =
+            s.pick_folder(Some("選擇匯入資料夾（內含 img 相對路徑可自動配對）"), false)
+        else {
             return Ok(None);
         };
-        let Core { store, data, batch, .. } = c;
+        let Core {
+            store, data, batch, ..
+        } = c;
         let versions = raw_core::versions::Versions::new(store, data);
         batch.choose(&versions, &id, &folder).map(Some)
     })
@@ -510,11 +590,17 @@ pub async fn manager_batch_choose(app: App<'_>, id: String) -> Reply<Option<Vec<
 }
 
 #[tauri::command]
-pub async fn manager_batch_drop(app: App<'_>, id: String, paths: Vec<String>) -> Reply<Vec<BatchFile>> {
+pub async fn manager_batch_drop(
+    app: App<'_>,
+    id: String,
+    paths: Vec<String>,
+) -> Reply<Vec<BatchFile>> {
     write(&app, move |_, c| {
         assert_editable(&c.store.conn, &id)?;
         let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
-        let Core { store, data, batch, .. } = c;
+        let Core {
+            store, data, batch, ..
+        } = c;
         batch.choose_files(&raw_core::versions::Versions::new(store, data), &id, &paths)
     })
     .await
@@ -534,7 +620,11 @@ pub async fn manager_batch_inspect(app: App<'_>, token: String, id: String) -> R
         },
         |(token, inspection, bytes)| {
             let preview = thumbnail(inspection.checked.info, &bytes)?;
-            Ok(ImportDraft { token, preview, differences: inspection.checked.differences })
+            Ok(ImportDraft {
+                token,
+                preview,
+                differences: inspection.checked.differences,
+            })
         },
     )
     .await
@@ -545,7 +635,11 @@ pub async fn manager_batch_preview(app: App<'_>, token: String, full_size: bool)
     read(&app, move |_, c| {
         let info = c.batch.preview(&token)?;
         let bytes = c.batch.bytes(&token)?;
-        if full_size { Ok(full(info, &bytes)) } else { thumbnail(info, &bytes) }
+        if full_size {
+            Ok(full(info, &bytes))
+        } else {
+            thumbnail(info, &bytes)
+        }
     })
     .await
 }
@@ -554,7 +648,9 @@ pub async fn manager_batch_preview(app: App<'_>, token: String, full_size: bool)
 pub async fn manager_batch_commit(app: App<'_>, id: String, items: Vec<Pairing>) -> Reply<()> {
     write(&app, move |_, c| {
         assert_editable(&c.store.conn, &id)?;
-        let Core { store, data, batch, .. } = c;
+        let Core {
+            store, data, batch, ..
+        } = c;
         batch.commit(&raw_core::versions::Versions::new(store, data), &id, &items)
     })
     .await
@@ -582,12 +678,19 @@ pub async fn manager_relink(app: App<'_>, id: String) -> Reply<Option<Project>> 
 }
 
 #[tauri::command]
-pub async fn manager_full_preview(app: App<'_>, id: String, version: Option<String>) -> Reply<Preview> {
+pub async fn manager_full_preview(
+    app: App<'_>,
+    id: String,
+    version: Option<String>,
+) -> Reply<Preview> {
     read(&app, move |_, c| {
         let v = c.versions();
         let bytes = v.bytes(&id, version.as_deref())?;
         let name = png_path(base_name(&v.asset(&id)?.path));
-        Ok(full(validate_png(&bytes, &name, version.is_some())?, &bytes))
+        Ok(full(
+            validate_png(&bytes, &name, version.is_some())?,
+            &bytes,
+        ))
     })
     .await
 }

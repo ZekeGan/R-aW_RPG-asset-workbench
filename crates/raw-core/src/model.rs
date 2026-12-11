@@ -104,9 +104,12 @@ impl FromStr for Engine {
 macro_rules! text_column {
     ($ty:ty) => {
         impl rusqlite::types::FromSql for $ty {
-            fn column_result(value: rusqlite::types::ValueRef<'_>) -> rusqlite::types::FromSqlResult<Self> {
+            fn column_result(
+                value: rusqlite::types::ValueRef<'_>,
+            ) -> rusqlite::types::FromSqlResult<Self> {
                 let text = value.as_str()?;
-                text.parse().map_err(|e: Error| rusqlite::types::FromSqlError::Other(Box::new(e)))
+                text.parse()
+                    .map_err(|e: Error| rusqlite::types::FromSqlError::Other(Box::new(e)))
             }
         }
         // rusqlite 0.44: values are written through an `Assign` handle instead of returned.
@@ -200,10 +203,16 @@ mod tests {
             alpha: Some(1),
             error: Some("壞".into()),
         };
-        assert_eq!(ProjectStatus::from_str("warnings").unwrap(), ProjectStatus::Warnings);
+        assert_eq!(
+            ProjectStatus::from_str("warnings").unwrap(),
+            ProjectStatus::Warnings
+        );
         assert_eq!(ProjectStatus::Deleting.to_string(), "deleting");
         assert!(ProjectStatus::from_str("nope").is_err());
-        assert_eq!(Engine::from_str("MZ").unwrap().encrypted_extension(), ".png_");
+        assert_eq!(
+            Engine::from_str("MZ").unwrap().encrypted_extension(),
+            ".png_"
+        );
         assert!(!a.is_usable());
     }
 

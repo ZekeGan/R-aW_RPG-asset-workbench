@@ -20,20 +20,35 @@ const DROP_DEPTH: usize = 6;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum DropCheck {
     /// A game without a project: dropping it shows the creation confirmation.
-    Game { name: String, engine: Engine, root: String },
+    Game {
+        name: String,
+        engine: Engine,
+        root: String,
+    },
     /// A game that already has a project: dropping it opens that project.
-    Existing { id: String, name: String },
+    Existing {
+        id: String,
+        name: String,
+    },
     /// A game whose project is in "Recently deleted": restore or purge it first.
-    Trashed { name: String },
+    Trashed {
+        name: String,
+    },
     NotGame,
     Images,
     Many,
-    Unreadable { error: String },
+    Unreadable {
+        error: String,
+    },
 }
 
 fn is_image(path: &Path) -> bool {
-    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    ["png", "jpg", "jpeg", "webp", "gif", "bmp", "rpgmvp", "png_"].contains(&ext.as_str()) && path.is_file()
+    let ext = path
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    ["png", "jpg", "jpeg", "webp", "gif", "bmp", "rpgmvp", "png_"].contains(&ext.as_str())
+        && path.is_file()
 }
 
 /// Find the game a dropped path belongs to: the path itself, or a folder up to
@@ -42,7 +57,11 @@ fn is_image(path: &Path) -> bool {
 /// are returned as they are.
 pub fn find_game(path: &Path) -> Result<GameInfo> {
     let path = std::fs::canonicalize(path)?;
-    let start = if path.is_dir() { path.as_path() } else { path.parent().unwrap_or(&path) };
+    let start = if path.is_dir() {
+        path.as_path()
+    } else {
+        path.parent().unwrap_or(&path)
+    };
     for dir in start.ancestors().take(DROP_DEPTH + 1) {
         match detect_game(dir) {
             Ok(game) => return Ok(game),
@@ -59,22 +78,33 @@ pub fn check_drop(conn: &Connection, paths: &[String]) -> Result<DropCheck> {
     if all_images {
         return Ok(DropCheck::Images);
     }
-    let [path] = paths else { return Ok(DropCheck::Many) };
+    let [path] = paths else {
+        return Ok(DropCheck::Many);
+    };
     let game = match find_game(Path::new(path)) {
         Ok(game) => game,
         Err(e) if e.to_string() == NOT_A_GAME => return Ok(DropCheck::NotGame),
-        Err(e) => return Ok(DropCheck::Unreadable { error: e.to_string() }),
+        Err(e) => {
+            return Ok(DropCheck::Unreadable {
+                error: e.to_string(),
+            });
+        }
     };
     let root = game.root_string();
-    let existing: Option<(String, String, ProjectStatus)> = rusqlite::OptionalExtension::optional(conn.query_row(
-        "SELECT id, name, status FROM projects WHERE root_key=?",
-        [crate::scan::root_key(&root)],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-    ))?;
+    let existing: Option<(String, String, ProjectStatus)> =
+        rusqlite::OptionalExtension::optional(conn.query_row(
+            "SELECT id, name, status FROM projects WHERE root_key=?",
+            [crate::scan::root_key(&root)],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        ))?;
     Ok(match existing {
         Some((_, name, ProjectStatus::Trashed)) => DropCheck::Trashed { name },
         Some((id, name, _)) => DropCheck::Existing { id, name },
-        None => DropCheck::Game { name: game.name, engine: game.engine, root },
+        None => DropCheck::Game {
+            name: game.name,
+            engine: game.engine,
+            root,
+        },
     })
 }
 
@@ -142,24 +172,50 @@ mod tests {
     use crate::testing::{GameSpec, Workspace};
 
     fn check(w: &Workspace, paths: &[&std::path::Path]) -> DropCheck {
-        let paths: Vec<String> = paths.iter().map(|p| p.to_string_lossy().into_owned()).collect();
+        let paths: Vec<String> = paths
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect();
         check_drop(&w.store.conn, &paths).unwrap()
     }
 
     #[test]
     fn a_drop_finds_the_game_from_anything_inside_it() {
         let w = Workspace::new();
-        let g = w.game("game", &GameSpec { wrapped: true, ..Default::default() });
+        let g = w.game(
+            "game",
+            &GameSpec {
+                wrapped: true,
+                ..Default::default()
+            },
+        );
         std::fs::write(g.join("Game.exe"), "").unwrap();
-        let root = std::fs::canonicalize(g.join("www")).unwrap().to_string_lossy().trim_start_matches(r"\\?\").to_string();
-        for dropped in [g.clone(), g.join("www"), g.join("Game.exe"), g.join("www/img/pictures")] {
-            let DropCheck::Game { root: found, engine, .. } = check(&w, &[&dropped]) else {
+        let root = std::fs::canonicalize(g.join("www"))
+            .unwrap()
+            .to_string_lossy()
+            .trim_start_matches(r"\\?\")
+            .to_string();
+        for dropped in [
+            g.clone(),
+            g.join("www"),
+            g.join("Game.exe"),
+            g.join("www/img/pictures"),
+        ] {
+            let DropCheck::Game {
+                root: found,
+                engine,
+                ..
+            } = check(&w, &[&dropped])
+            else {
                 panic!("{dropped:?} should be a game")
             };
             assert_eq!((found.as_str(), engine), (root.as_str(), Engine::MZ));
         }
         let mut drafts = ProjectDrafts::default();
-        assert_eq!(drafts.choose_dropped(&g.join("Game.exe")).unwrap().root, root);
+        assert_eq!(
+            drafts.choose_dropped(&g.join("Game.exe")).unwrap().root,
+            root
+        );
     }
 
     #[test]
@@ -169,32 +225,78 @@ mod tests {
         let other = w.dir.0.join("not-a-game");
         std::fs::create_dir_all(&other).unwrap();
         assert_eq!(check(&w, &[&other]), DropCheck::NotGame);
-        assert_eq!(check(&w, &[&g.join("img/pictures/a.png")]), DropCheck::Images);
+        assert_eq!(
+            check(&w, &[&g.join("img/pictures/a.png")]),
+            DropCheck::Images
+        );
         assert_eq!(check(&w, &[&g, &other]), DropCheck::Many);
-        assert!(matches!(check(&w, &[&w.dir.0.join("missing")]), DropCheck::Unreadable { .. }));
+        assert!(matches!(
+            check(&w, &[&w.dir.0.join("missing")]),
+            DropCheck::Unreadable { .. }
+        ));
         let project = w.scanner().create(&g, "Mine", true).unwrap();
-        assert_eq!(check(&w, &[&g]), DropCheck::Existing { id: project.id.clone(), name: "Mine".into() });
+        assert_eq!(
+            check(&w, &[&g]),
+            DropCheck::Existing {
+                id: project.id.clone(),
+                name: "Mine".into()
+            }
+        );
         // A project in "Recently deleted" still holds its game.
-        crate::projects::Projects::new(&w.store, &w.data).trash(&project.id).unwrap();
-        assert_eq!(check(&w, &[&g]), DropCheck::Trashed { name: "Mine".into() });
-        assert!(w.scanner().create(&g, "", true).unwrap_err().to_string().contains("最近刪除"));
+        crate::projects::Projects::new(&w.store, &w.data)
+            .trash(&project.id)
+            .unwrap();
+        assert_eq!(
+            check(&w, &[&g]),
+            DropCheck::Trashed {
+                name: "Mine".into()
+            }
+        );
+        assert!(
+            w.scanner()
+                .create(&g, "", true)
+                .unwrap_err()
+                .to_string()
+                .contains("最近刪除")
+        );
     }
 
     #[test]
     fn preview_hides_the_key_is_single_use_and_rejects_changed_settings() {
         let w = Workspace::new();
-        let g = w.game("game", &GameSpec { encrypted: true, ..Default::default() });
+        let g = w.game(
+            "game",
+            &GameSpec {
+                encrypted: true,
+                ..Default::default()
+            },
+        );
         let mut drafts = ProjectDrafts::default();
         let preview = drafts.choose(&g).unwrap();
         assert_eq!((preview.engine, preview.encrypted), (Engine::MZ, true));
         assert_eq!(preview.root, stored_root(&g).unwrap());
         let json = serde_json::to_string(&preview).unwrap();
         assert!(!json.contains("ncryptionKey") && !json.contains(crate::testing::KEY));
-        assert_eq!(drafts.consume(&preview.token).unwrap(), std::fs::canonicalize(&g).unwrap());
-        assert!(drafts.consume(&preview.token).unwrap_err().to_string().contains("過期"));
+        assert_eq!(
+            drafts.consume(&preview.token).unwrap(),
+            std::fs::canonicalize(&g).unwrap()
+        );
+        assert!(
+            drafts
+                .consume(&preview.token)
+                .unwrap_err()
+                .to_string()
+                .contains("過期")
+        );
         let stale = drafts.choose(&g).unwrap();
         std::fs::write(g.join("data/System.json"), r#"{"gameTitle":"changed"}"#).unwrap();
-        assert!(drafts.consume(&stale.token).unwrap_err().to_string().contains("設定已變更"));
+        assert!(
+            drafts
+                .consume(&stale.token)
+                .unwrap_err()
+                .to_string()
+                .contains("設定已變更")
+        );
     }
 
     #[test]
@@ -204,10 +306,28 @@ mod tests {
         let mut drafts = ProjectDrafts::default();
         let first = drafts.choose(&g).unwrap();
         drafts.choose(&g).unwrap();
-        assert!(drafts.consume(&first.token).unwrap_err().to_string().contains("過期"));
+        assert!(
+            drafts
+                .consume(&first.token)
+                .unwrap_err()
+                .to_string()
+                .contains("過期")
+        );
         let next = drafts.choose(&g).unwrap();
         drafts.clear();
-        assert!(drafts.consume(&next.token).unwrap_err().to_string().contains("過期"));
-        assert!(drafts.consume(&g.to_string_lossy()).unwrap_err().to_string().contains("過期"));
+        assert!(
+            drafts
+                .consume(&next.token)
+                .unwrap_err()
+                .to_string()
+                .contains("過期")
+        );
+        assert!(
+            drafts
+                .consume(&g.to_string_lossy())
+                .unwrap_err()
+                .to_string()
+                .contains("過期")
+        );
     }
 }

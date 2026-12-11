@@ -9,7 +9,9 @@ use raw_core::{Error, codec, fs::sha256_hex, png};
 use std::path::PathBuf;
 
 fn fixture(name: &str) -> Vec<u8> {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/parity").join(name);
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/parity")
+        .join(name);
     std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
@@ -45,7 +47,13 @@ fn rust_matches_typescript_fixtures() {
                 let game = codec::encode_game(&png, f[2], Some(f[3])).unwrap();
                 let back = codec::decode_game(&game, f[2], Some(f[3])).unwrap();
                 assert_eq!(&*back, &png[..], "round trip {}", f[2]);
-                format!("encode\t{}\t{}\t{}\t{}", f[1], f[2], f[3], sha256_hex(&game))
+                format!(
+                    "encode\t{}\t{}\t{}\t{}",
+                    f[1],
+                    f[2],
+                    f[3],
+                    sha256_hex(&game)
+                )
             }
             other => panic!("unknown fixture kind {other}"),
         };

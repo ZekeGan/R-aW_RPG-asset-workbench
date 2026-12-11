@@ -4,9 +4,9 @@
 
 use image::imageops::FilterType;
 use raw_core::png::ImageInfo;
+use raw_core::versions::ImageSource;
 use raw_core::{Error, Result};
 use serde::Serialize;
-use raw_core::versions::ImageSource;
 use std::io::Cursor;
 use std::sync::{Condvar, Mutex};
 
@@ -60,7 +60,9 @@ fn shrink(png: &[u8]) -> Result<Vec<u8>> {
     let image = reader.decode().map_err(failed)?;
     let thumb = image.resize(THUMB_WIDTH, THUMB_HEIGHT, FilterType::Lanczos3);
     let mut out = Cursor::new(Vec::new());
-    thumb.write_to(&mut out, image::ImageFormat::Png).map_err(failed)?;
+    thumb
+        .write_to(&mut out, image::ImageFormat::Png)
+        .map_err(failed)?;
     Ok(out.into_inner())
 }
 
@@ -71,7 +73,9 @@ static BUSY: Mutex<usize> = Mutex::new(0);
 static FREE: Condvar = Condvar::new();
 
 fn limit() -> usize {
-    std::thread::available_parallelism().map_or(2, |n| n.get()).clamp(2, 4)
+    std::thread::available_parallelism()
+        .map_or(2, |n| n.get())
+        .clamp(2, 4)
 }
 
 /// Run `f` once fewer than [`limit`] previews are running.
@@ -133,8 +137,8 @@ mod tests {
 
     #[test]
     fn gate_limits_parallel_previews() {
-        use std::sync::atomic::{AtomicUsize, Ordering};
         use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
         let (now, peak) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
         let threads: Vec<_> = (0..12)
             .map(|_| {
@@ -153,7 +157,11 @@ mod tests {
             t.join().unwrap();
         }
         let peak = peak.load(Ordering::SeqCst);
-        assert!(peak >= 2 && peak <= limit(), "peak {peak}, limit {}", limit());
+        assert!(
+            peak >= 2 && peak <= limit(),
+            "peak {peak}, limit {}",
+            limit()
+        );
         assert_eq!(*BUSY.lock().unwrap(), 0, "every slot is given back");
     }
 
@@ -182,7 +190,14 @@ mod tests {
         assert_eq!((thumb.width(), thumb.height()), (1200, 300));
         let info = raw_core::png::validate_png(&png, "wide.png", false).unwrap();
         let preview = thumbnail(info.clone(), &png).unwrap();
-        assert_eq!((preview.width, preview.height), (2400, 600), "reports the original size");
-        assert_eq!(full(info, &png).data_url, format!("data:image/png;base64,{}", base64(&png)));
+        assert_eq!(
+            (preview.width, preview.height),
+            (2400, 600),
+            "reports the original size"
+        );
+        assert_eq!(
+            full(info, &png).data_url,
+            format!("data:image/png;base64,{}", base64(&png))
+        );
     }
 }

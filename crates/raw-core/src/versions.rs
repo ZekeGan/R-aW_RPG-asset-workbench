@@ -87,7 +87,9 @@ impl ImageSource {
             bail!("圖片備份損壞，禁止使用");
         }
         Ok(match &self.key {
-            Some(key) => crate::codec::decode_game(&b, &self.game_path, key.as_deref())?.into_owned(),
+            Some(key) => {
+                crate::codec::decode_game(&b, &self.game_path, key.as_deref())?.into_owned()
+            }
             None => b,
         })
     }
@@ -129,9 +131,11 @@ impl<'a> Versions<'a> {
         self.asset(id)?;
         let conn = &self.store.conn;
         let (active, deployed) = conn
-            .query_row("SELECT active,deployed FROM selections WHERE asset_id=?", [id], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })
+            .query_row(
+                "SELECT active,deployed FROM selections WHERE asset_id=?",
+                [id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
             .optional()?
             .unwrap_or((None, None));
         let mut stmt = conn.prepare(
@@ -153,18 +157,31 @@ impl<'a> Versions<'a> {
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;
-        Ok(VersionState { active, deployed, versions })
+        Ok(VersionState {
+            active,
+            deployed,
+            versions,
+        })
     }
 
     /// Validate a candidate and list how it differs from the original.
-    pub fn check(&self, id: &str, bytes: &[u8], name: &str, large_accepted: bool) -> Result<Checked> {
+    pub fn check(
+        &self,
+        id: &str,
+        bytes: &[u8],
+        name: &str,
+        large_accepted: bool,
+    ) -> Result<Checked> {
         let a = self.asset(id)?;
         catalog::original(&self.store.conn, self.data_root, id)?;
         let info = validate_png(bytes, name, large_accepted)?;
         let (w, h) = (a.width.unwrap_or(0), a.height.unwrap_or(0));
         let mut differences = vec![];
         if w != info.width || h != info.height {
-            differences.push(format!("尺寸：{w} × {h} → {} × {}", info.width, info.height));
+            differences.push(format!(
+                "尺寸：{w} × {h} → {} × {}",
+                info.width, info.height
+            ));
         }
         if u64::from(w) * u64::from(info.height) != u64::from(info.width) * u64::from(h) {
             differences.push(format!("比例：{w}:{h} → {}:{}", info.width, info.height));
@@ -172,7 +189,11 @@ impl<'a> Versions<'a> {
         let had = a.alpha.unwrap_or(0) != 0;
         if had != info.has_alpha {
             let word = |b: bool| if b { "有" } else { "無" };
-            differences.push(format!("透明通道：{} → {}", word(had), word(info.has_alpha)));
+            differences.push(format!(
+                "透明通道：{} → {}",
+                word(had),
+                word(info.has_alpha)
+            ));
         }
         Ok(Checked { info, differences })
     }
@@ -196,7 +217,11 @@ impl<'a> Versions<'a> {
         result
     }
 
-    fn import_inner(&self, items: &[ImportItem], created: &mut Vec<PathBuf>) -> Result<Vec<VersionState>> {
+    fn import_inner(
+        &self,
+        items: &[ImportItem],
+        created: &mut Vec<PathBuf>,
+    ) -> Result<Vec<VersionState>> {
         struct Staged {
             asset: Asset,
             checked: Checked,
@@ -206,27 +231,45 @@ impl<'a> Versions<'a> {
         let mut staged = vec![];
         for item in items {
             let asset = self.asset(&item.asset_id)?;
-            let checked = self.check(&item.asset_id, &item.bytes, &item.name, item.large_accepted)?;
+            let checked =
+                self.check(&item.asset_id, &item.bytes, &item.name, item.large_accepted)?;
             if !checked.differences.is_empty() && !item.accepted {
                 bail!("必須接受圖片差異");
             }
             let id = crate::new_id();
             let parent = confined(&self.managed()?, &format!("projects/{}", asset.project_id))?;
             fs::create_dir_all(parent.join("versions"))?;
-            let dir = confined(&self.managed()?, &format!("projects/{}/versions", asset.project_id))?;
+            let dir = confined(
+                &self.managed()?,
+                &format!("projects/{}/versions", asset.project_id),
+            )?;
             let path = dir.join(format!("{id}.png"));
             write_new(&path, &item.bytes)?;
             created.push(path.clone());
             if sha256_hex(&stable_read(&path, MAX_BYTES)?) != checked.info.sha256 {
                 bail!("版本檔案驗證失敗");
             }
-            let name = Path::new(&item.name).file_name().map_or(item.name.clone(), |n| n.to_string_lossy().into_owned());
-            staged.push(Staged { asset, checked, id, name });
+            let name = Path::new(&item.name)
+                .file_name()
+                .map_or(item.name.clone(), |n| n.to_string_lossy().into_owned());
+            staged.push(Staged {
+                asset,
+                checked,
+                id,
+                name,
+            });
         }
         let tx = self.store.conn.unchecked_transaction()?;
         for s in &staged {
-            tx.execute("INSERT OR IGNORE INTO selections(asset_id) VALUES(?)", [&s.asset.id])?;
-            let n: i64 = tx.query_row("SELECT next_number FROM selections WHERE asset_id=?", [&s.asset.id], |r| r.get(0))?;
+            tx.execute(
+                "INSERT OR IGNORE INTO selections(asset_id) VALUES(?)",
+                [&s.asset.id],
+            )?;
+            let n: i64 = tx.query_row(
+                "SELECT next_number FROM selections WHERE asset_id=?",
+                [&s.asset.id],
+                |r| r.get(0),
+            )?;
             let info = &s.checked.info;
             tx.execute(
                 "INSERT INTO versions VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -300,10 +343,15 @@ impl<'a> Versions<'a> {
         let a = self.asset(id)?;
         if version.is_some() {
             let png = self.bytes(id, version)?;
-            return Ok(catalog::encode(&self.store.conn, &a.project_id, &a.path, &png)?.into_owned());
+            return Ok(
+                catalog::encode(&self.store.conn, &a.project_id, &a.path, &png)?.into_owned(),
+            );
         }
         let raw = stable_read(
-            &confined(&self.managed()?, &format!("projects/{}/originals/{}.png", a.project_id, a.id))?,
+            &confined(
+                &self.managed()?,
+                &format!("projects/{}/originals/{}.png", a.project_id, a.id),
+            )?,
             MAX_BYTES,
         )?;
         if Some(sha256_hex(&raw)) != a.hash {
@@ -317,8 +365,11 @@ impl<'a> Versions<'a> {
         let conn = &self.store.conn;
         match version {
             Some(v) => {
-                let pending: Option<String> =
-                    conn.query_row("SELECT id FROM version_deletions WHERE id=?", [v], |r| r.get(0)).optional()?;
+                let pending: Option<String> = conn
+                    .query_row("SELECT id FROM version_deletions WHERE id=?", [v], |r| {
+                        r.get(0)
+                    })
+                    .optional()?;
                 if pending.is_some() {
                     bail!("此版本刪除尚未完成，請重試刪除");
                 }
@@ -329,7 +380,10 @@ impl<'a> Versions<'a> {
             }
         }
         conn.execute("INSERT OR IGNORE INTO selections(asset_id) VALUES(?)", [id])?;
-        conn.execute("UPDATE selections SET active=? WHERE asset_id=?", rusqlite::params![version, id])?;
+        conn.execute(
+            "UPDATE selections SET active=? WHERE asset_id=?",
+            rusqlite::params![version, id],
+        )?;
         self.state(id)
     }
 
@@ -345,13 +399,22 @@ impl<'a> Versions<'a> {
             bail!("版本不存在");
         };
         let a = self.asset(id)?;
-        let dir = confined(&self.managed()?, &format!("projects/{}/versions", a.project_id))?;
+        let dir = confined(
+            &self.managed()?,
+            &format!("projects/{}/versions", a.project_id),
+        )?;
         let path = dir.join(format!("{}.png", v.id));
         let tx = self.store.conn.unchecked_transaction()?;
         if is_active {
-            tx.execute("UPDATE selections SET active=deployed WHERE asset_id=?", [id])?;
+            tx.execute(
+                "UPDATE selections SET active=deployed WHERE asset_id=?",
+                [id],
+            )?;
         }
-        tx.execute("INSERT OR IGNORE INTO version_deletions(id,asset_id) VALUES(?,?)", [&v.id, id])?;
+        tx.execute(
+            "INSERT OR IGNORE INTO version_deletions(id,asset_id) VALUES(?,?)",
+            [&v.id, id],
+        )?;
         tx.commit()?;
         if let Err(e) = fs::remove_file(&path)
             && e.kind() != ErrorKind::NotFound
@@ -359,7 +422,10 @@ impl<'a> Versions<'a> {
             return Err(e.into());
         }
         let tx = self.store.conn.unchecked_transaction()?;
-        tx.execute("DELETE FROM versions WHERE id=? AND asset_id=?", [version, id])?;
+        tx.execute(
+            "DELETE FROM versions WHERE id=? AND asset_id=?",
+            [version, id],
+        )?;
         tx.execute("DELETE FROM version_deletions WHERE id=?", [version])?;
         tx.commit()?;
         self.state(id)
@@ -372,7 +438,13 @@ mod tests {
     use crate::testing::{EDIT, NEXT, PNG, Workspace, read};
 
     pub(crate) fn item(asset: &str, bytes: &[u8]) -> ImportItem {
-        ImportItem { asset_id: asset.into(), bytes: bytes.to_vec(), name: "edit.png".into(), accepted: true, large_accepted: false }
+        ImportItem {
+            asset_id: asset.into(),
+            bytes: bytes.to_vec(),
+            name: "edit.png".into(),
+            accepted: true,
+            large_accepted: false,
+        }
     }
 
     #[test]
@@ -385,7 +457,10 @@ mod tests {
         assert_eq!(checked.differences, ["透明通道：有 → 無"]);
         let mut unaccepted = item(&a.id, EDIT);
         unaccepted.accepted = false;
-        assert_eq!(v.import_batch(&[unaccepted]).unwrap_err().to_string(), "必須接受圖片差異");
+        assert_eq!(
+            v.import_batch(&[unaccepted]).unwrap_err().to_string(),
+            "必須接受圖片差異"
+        );
         let state = v.import_batch(&[item(&a.id, EDIT)]).unwrap().remove(0);
         assert_eq!(state.versions.len(), 1);
         assert_eq!(state.versions[0].number, 1);
@@ -396,7 +471,10 @@ mod tests {
         assert_eq!(v.bytes(&a.id, Some(&state.versions[0].id)).unwrap(), EDIT);
         assert_eq!(v.bytes(&a.id, None).unwrap(), PNG);
         let second = v.import_batch(&[item(&a.id, NEXT)]).unwrap().remove(0);
-        assert_eq!(second.versions.iter().map(|x| x.number).collect::<Vec<_>>(), [2, 1]);
+        assert_eq!(
+            second.versions.iter().map(|x| x.number).collect::<Vec<_>>(),
+            [2, 1]
+        );
     }
 
     #[test]
@@ -405,14 +483,24 @@ mod tests {
         let (p, _) = w.ready("game");
         let assets = w.assets(&p);
         let v = w.versions();
-        assert_eq!(v.import_batch(&[]).unwrap_err().to_string(), "空批次或重複目標");
+        assert_eq!(
+            v.import_batch(&[]).unwrap_err().to_string(),
+            "空批次或重複目標"
+        );
         let dup = [item(&assets[0].id, EDIT), item(&assets[0].id, NEXT)];
-        assert_eq!(v.import_batch(&dup).unwrap_err().to_string(), "空批次或重複目標");
+        assert_eq!(
+            v.import_batch(&dup).unwrap_err().to_string(),
+            "空批次或重複目標"
+        );
         let bad = [item(&assets[0].id, EDIT), item(&assets[1].id, b"not a png")];
         assert!(v.import_batch(&bad).is_err());
         assert!(v.state(&assets[0].id).unwrap().versions.is_empty());
         let dir = w.data.join("projects").join(&p).join("versions");
-        assert_eq!(fs::read_dir(dir).unwrap().count(), 0, "written files are removed");
+        assert_eq!(
+            fs::read_dir(dir).unwrap().count(),
+            0,
+            "written files are removed"
+        );
     }
 
     /// The size, transparency and SHA-256 a source reports without decoding must be exactly
@@ -422,24 +510,39 @@ mod tests {
         use crate::model::Engine;
         use crate::testing::GameSpec;
         let mut w = Workspace::new();
-        let spec = GameSpec { engine: Engine::MV, encrypted: true, images: &[("img/pictures/a.png", PNG)], ..GameSpec::default() };
+        let spec = GameSpec {
+            engine: Engine::MV,
+            encrypted: true,
+            images: &[("img/pictures/a.png", PNG)],
+            ..GameSpec::default()
+        };
         let selected = w.game("enc", &spec);
         let p = w.scanner().create(&selected, "test", true).unwrap().id;
         let a = w.assets(&p)[0].clone();
         let v = w.versions();
-        let version = v.import_batch(&[item(&a.id, EDIT)]).unwrap()[0].versions[0].id.clone();
+        let version = v.import_batch(&[item(&a.id, EDIT)]).unwrap()[0].versions[0]
+            .id
+            .clone();
         for selection in [None, Some(version.as_str())] {
             let source = v.source(&a.id, selection).unwrap();
             let png = source.read().unwrap();
             assert_eq!(png, v.bytes(&a.id, selection).unwrap());
             let info = validate_png(&png, "a.png", true).unwrap();
             assert_eq!(
-                (source.width, source.height, source.has_alpha, source.png_sha256(&png)),
+                (
+                    source.width,
+                    source.height,
+                    source.has_alpha,
+                    source.png_sha256(&png)
+                ),
                 (info.width, info.height, info.has_alpha, info.sha256),
                 "{selection:?}"
             );
         }
-        assert_eq!(v.source(&a.id, None).unwrap().key, Some(Some(crate::testing::KEY.to_string())));
+        assert_eq!(
+            v.source(&a.id, None).unwrap().key,
+            Some(Some(crate::testing::KEY.to_string()))
+        );
     }
 
     #[test]
@@ -448,16 +551,40 @@ mod tests {
         let (p, _) = w.ready("game");
         let a = w.assets(&p)[0].clone();
         let v = w.versions();
-        let first = v.import_batch(&[item(&a.id, EDIT)]).unwrap()[0].versions[0].id.clone();
-        let second = v.import_batch(&[item(&a.id, NEXT)]).unwrap()[0].versions[0].id.clone();
-        assert_eq!(v.remove(&a.id, &second, false).unwrap_err().to_string(), "不可刪除目前選用或已部署版本");
-        assert_eq!(v.remove(&a.id, "nope", false).unwrap_err().to_string(), "版本不存在");
-        assert_eq!(v.bytes(&a.id, Some("nope")).unwrap_err().to_string(), "版本不屬於此素材");
+        let first = v.import_batch(&[item(&a.id, EDIT)]).unwrap()[0].versions[0]
+            .id
+            .clone();
+        let second = v.import_batch(&[item(&a.id, NEXT)]).unwrap()[0].versions[0]
+            .id
+            .clone();
+        assert_eq!(
+            v.remove(&a.id, &second, false).unwrap_err().to_string(),
+            "不可刪除目前選用或已部署版本"
+        );
+        assert_eq!(
+            v.remove(&a.id, "nope", false).unwrap_err().to_string(),
+            "版本不存在"
+        );
+        assert_eq!(
+            v.bytes(&a.id, Some("nope")).unwrap_err().to_string(),
+            "版本不屬於此素材"
+        );
         let state = v.remove(&a.id, &second, true).unwrap();
         assert_eq!((state.active, state.versions.len()), (None, 1));
         v.select(&a.id, Some(&first)).unwrap();
-        fs::write(w.data.join("projects").join(&p).join("versions").join(format!("{first}.png")), "x").unwrap();
-        assert_eq!(v.bytes(&a.id, Some(&first)).unwrap_err().to_string(), "圖片備份損壞，禁止使用");
+        fs::write(
+            w.data
+                .join("projects")
+                .join(&p)
+                .join("versions")
+                .join(format!("{first}.png")),
+            "x",
+        )
+        .unwrap();
+        assert_eq!(
+            v.bytes(&a.id, Some(&first)).unwrap_err().to_string(),
+            "圖片備份損壞，禁止使用"
+        );
         assert!(v.select(&a.id, Some(&first)).is_err());
         assert_eq!(v.select(&a.id, None).unwrap().active, None);
     }

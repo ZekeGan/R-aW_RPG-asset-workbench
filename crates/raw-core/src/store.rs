@@ -26,7 +26,11 @@ pub fn enable_trash(conn: &Connection) -> Result<()> {
 
 /// Whether a table exists (version 1 files lack the version 2 tables).
 pub fn has_table(conn: &Connection, name: &str) -> Result<bool> {
-    Ok(conn.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?)", [name], |r| r.get(0))?)
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?)",
+        [name],
+        |r| r.get(0),
+    )?)
 }
 /// An open catalog database with verified durability settings.
 pub struct Store {
@@ -58,16 +62,23 @@ impl Store {
     }
 
     pub fn settings(&self) -> Result<Settings> {
-        let pragma = |name: &str| self.conn.query_row(&format!("PRAGMA {name}"), [], |r| r.get::<_, i64>(0));
+        let pragma = |name: &str| {
+            self.conn
+                .query_row(&format!("PRAGMA {name}"), [], |r| r.get::<_, i64>(0))
+        };
         Ok(Settings {
-            journal: self.conn.query_row("PRAGMA journal_mode", [], |r| r.get(0))?,
+            journal: self
+                .conn
+                .query_row("PRAGMA journal_mode", [], |r| r.get(0))?,
             synchronous: pragma("synchronous")?,
             foreign_keys: pragma("foreign_keys")?,
         })
     }
 
     pub fn user_version(&self) -> Result<i64> {
-        Ok(self.conn.query_row("PRAGMA user_version", [], |r| r.get(0))?)
+        Ok(self
+            .conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))?)
     }
 
     fn apply_schema(&self) -> Result<()> {
@@ -97,7 +108,10 @@ mod tests {
             .conn
             .prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
             .unwrap();
-        stmt.query_map([], |r| r.get(0)).unwrap().map(|r| r.unwrap()).collect()
+        stmt.query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect()
     }
 
     #[test]
@@ -109,7 +123,11 @@ mod tests {
             assert_eq!(store.user_version().unwrap(), 1);
             assert_eq!(
                 store.settings().unwrap(),
-                Settings { journal: "wal".into(), synchronous: 2, foreign_keys: 1 }
+                Settings {
+                    journal: "wal".into(),
+                    synchronous: 2,
+                    foreign_keys: 1
+                }
             );
             store
                 .conn
@@ -120,7 +138,10 @@ mod tests {
                 .unwrap();
         } // `store` is dropped here, which closes the connection.
         let store = Store::open(&path).unwrap();
-        let name: String = store.conn.query_row("SELECT name FROM projects", [], |r| r.get(0)).unwrap();
+        let name: String = store
+            .conn
+            .query_row("SELECT name FROM projects", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(name, "重新啟動測試 ✓");
         assert!(tables(&store).contains(&"selections".to_string()));
     }
@@ -142,7 +163,10 @@ mod tests {
         assert_eq!(store.user_version().unwrap(), 1);
 
         let newer = t.0.join("newer.sqlite");
-        Connection::open(&newer).unwrap().execute_batch("PRAGMA user_version = 3").unwrap();
+        Connection::open(&newer)
+            .unwrap()
+            .execute_batch("PRAGMA user_version = 3")
+            .unwrap();
         let err = Store::open(&newer).err().unwrap();
         assert_eq!(err.to_string(), "資料庫版本較新，請使用相符版本的工具");
     }

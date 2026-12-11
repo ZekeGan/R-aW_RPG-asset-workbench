@@ -15,7 +15,8 @@ const HEADER: [u8; 16] = [
 
 /// ASCII case-insensitive suffix test on bytes, so slicing stays on a char boundary.
 pub(crate) fn ends_with_ci(path: &str, ext: &str) -> bool {
-    path.len() >= ext.len() && path.as_bytes()[path.len() - ext.len()..].eq_ignore_ascii_case(ext.as_bytes())
+    path.len() >= ext.len()
+        && path.as_bytes()[path.len() - ext.len()..].eq_ignore_ascii_case(ext.as_bytes())
 }
 
 /// The `.png` name an encrypted path corresponds to (`a.rpgmvp` / `a.png_` → `a.png`).
@@ -98,7 +99,10 @@ mod tests {
         assert_eq!(png_path("img/b.png_"), "img/b.png");
         assert_eq!(png_path("img/c.png"), "img/c.png");
         assert!(encrypted_path("x.Png_") && !encrypted_path("x.png"));
-        assert_eq!(validate_key("ABCDEF0123456789abcdef0123456789").unwrap(), "abcdef0123456789abcdef0123456789");
+        assert_eq!(
+            validate_key("ABCDEF0123456789abcdef0123456789").unwrap(),
+            "abcdef0123456789abcdef0123456789"
+        );
         assert!(validate_key("xyz").is_err());
         assert!(validate_key("g".repeat(32).as_str()).is_err());
     }
@@ -114,6 +118,9 @@ mod tests {
     #[test]
     fn unencrypted_paths_are_not_copied() {
         let bytes = [1u8, 2, 3];
-        assert!(matches!(decode_game(&bytes, "a.png", None).unwrap(), Cow::Borrowed(_)));
+        assert!(matches!(
+            decode_game(&bytes, "a.png", None).unwrap(),
+            Cow::Borrowed(_)
+        ));
     }
 }

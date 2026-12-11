@@ -46,7 +46,10 @@ fn is_word(b: u8) -> bool {
 
 /// Index after any whitespace starting at byte `i`.
 fn skip_space(s: &str, i: usize) -> usize {
-    s[i..].char_indices().find(|&(_, c)| !is_js_space(c)).map_or(s.len(), |(k, _)| i + k)
+    s[i..]
+        .char_indices()
+        .find(|&(_, c)| !is_js_space(c))
+        .map_or(s.len(), |(k, _)| i + k)
 }
 
 /// `/Utils\.RPGMAKER_NAME\s*=\s*['"]ENGINE['"]/.test(code)`
@@ -129,7 +132,9 @@ fn script_sources(html: &str) -> Vec<String> {
             pos = start + 1;
             continue;
         }
-        let Some(len) = lower[after..].find('>') else { break };
+        let Some(len) = lower[after..].find('>') else {
+            break;
+        };
         let tag = &lower[after..after + len];
         // `rmatch_indices` searches from the end of the tag towards the start.
         let hit = tag.rmatch_indices("src").map(|(j, _)| j).find_map(|j| {
@@ -163,7 +168,10 @@ fn script_urls(main: &str) -> Vec<String> {
         if i > 0 && is_word(b[i - 1]) {
             continue;
         }
-        let Some(kw) = ["const", "let", "var"].into_iter().find(|k| main[i..].starts_with(k)) else {
+        let Some(kw) = ["const", "let", "var"]
+            .into_iter()
+            .find(|k| main[i..].starts_with(k))
+        else {
             continue;
         };
         let mut j = i + kw.len();
@@ -179,7 +187,9 @@ fn script_urls(main: &str) -> Vec<String> {
         if b.get(j) != Some(&b'[') {
             continue;
         }
-        let Some(len) = main[j + 1..].find(']') else { continue };
+        let Some(len) = main[j + 1..].find(']') else {
+            continue;
+        };
         let inner = &main[j + 1..j + 1 + len];
         let mut urls = vec![];
         let mut p = 0;
@@ -226,7 +236,8 @@ fn is_key_error(e: &Error) -> bool {
 
 /// Look for exactly one standard MV/MZ asset root in `selected` or `selected/www`.
 /// The error for a folder that is not a game (as opposed to a game with a problem).
-pub const NOT_A_GAME: &str = "無法辨識標準 MV／MZ 遊戲；需要 data/System.json、核心腳本及 img 資料夾";
+pub const NOT_A_GAME: &str =
+    "無法辨識標準 MV／MZ 遊戲；需要 data/System.json、核心腳本及 img 資料夾";
 
 pub fn detect_game(selected: &Path) -> Result<GameInfo> {
     let base = fs::canonicalize(selected)?;
@@ -239,7 +250,9 @@ pub fn detect_game(selected: &Path) -> Result<GameInfo> {
                 return Ok(());
             }
             let system_bytes = stable_read(&confined(&root, "data/System.json")?, BOOT_LIMIT)?;
-            let Ok(system) = serde_json::from_slice::<Value>(&system_bytes) else { return Ok(()) };
+            let Ok(system) = serde_json::from_slice::<Value>(&system_bytes) else {
+                return Ok(());
+            };
             // `typeof x === 'object'` is also true for arrays; `null` is excluded.
             if !matches!(system, Value::Object(_) | Value::Array(_)) {
                 return Ok(());
@@ -253,17 +266,21 @@ pub fn detect_game(selected: &Path) -> Result<GameInfo> {
                     if !fs::symlink_metadata(confined(&root, "img")?)?.is_dir() {
                         return Ok(false);
                     }
-                    let encryption_key = if system.get("hasEncryptedImages") == Some(&Value::Bool(true)) {
-                        match system.get("encryptionKey").and_then(Value::as_str) {
-                            Some(key) => Some(validate_key(key)?),
-                            None => bail!("標準加密金鑰無效"),
-                        }
-                    } else {
-                        None
-                    };
+                    let encryption_key =
+                        if system.get("hasEncryptedImages") == Some(&Value::Bool(true)) {
+                            match system.get("encryptionKey").and_then(Value::as_str) {
+                                Some(key) => Some(validate_key(key)?),
+                                None => bail!("標準加密金鑰無效"),
+                            }
+                        } else {
+                            None
+                        };
                     let name = match system.get("gameTitle").and_then(Value::as_str) {
                         Some(title) => title.to_string(),
-                        None => base.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                        None => base
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_default(),
                     };
                     found.push(GameInfo {
                         root: root.clone(),

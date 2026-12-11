@@ -110,7 +110,12 @@ pub fn codec(conn: &Connection, project_id: &str) -> Result<Option<Codec>> {
         .query_row(
             "SELECT encryption_key,system_hash FROM project_codecs WHERE project_id=?",
             [project_id],
-            |r| Ok(Codec { key: r.get(0)?, system_hash: r.get(1)? }),
+            |r| {
+                Ok(Codec {
+                    key: r.get(0)?,
+                    system_hash: r.get(1)?,
+                })
+            },
         )
         .optional()?)
 }
@@ -120,12 +125,22 @@ fn key_of(conn: &Connection, project_id: &str) -> Result<Option<String>> {
 }
 
 /// Game bytes of `path` in this project → PNG bytes.
-pub fn decode<'b>(conn: &Connection, project_id: &str, path: &str, bytes: &'b [u8]) -> Result<Cow<'b, [u8]>> {
+pub fn decode<'b>(
+    conn: &Connection,
+    project_id: &str,
+    path: &str,
+    bytes: &'b [u8],
+) -> Result<Cow<'b, [u8]>> {
     codec::decode_game(bytes, path, key_of(conn, project_id)?.as_deref())
 }
 
 /// PNG bytes → game bytes for `path` in this project.
-pub fn encode<'b>(conn: &Connection, project_id: &str, path: &str, png: &'b [u8]) -> Result<Cow<'b, [u8]>> {
+pub fn encode<'b>(
+    conn: &Connection,
+    project_id: &str,
+    path: &str,
+    png: &'b [u8],
+) -> Result<Cow<'b, [u8]>> {
     codec::encode_game(png, path, key_of(conn, project_id)?.as_deref())
 }
 
@@ -134,11 +149,15 @@ pub fn validate_game(conn: &Connection, id: &str) -> Result<()> {
     let project = project(conn, id)?;
     let codec = codec(conn, id)?;
     let game = detect_game(Path::new(&project.root))?;
-    if game.engine != project.engine || codec.as_ref().is_some_and(|c| game.encryption_key != c.key) {
+    if game.engine != project.engine || codec.as_ref().is_some_and(|c| game.encryption_key != c.key)
+    {
         bail!("遊戲引擎或加密設定與原專案不一致");
     }
     if let Some(c) = codec {
-        let system = stable_read(&confined(Path::new(&project.root), "data/System.json")?, BOOT_LIMIT)?;
+        let system = stable_read(
+            &confined(Path::new(&project.root), "data/System.json")?,
+            BOOT_LIMIT,
+        )?;
         if sha256_hex(&system) != c.system_hash {
             bail!("遊戲設定自建立後已變更，禁止寫入");
         }
@@ -155,10 +174,15 @@ pub struct Availability {
 
 pub fn availability(conn: &Connection, id: &str) -> Availability {
     match validate_game(conn, id) {
-        Ok(()) => Availability { online: true, error: None },
+        Ok(()) => Availability {
+            online: true,
+            error: None,
+        },
         Err(e) => Availability {
             online: false,
-            error: Some(format!("找不到或無法驗證遊戲資料夾，請重新連結遊戲位置。{e}")),
+            error: Some(format!(
+                "找不到或無法驗證遊戲資料夾，請重新連結遊戲位置。{e}"
+            )),
         },
     }
 }
@@ -174,7 +198,11 @@ pub struct Original {
 /// The TypeScript `preview` also builds a thumbnail; that moves to the shell (stage 5).
 pub fn original(conn: &Connection, data_root: &Path, asset_id: &str) -> Result<Original> {
     let asset = conn
-        .query_row(&format!("SELECT {ASSET_COLUMNS} FROM assets WHERE id=?"), [asset_id], asset_row)
+        .query_row(
+            &format!("SELECT {ASSET_COLUMNS} FROM assets WHERE id=?"),
+            [asset_id],
+            asset_row,
+        )
         .optional()?;
     let Some(asset) = asset.filter(Asset::is_usable) else {
         bail!("素材沒有可用的原始基準");
@@ -202,16 +230,30 @@ mod tests {
         let p = project(&f.store.conn, &f.project).unwrap();
         assert_eq!((p.engine, p.status), (Engine::MZ, ProjectStatus::Ready));
         let assets = assets(&f.store.conn, &f.project).unwrap();
-        assert_eq!(assets.iter().map(|a| a.path.as_str()).collect::<Vec<_>>(), ["img/pictures/a.png", "img/pictures/b.png"]);
+        assert_eq!(
+            assets.iter().map(|a| a.path.as_str()).collect::<Vec<_>>(),
+            ["img/pictures/a.png", "img/pictures/b.png"]
+        );
         assert!(usable_asset(&f.store.conn, &assets[0].id).is_ok());
-        assert_eq!(project(&f.store.conn, "missing").unwrap_err().to_string(), "找不到專案");
-        assert_eq!(usable_asset(&f.store.conn, "missing").unwrap_err().to_string(), "沒有可用的原始基準");
+        assert_eq!(
+            project(&f.store.conn, "missing").unwrap_err().to_string(),
+            "找不到專案"
+        );
+        assert_eq!(
+            usable_asset(&f.store.conn, "missing")
+                .unwrap_err()
+                .to_string(),
+            "沒有可用的原始基準"
+        );
     }
 
     #[test]
     fn unknown_status_is_an_error_not_a_string() {
         let f = Fixture::new();
-        f.store.conn.execute("UPDATE projects SET status='weird'", []).unwrap();
+        f.store
+            .conn
+            .execute("UPDATE projects SET status='weird'", [])
+            .unwrap();
         assert!(projects(&f.store.conn).is_err());
     }
 }

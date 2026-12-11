@@ -53,21 +53,29 @@ fn animated_webp(bytes: &[u8]) -> bool {
 pub fn upload(bytes: Vec<u8>, name: &str) -> Result<Upload> {
     let lower = name.to_lowercase();
     if lower.ends_with(".png") {
-        return Ok(Upload { png: bytes, name: name.to_string(), converted_from: None });
+        return Ok(Upload {
+            png: bytes,
+            name: name.to_string(),
+            converted_from: None,
+        });
     }
     let Some(&(_, from)) = CONVERTED.iter().find(|(ext, _)| lower.ends_with(ext)) else {
         bail!("只接受 PNG、JPG、WebP 圖片");
     };
     let format = match from {
         "JPG" if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) => ImageFormat::Jpeg,
-        "WebP" if bytes.len() >= 16 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" => ImageFormat::WebP,
+        "WebP" if bytes.len() >= 16 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" => {
+            ImageFormat::WebP
+        }
         _ => bail!("檔案內容與副檔名不符"),
     };
     if format == ImageFormat::WebP && animated_webp(&bytes) {
         bail!("不支援 WebP 動態圖片");
     }
     let failed = |e: image::ImageError| rule(format!("圖片解碼失敗：{e}"));
-    let mut decoder = ImageReader::with_format(Cursor::new(&bytes), format).into_decoder().map_err(failed)?;
+    let mut decoder = ImageReader::with_format(Cursor::new(&bytes), format)
+        .into_decoder()
+        .map_err(failed)?;
     // Refuse oversized images before allocating their pixels.
     let (width, height) = decoder.dimensions();
     if width == 0 || height == 0 || u64::from(width) * u64::from(height) > MAX_LARGE_PIXELS {
@@ -84,7 +92,11 @@ pub fn upload(bytes: Vec<u8>, name: &str) -> Result<Upload> {
     };
     let mut out = Cursor::new(Vec::new());
     image.write_to(&mut out, ImageFormat::Png).map_err(failed)?;
-    Ok(Upload { png: out.into_inner(), name: png_name(name), converted_from: Some(from) })
+    Ok(Upload {
+        png: out.into_inner(),
+        name: png_name(name),
+        converted_from: Some(from),
+    })
 }
 
 #[cfg(test)]
@@ -97,14 +109,21 @@ mod tests {
     const ALPHA_WEBP: &[u8] = include_bytes!("../tests/fixtures/upload/alpha.webp");
 
     fn pixel(png: &[u8], x: u32, y: u32) -> [u8; 4] {
-        image::load_from_memory_with_format(png, ImageFormat::Png).unwrap().to_rgba8().get_pixel(x, y).0
+        image::load_from_memory_with_format(png, ImageFormat::Png)
+            .unwrap()
+            .to_rgba8()
+            .get_pixel(x, y)
+            .0
     }
 
     #[test]
     fn jpg_becomes_an_upright_png_without_alpha() {
         // 12 × 8, red left half and blue right half, EXIF "rotate 90° clockwise".
         let file = upload(ROTATED_JPG.to_vec(), "Hero.JPG").unwrap();
-        assert_eq!((file.name.as_str(), file.converted_from), ("Hero.png", Some("JPG")));
+        assert_eq!(
+            (file.name.as_str(), file.converted_from),
+            ("Hero.png", Some("JPG"))
+        );
         let info = validate_png(&file.png, &file.name, false).unwrap();
         assert_eq!((info.width, info.height, info.has_alpha), (8, 12, false));
         // After turning, the left (red) half is on top.
@@ -113,13 +132,19 @@ mod tests {
         let [r, _, b, _] = pixel(&file.png, 4, 10);
         assert!(b > 200 && r < 60, "bottom is blue: {r} {b}");
         // Converting again gives the same bytes, so batch re-reads keep their hash.
-        assert_eq!(upload(ROTATED_JPG.to_vec(), "Hero.JPG").unwrap().png, file.png);
+        assert_eq!(
+            upload(ROTATED_JPG.to_vec(), "Hero.JPG").unwrap().png,
+            file.png
+        );
     }
 
     #[test]
     fn webp_keeps_its_transparency() {
         let file = upload(ALPHA_WEBP.to_vec(), "glow.webp").unwrap();
-        assert_eq!((file.name.as_str(), file.converted_from), ("glow.png", Some("WebP")));
+        assert_eq!(
+            (file.name.as_str(), file.converted_from),
+            ("glow.png", Some("WebP"))
+        );
         let info = validate_png(&file.png, &file.name, false).unwrap();
         assert_eq!((info.width, info.height, info.has_alpha), (12, 8, true));
         assert_eq!(pixel(&file.png, 0, 0)[3], 0);
@@ -130,7 +155,8 @@ mod tests {
     fn png_passes_through_and_other_files_are_refused() {
         let file = upload(PNG.to_vec(), "a.png").unwrap();
         assert_eq!((file.png.as_slice(), file.converted_from), (PNG, None));
-        let refused = |bytes: &[u8], name: &str| upload(bytes.to_vec(), name).unwrap_err().to_string();
+        let refused =
+            |bytes: &[u8], name: &str| upload(bytes.to_vec(), name).unwrap_err().to_string();
         assert_eq!(refused(PNG, "a.gif"), "只接受 PNG、JPG、WebP 圖片");
         assert_eq!(refused(PNG, "a.jpg"), "檔案內容與副檔名不符");
         assert_eq!(refused(ROTATED_JPG, "a.webp"), "檔案內容與副檔名不符");

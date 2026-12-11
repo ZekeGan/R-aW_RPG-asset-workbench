@@ -133,9 +133,13 @@ export function ImageViewer({ preview, close }: { preview: Preview; close: () =>
   return (
     <Modal title={preview.name} close={close} full>
       <div className={s.viewerTools}>
-        <button aria-label={t('縮小')} onClick={() => zoom((z) => Math.max(0.05, (z ?? 1) / 1.25))}><Icon name="minus" /></button>
+        <button aria-label={t('縮小')} onClick={() => zoom((z) => Math.max(0.05, (z ?? 1) / 1.25))}>
+          <Icon name="minus" />
+        </button>
         <span>{Math.round((scale ?? 1) * 100)}%</span>
-        <button aria-label={t('放大')} onClick={() => zoom((z) => Math.min(8, (z ?? 1) * 1.25))}><Icon name="plus" /></button>
+        <button aria-label={t('放大')} onClick={() => zoom((z) => Math.min(8, (z ?? 1) * 1.25))}>
+          <Icon name="plus" />
+        </button>
         <button onClick={() => zoom(() => 1)}>100%</button>
         <button
           onClick={() => {

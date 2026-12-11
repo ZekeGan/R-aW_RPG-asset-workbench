@@ -10,7 +10,12 @@ use std::process::Command;
 const KEY: &str = "0123456789abcdef0123456789abcdef";
 
 fn fixture(name: &str) -> Vec<u8> {
-    fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/parity").join(name)).unwrap()
+    fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures/parity")
+            .join(name),
+    )
+    .unwrap()
 }
 
 fn digest(dir: &Path, out: &mut BTreeMap<PathBuf, String>) {
@@ -48,14 +53,27 @@ fn reports_an_encrypted_mv_game_without_writing() {
     digest(&base, &mut before);
 
     // The parent folder is given: detection must find `www` on its own.
-    let output = Command::new(env!("CARGO_BIN_EXE_raw-detect")).arg(&base).arg("--check").output().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_raw-detect"))
+        .arg(&base)
+        .arg("--check")
+        .output()
+        .unwrap();
     let text = String::from_utf8(output.stdout).unwrap();
     let mut after = BTreeMap::new();
     digest(&base, &mut after);
     let _ = fs::remove_dir_all(&base);
 
     assert!(output.status.success(), "{text}");
-    for expected in ["引擎：MV", "名稱：偵測測試", "圖片加密：是", "圖片：2 張", "img/faces：1", "img/pictures：1", "✗ img/faces/b.rpgmvp", "檢查：1 張可用，1 張有問題"] {
+    for expected in [
+        "引擎：MV",
+        "名稱：偵測測試",
+        "圖片加密：是",
+        "圖片：2 張",
+        "img/faces：1",
+        "img/pictures：1",
+        "✗ img/faces/b.rpgmvp",
+        "檢查：1 張可用，1 張有問題",
+    ] {
         assert!(text.contains(expected), "missing {expected:?} in:\n{text}");
     }
     assert!(!text.contains(KEY), "the key must not be printed:\n{text}");
@@ -66,8 +84,15 @@ fn reports_an_encrypted_mv_game_without_writing() {
 fn rejects_a_folder_that_is_not_a_game() {
     let base = std::env::temp_dir().join(format!("raw-detect-{}", uuid::Uuid::new_v4()));
     fs::create_dir_all(&base).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_raw-detect")).arg(&base).output().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_raw-detect"))
+        .arg(&base)
+        .output()
+        .unwrap();
     let _ = fs::remove_dir_all(&base);
     assert!(!output.status.success());
-    assert!(String::from_utf8(output.stdout).unwrap().contains("不是可辨識的"));
+    assert!(
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .contains("不是可辨識的")
+    );
 }
