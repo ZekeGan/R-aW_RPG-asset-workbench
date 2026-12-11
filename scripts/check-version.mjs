@@ -21,9 +21,9 @@ for (const file of ['README.md', 'docs/user/README.zh-TW.md', 'docs/user/README.
   expect(text.includes(`**${version}**`), `${file} does not state **${version}**`);
   expect(text.includes(`UPDATE_${version}.md`), `${file} does not link UPDATE_${version}.md`);
 }
-expect(read('docs/development/INDEX.md').includes(version), `docs/development/INDEX.md does not mention ${version}`);
+expect(read('docs/README.md').includes(version), `docs/README.md does not mention ${version}`);
 expect(read('AGENTS.md').includes(version), `AGENTS.md does not mention ${version}`);
-expect(fs.existsSync(path.join(root, `docs/UPDATE_${version}.md`)), `docs/UPDATE_${version}.md is missing`);
+expect(fs.existsSync(path.join(root, `docs/updates/UPDATE_${version}.md`)), `docs/updates/UPDATE_${version}.md is missing`);
 expect(read('docs/CHANGELOG.md').includes(`| ${version} |`), `docs/CHANGELOG.md has no row for ${version}`);
 
 if (problems.length) {

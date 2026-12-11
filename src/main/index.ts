@@ -89,7 +89,7 @@ function guardClose(window: BrowserWindow, s: Services, discardDrafts: () => voi
 }
 
 // The data folder keeps the original package name so renaming the package (now
-// r-aw-rpg-asset-workbench) never orphans existing projects. The Tauri shell uses the same folder.
+// R-aW-rpg-asset-workbench) never orphans existing projects. The Tauri shell uses the same folder.
 app.setPath('userData', join(app.getPath('appData'), 'rpg-image-tool-poc'));
 if (!app.requestSingleInstanceLock()) app.quit();
 else

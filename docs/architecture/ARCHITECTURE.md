@@ -1,6 +1,6 @@
 # 程式架構（現行）
 
-本頁描述 0.5.15 起的程式結構。原規格的 ARCHITECTURE 與 [實作紀錄](../IMPLEMENTATION.md) 是當時的歷史，路徑可能已不同；以本頁為準。
+本頁描述 0.5.15 起的程式結構。原規格的 ARCHITECTURE 與 [實作紀錄](../history/IMPLEMENTATION.md) 是當時的歷史，路徑可能已不同；以本頁為準。
 
 ## 分層
 

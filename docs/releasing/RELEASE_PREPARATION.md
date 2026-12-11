@@ -12,7 +12,7 @@
 
 已加入 `scripts/prepare-release.cjs` 與 `scripts/make-release.ps1`：前者在打包目錄產生四語說明、MIT 與 12 個直接／間接元件的授權文字及 sharp Windows 原生套件的組件清單；後者製作 ZIP 與 SHA-256。`pack:win` 現包含文件步驟，`pack:zip` 產生可攜式 ZIP。0.5.4 腳本已實際執行並核對成品。
 
-圖示已選定方案 02 並納入 EXE／視窗／Header 與四語文件，pack:win 通過，實際 EXE 圖示已擷取核對；見 [0.5.2 更新](../UPDATE_0.5.2.md)。尚未代表簽章或乾淨環境驗收完成。
+圖示已選定方案 02 並納入 EXE／視窗／Header 與四語文件，pack:win 通過，實際 EXE 圖示已擷取核對；見 [0.5.2 更新](../updates/UPDATE_0.5.2.md)。尚未代表簽章或乾淨環境驗收完成。
 
 ## 本輪完成
 

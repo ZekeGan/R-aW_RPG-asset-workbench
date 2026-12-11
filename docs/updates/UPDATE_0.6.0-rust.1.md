@@ -4,7 +4,7 @@
 
 ## Rust 重寫第一階段
 
-- 新增 cargo workspace 與純 Rust 程式庫 `crates/raw-core`，移植 `codec`（MV／MZ 標準加密容器）、`png`（結構檢查與嚴格解碼驗證）、`fs`（受限路徑、穩定讀取、獨佔寫入與驗證、img 掃描）、`store`（SQLite 設定與資料表）。計畫與行為差異見 [Rust 重寫](development/RUST_REWRITE.md)。
+- 新增 cargo workspace 與純 Rust 程式庫 `crates/raw-core`，移植 `codec`（MV／MZ 標準加密容器）、`png`（結構檢查與嚴格解碼驗證）、`fs`（受限路徑、穩定讀取、獨佔寫入與驗證、img 掃描）、`store`（SQLite 設定與資料表）。計畫與行為差異見 [Rust 重寫](../architecture/RUST_REWRITE.md)。
 - 資料表定義改放 `crates/raw-core/sql/schema_v1.sql`，Rust 以 `include_str!`、TypeScript 以 Vite `?raw` 共用同一份；資料庫版本仍為 `user_version` 1。
 - 新增跨語言一致性測試：TypeScript 產生的 19 個案例（16 項圖片驗證、3 項加密）兩邊逐字比對。
 - 新增 Rust 依賴（使用者同意）：`rusqlite`（bundled）、`png`、`sha2`、`thiserror`、`uuid`、`serde`。Electron 應用程式本身無功能變更。

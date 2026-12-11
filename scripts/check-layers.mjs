@@ -1,4 +1,4 @@
-// Layer check: imports must follow the dependency direction in docs/development/ARCHITECTURE.md
+// Layer check: imports must follow the dependency direction in docs/architecture/ARCHITECTURE.md
 // (index → ipc → services → core → infra), and the renderer and shared code stay free of Electron and Node.
 // `import type` is allowed everywhere because types vanish at build time. Run by .githooks/pre-commit.
 // Adapted from morph_media-browser's scripts/check-layers.mjs.
@@ -53,6 +53,6 @@ for (const rule of rules)
   }
 
 if (problems.length) {
-  console.error('Layer check failed (see docs/development/ARCHITECTURE.md):\n' + problems.join('\n'));
+  console.error('Layer check failed (see docs/architecture/ARCHITECTURE.md):\n' + problems.join('\n'));
   process.exit(1);
 }

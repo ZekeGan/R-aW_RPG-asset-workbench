@@ -1,41 +1,44 @@
 # 版本索引
 
-每個版本一行摘要，細節在各自的 `UPDATE_<版號>.md`（打包腳本依此檔名收錄更新紀錄，檔案不合併、不改名）。驗證結果以 [測試報告](TEST_REPORT.md) 為準；歷史 PASS 不代表新版通過。
+每個版本一行摘要，細節在各自的 `updates/UPDATE_<版號>.md`（打包腳本依此檔名收錄更新紀錄，檔案不合併、不改名）。驗證結果以 [測試報告](releasing/TEST_REPORT.md) 為準；歷史 PASS 不代表新版通過。
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
-| 0.6.0-rust.8 | 2026-12-11 | （rust-rewrite 分支）提交前 hook（typecheck、分層、版號、文件連結）與唯讀遊戲辨識工具 raw-detect | [UPDATE_0.6.0-rust.8](UPDATE_0.6.0-rust.8.md) |
-| 0.6.0-rust.7 | 2026-12-11 | （rust-rewrite 分支）舊資料相容樣本（TS 與 Rust 共用答案）、Rust 訊息翻譯檢查、Playwright 經 CDP 的 Tauri 介面測試 | [UPDATE_0.6.0-rust.7](UPDATE_0.6.0-rust.7.md) |
-| 0.6.0-rust.6 | 2026-12-11 | （rust-rewrite 分支）新增 Tauri 版驗收清單（文件，無程式變更） | [UPDATE_0.6.0-rust.6](UPDATE_0.6.0-rust.6.md) |
-| 0.6.0-rust.5 | 2026-12-11 | （rust-rewrite 分支）Rust 第五階段：Tauri 外殼（43 個指令、對話框、縮圖、拖放、關閉保護），前端雙外殼共用；專案改名 R-aW_RPG-asset-workbench | [UPDATE_0.6.0-rust.5](UPDATE_0.6.0-rust.5.md) |
-| 0.6.0-rust.4 | 2026-12-11 | （rust-rewrite 分支）Rust 第四階段：儲存故障鎖、建立專案候選、批量配對匯入、匯出 | [UPDATE_0.6.0-rust.4](UPDATE_0.6.0-rust.4.md) |
-| 0.6.0-rust.3 | 2026-12-11 | （rust-rewrite 分支）Rust 第三階段：遊戲辨識、首次掃描／確認續掃／重新連結、版本匯入與選用、套用／還原與中斷恢復 | [UPDATE_0.6.0-rust.3](UPDATE_0.6.0-rust.3.md) |
-| 0.6.0-rust.2 | 2026-12-11 | （rust-rewrite 分支）Rust 第二階段：model、目錄查詢、groups、projects（改名、封面、永久刪除） | [UPDATE_0.6.0-rust.2](UPDATE_0.6.0-rust.2.md) |
-| 0.6.0-rust.1 | 2026-12-11 | （rust-rewrite 分支）Rust 重寫第一階段：raw-core 移植 codec／png／fs／store，資料表共用 SQL，跨語言一致性測試 | [UPDATE_0.6.0-rust.1](UPDATE_0.6.0-rust.1.md) |
-| 0.5.17 | 2026-12-11 | 移除未使用的 ProjectDeletion、已完成計畫文件與舊驗收腳本（無功能變更） | [UPDATE_0.5.17](UPDATE_0.5.17.md) |
-| 0.5.16 | 2026-12-11 | 掃描與批量預檢改為只驗證不產生縮圖、CRC 改用內建 zlib、路徑比對改 Map／Set；首次掃描約快 2.7 倍 | [UPDATE_0.5.16](UPDATE_0.5.16.md) |
-| 0.5.15 | 2026-12-11 | 主程序分層為 core／infra／ipc，資料表集中定義，IPC 參數宣告式驗證，移除 PoC 通道並合併重複程式（無功能變更） | [UPDATE_0.5.15](UPDATE_0.5.15.md) |
-| 0.5.14 | 2026-11-07 | 修正同目錄混留 MV／MZ 核心時無法辨識遊戲；依標準啟動引用消除歧義 | [UPDATE_0.5.14](UPDATE_0.5.14.md) |
-| 0.5.13 | 2026-11-05 | 四語 README 重整閱讀路徑，加入共用英文實機展示圖與安全替換流程圖 | [UPDATE_0.5.13](UPDATE_0.5.13.md) |
-| 0.5.12 | 2026-11-01 | 授權改為 MIT + Commons Clause（禁止販售軟體，含換 LOGO 轉售） | [UPDATE_0.5.12](UPDATE_0.5.12.md) |
-| 0.5.11 | 2026-11-01 | 四語 README 加註「人類主導專案、AI 負責程式開發」 | [UPDATE_0.5.11](UPDATE_0.5.11.md) |
-| 0.5.10 | 2026-11-01 | 根目錄 README 改為預設英文；繁中移至 docs/user/README.zh-TW.md | [UPDATE_0.5.10](UPDATE_0.5.10.md) |
-| 0.5.9 | 2026-11-01 | 修正 AGENTS.md 的下一版號與推送狀態（無程式變更） | [UPDATE_0.5.9](UPDATE_0.5.9.md) |
-| 0.5.8 | 2026-11-01 | 去除交接包內約 9 MB 重複副本；截圖輸出列入 .gitignore；新增 .gitattributes | [UPDATE_0.5.8](UPDATE_0.5.8.md) |
-| 0.5.7 | 2026-11-01 | 移除 `docs/evidence` 內 40 張測試截圖（約 4.3 MB），文字紀錄保留 | [UPDATE_0.5.7](UPDATE_0.5.7.md) |
-| 0.5.6 | 2026-11-01 | 文件整理：精簡 AGENTS、版本索引、INDEX 快速路徑（無程式變更） | [UPDATE_0.5.6](UPDATE_0.5.6.md) |
-| 0.5.5 | 2026-10-25 | 確認新增／續掃後，視窗立即顯示旋轉圖示與「掃描中…」並停用按鈕 | [UPDATE_0.5.5](UPDATE_0.5.5.md) |
-| 0.5.4 | 2026-10-25 | `pack:zip` 改用 .NET SHA-256，修正無 `Get-FileHash` 時校驗失敗 | [UPDATE_0.5.4](UPDATE_0.5.4.md) |
-| 0.5.3 | 2026-10-25 | 發行候選準備：四語說明、MIT、第三方聲明、ZIP 打包 | [UPDATE_0.5.3](UPDATE_0.5.3.md) |
-| 0.5.2 | 2026-10-25 | 套用方案 02 圖示（PNG／ICO、Header、視窗、EXE） | [UPDATE_0.5.2](UPDATE_0.5.2.md) |
-| 0.5.1 | 2026-10-25 | 群組改名、歷史窄視窗排版、預覽頂端對齊、首頁語言圖示 | [UPDATE_0.5.1](UPDATE_0.5.1.md) |
-| 0.5.0 | 2026-10-25 | 核心功能（回原圖、續掃、批量配對）、專案管理、四語介面與品牌 | [UPDATE_0.5.0](UPDATE_0.5.0.md) |
-| 0.4.0 | 2026-10-23 | MVP 開發測試版，Mockup 對齊 | [UPDATE_0.4.0](UPDATE_0.4.0.md) |
-| 0.3.0 | 2026-10-22 | MVP 開發測試版 | [UPDATE_0.3.0](UPDATE_0.3.0.md) |
+| 0.6.0-rust.9 | 2026-12-11 | （rust-rewrite 分支）合併 main 的改名與文件分類整理；Rust 文件搬進 architecture、releasing、updates，檢查腳本改用新路徑 | [UPDATE_0.6.0-rust.9](updates/UPDATE_0.6.0-rust.9.md) |
+| 0.6.0-rust.8 | 2026-12-11 | （rust-rewrite 分支）提交前 hook（typecheck、分層、版號、文件連結）與唯讀遊戲辨識工具 raw-detect | [UPDATE_0.6.0-rust.8](updates/UPDATE_0.6.0-rust.8.md) |
+| 0.6.0-rust.7 | 2026-12-11 | （rust-rewrite 分支）舊資料相容樣本（TS 與 Rust 共用答案）、Rust 訊息翻譯檢查、Playwright 經 CDP 的 Tauri 介面測試 | [UPDATE_0.6.0-rust.7](updates/UPDATE_0.6.0-rust.7.md) |
+| 0.6.0-rust.6 | 2026-12-11 | （rust-rewrite 分支）新增 Tauri 版驗收清單（文件，無程式變更） | [UPDATE_0.6.0-rust.6](updates/UPDATE_0.6.0-rust.6.md) |
+| 0.6.0-rust.5 | 2026-12-11 | （rust-rewrite 分支）Rust 第五階段：Tauri 外殼（43 個指令、對話框、縮圖、拖放、關閉保護），前端雙外殼共用；專案改名 R-aW_RPG-asset-workbench | [UPDATE_0.6.0-rust.5](updates/UPDATE_0.6.0-rust.5.md) |
+| 0.6.0-rust.4 | 2026-12-11 | （rust-rewrite 分支）Rust 第四階段：儲存故障鎖、建立專案候選、批量配對匯入、匯出 | [UPDATE_0.6.0-rust.4](updates/UPDATE_0.6.0-rust.4.md) |
+| 0.6.0-rust.3 | 2026-12-11 | （rust-rewrite 分支）Rust 第三階段：遊戲辨識、首次掃描／確認續掃／重新連結、版本匯入與選用、套用／還原與中斷恢復 | [UPDATE_0.6.0-rust.3](updates/UPDATE_0.6.0-rust.3.md) |
+| 0.6.0-rust.2 | 2026-12-11 | （rust-rewrite 分支）Rust 第二階段：model、目錄查詢、groups、projects（改名、封面、永久刪除） | [UPDATE_0.6.0-rust.2](updates/UPDATE_0.6.0-rust.2.md) |
+| 0.6.0-rust.1 | 2026-12-11 | （rust-rewrite 分支）Rust 重寫第一階段：raw-core 移植 codec／png／fs／store，資料表共用 SQL，跨語言一致性測試 | [UPDATE_0.6.0-rust.1](updates/UPDATE_0.6.0-rust.1.md) |
+| 0.5.19 | 2026-12-11 | 文件分類整理：docs 分為 architecture、releasing、updates、history，入口改為 docs/README.md；打包腳本改從 docs/updates 取更新紀錄 | [UPDATE_0.5.19](updates/UPDATE_0.5.19.md) |
+| 0.5.18 | 2026-12-11 | 專案改名 R-aW_RPG-asset-workbench（套件名稱、appId、發行 ZIP 檔名），固定原資料夾避免舊資料失聯，規格移至 docs/spec-v1.0.0 | [UPDATE_0.5.18](updates/UPDATE_0.5.18.md) |
+| 0.5.17 | 2026-12-11 | 移除未使用的 ProjectDeletion、已完成計畫文件與舊驗收腳本（無功能變更） | [UPDATE_0.5.17](updates/UPDATE_0.5.17.md) |
+| 0.5.16 | 2026-12-11 | 掃描與批量預檢改為只驗證不產生縮圖、CRC 改用內建 zlib、路徑比對改 Map／Set；首次掃描約快 2.7 倍 | [UPDATE_0.5.16](updates/UPDATE_0.5.16.md) |
+| 0.5.15 | 2026-12-11 | 主程序分層為 core／infra／ipc，資料表集中定義，IPC 參數宣告式驗證，移除 PoC 通道並合併重複程式（無功能變更） | [UPDATE_0.5.15](updates/UPDATE_0.5.15.md) |
+| 0.5.14 | 2026-11-07 | 修正同目錄混留 MV／MZ 核心時無法辨識遊戲；依標準啟動引用消除歧義 | [UPDATE_0.5.14](updates/UPDATE_0.5.14.md) |
+| 0.5.13 | 2026-11-05 | 四語 README 重整閱讀路徑，加入共用英文實機展示圖與安全替換流程圖 | [UPDATE_0.5.13](updates/UPDATE_0.5.13.md) |
+| 0.5.12 | 2026-11-01 | 授權改為 MIT + Commons Clause（禁止販售軟體，含換 LOGO 轉售） | [UPDATE_0.5.12](updates/UPDATE_0.5.12.md) |
+| 0.5.11 | 2026-11-01 | 四語 README 加註「人類主導專案、AI 負責程式開發」 | [UPDATE_0.5.11](updates/UPDATE_0.5.11.md) |
+| 0.5.10 | 2026-11-01 | 根目錄 README 改為預設英文；繁中移至 docs/user/README.zh-TW.md | [UPDATE_0.5.10](updates/UPDATE_0.5.10.md) |
+| 0.5.9 | 2026-11-01 | 修正 AGENTS.md 的下一版號與推送狀態（無程式變更） | [UPDATE_0.5.9](updates/UPDATE_0.5.9.md) |
+| 0.5.8 | 2026-11-01 | 去除交接包內約 9 MB 重複副本；截圖輸出列入 .gitignore；新增 .gitattributes | [UPDATE_0.5.8](updates/UPDATE_0.5.8.md) |
+| 0.5.7 | 2026-11-01 | 移除 `docs/evidence` 內 40 張測試截圖（約 4.3 MB），文字紀錄保留 | [UPDATE_0.5.7](updates/UPDATE_0.5.7.md) |
+| 0.5.6 | 2026-11-01 | 文件整理：精簡 AGENTS、版本索引、INDEX 快速路徑（無程式變更） | [UPDATE_0.5.6](updates/UPDATE_0.5.6.md) |
+| 0.5.5 | 2026-10-25 | 確認新增／續掃後，視窗立即顯示旋轉圖示與「掃描中…」並停用按鈕 | [UPDATE_0.5.5](updates/UPDATE_0.5.5.md) |
+| 0.5.4 | 2026-10-25 | `pack:zip` 改用 .NET SHA-256，修正無 `Get-FileHash` 時校驗失敗 | [UPDATE_0.5.4](updates/UPDATE_0.5.4.md) |
+| 0.5.3 | 2026-10-25 | 發行候選準備：四語說明、MIT、第三方聲明、ZIP 打包 | [UPDATE_0.5.3](updates/UPDATE_0.5.3.md) |
+| 0.5.2 | 2026-10-25 | 套用方案 02 圖示（PNG／ICO、Header、視窗、EXE） | [UPDATE_0.5.2](updates/UPDATE_0.5.2.md) |
+| 0.5.1 | 2026-10-25 | 群組改名、歷史窄視窗排版、預覽頂端對齊、首頁語言圖示 | [UPDATE_0.5.1](updates/UPDATE_0.5.1.md) |
+| 0.5.0 | 2026-10-25 | 核心功能（回原圖、續掃、批量配對）、專案管理、四語介面與品牌 | [UPDATE_0.5.0](updates/UPDATE_0.5.0.md) |
+| 0.4.0 | 2026-10-23 | MVP 開發測試版，Mockup 對齊 | [UPDATE_0.4.0](updates/UPDATE_0.4.0.md) |
+| 0.3.0 | 2026-10-22 | MVP 開發測試版 | [UPDATE_0.3.0](updates/UPDATE_0.3.0.md) |
 
 ## 0.5.0 的詳細設計記錄
 
-- [核心開發](DEVELOPMENT_0.5.md)：回原圖待套用、重新連結與離線提示、續掃、批量配對。
-- [專案管理與工作臺](DEVELOPMENT_NEXT.md)：封面／改名／刪除、群組選圖、側欄、全視窗預覽。
-- [四語與拖放](DEVELOPMENT_LANGUAGES.md)：四語介面、單張拖放確認、多張批量分流、大圖匯入。
-- [需求與決策紀錄](NEXT_REQUESTS.md)：各需求的確認狀態；已完成項以對應版本為準。
+- [核心開發](history/DEVELOPMENT_0.5.md)：回原圖待套用、重新連結與離線提示、續掃、批量配對。
+- [專案管理與工作臺](history/DEVELOPMENT_NEXT.md)：封面／改名／刪除、群組選圖、側欄、全視窗預覽。
+- [四語與拖放](history/DEVELOPMENT_LANGUAGES.md)：四語介面、單張拖放確認、多張批量分流、大圖匯入。
+- [需求與決策紀錄](history/NEXT_REQUESTS.md)：各需求的確認狀態；已完成項以對應版本為準。

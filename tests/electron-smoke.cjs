@@ -40,7 +40,7 @@ const base = path.resolve('out/qa-' + Date.now());
 const game = path.join(base, 'game');
 const editPath = path.join(base, 'edited.png');
 const output = path.resolve(
-  'docs/evidence',
+  'docs/releasing/evidence',
   process.env.SCAN_UI_QA
     ? 'scan-feedback'
     : process.env.FEATURE_UI_QA

@@ -9,7 +9,7 @@
 - `catalog`：編解碼、遊戲設定驗證、離線判斷、原圖讀取與雜湊驗證。
 - `versions`：版本檢查（尺寸、比例、透明差異）、批次匯入（全部或全無）、選用、刪除保護與損壞偵測；匯入不寫遊戲。
 - `operations`：套用與還原（先檢查外部變更、備份、意圖、逐檔原子替換、單一交易提交）、失敗自動恢復、恢復遭外部變更阻擋時保持阻擋直到處理。
-- 新增依賴 `serde_json`（使用者 2026-12-11 同意）。刻意差異見 [Rust 重寫](development/RUST_REWRITE.md)。Electron 應用程式與 TypeScript 程式碼無變更。
+- 新增依賴 `serde_json`（使用者 2026-12-11 同意）。刻意差異見 [Rust 重寫](../architecture/RUST_REWRITE.md)。Electron 應用程式與 TypeScript 程式碼無變更。
 
 ## 驗證
 
