@@ -2456,7 +2456,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "raw-app"
-version = "0.6.0-rust.5"
+version = "0.6.0-rust.6"
 dependencies = [
  "image",
  "raw-core",
@@ -2469,7 +2469,7 @@ dependencies = [
 
 [[package]]
 name = "raw-core"
-version = "0.6.0-rust.5"
+version = "0.6.0-rust.6"
 dependencies = [
  "png",
  "rusqlite",
