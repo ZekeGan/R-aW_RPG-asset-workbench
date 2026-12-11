@@ -41,7 +41,9 @@ export function Inspector({
   restore: (assetId: string) => void;
   close: () => void;
 }) {
-  const [mode, setMode] = useState<Mode>(() => (localStorage.getItem('raw-compare') as Mode) || 'side'),
+  const [mode, setMode] = useState<Mode>(
+      () => (localStorage.getItem('raw-compare') as Mode) || 'side',
+    ),
     [slider, setSlider] = useState(50),
     [flipActive, setFlipActive] = useState(true),
     [draft, setDraft] = useState<ImportDraft | null>(null),
@@ -145,7 +147,8 @@ export function Inspector({
         e.stopPropagation();
         const files = Array.from(e.dataTransfer.files);
         if (disabled || draft) return;
-        if (files.length !== 1) return setError(t('這裡只接受一張圖片；多張請拖到素材清單做批量匯入。'));
+        if (files.length !== 1)
+          return setError(t('這裡只接受一張圖片；多張請拖到素材清單做批量匯入。'));
         void run(async () => setDraft(value(await window.versions.drop(asset.id, files))));
       }}
     >
@@ -217,11 +220,7 @@ export function Inspector({
           <div className={l.stack}>
             {baseSrc && <img src={baseSrc} alt={t('遊戲中')} />}
             {topSrc && (
-              <img
-                src={topSrc}
-                alt={t('選用')}
-                style={{ clipPath: `inset(0 0 0 ${slider}%)` }}
-              />
+              <img src={topSrc} alt={t('選用')} style={{ clipPath: `inset(0 0 0 ${slider}%)` }} />
             )}
             <span className={l.sliderLine} style={{ left: `${slider}%` }} />
           </div>
@@ -308,10 +307,18 @@ export function Inspector({
             <div className={l.versionInfo}>
               <strong>
                 V{v.number}
-                {v.id === state?.active && <span className={l.markActive}><Icon name="dot" size={10} />
-{t('選用')}</span>}
-                {v.id === state?.deployed && <span className={l.markGame}><Icon name="diamond" size={10} />
-{t('遊戲中')}</span>}
+                {v.id === state?.active && (
+                  <span className={l.markActive}>
+                    <Icon name="dot" size={10} />
+                    {t('選用')}
+                  </span>
+                )}
+                {v.id === state?.deployed && (
+                  <span className={l.markGame}>
+                    <Icon name="diamond" size={10} />
+                    {t('遊戲中')}
+                  </span>
+                )}
               </strong>
               <small title={v.name}>
                 {v.width} × {v.height} · {new Date(v.created).toLocaleDateString(getLocale())}
@@ -353,10 +360,18 @@ export function Inspector({
           <div className={l.versionInfo}>
             <strong>
               {t('原圖')}
-              {state && !state.active && <span className={l.markActive}><Icon name="dot" size={10} />
-{t('選用')}</span>}
-              {state && !state.deployed && <span className={l.markGame}><Icon name="diamond" size={10} />
-{t('遊戲中')}</span>}
+              {state && !state.active && (
+                <span className={l.markActive}>
+                  <Icon name="dot" size={10} />
+                  {t('選用')}
+                </span>
+              )}
+              {state && !state.deployed && (
+                <span className={l.markGame}>
+                  <Icon name="diamond" size={10} />
+                  {t('遊戲中')}
+                </span>
+              )}
             </strong>
           </div>
           <div className={l.versionActions}>

@@ -1,10 +1,12 @@
 #!/bin/sh
 # Fast checks before every commit: types, layer direction, version sync, and links in the staged Markdown files.
-# Formatting is not checked: many sources predate Prettier and AGENTS.md forbids reformatting them.
+# Formatting is Prettier (TS, CSS, JSON) and rustfmt (Rust); run `npm run format` and `cargo fmt` to fix.
 # Tests stay with whoever knows what changed (npm test, cargo test, npm run test:tauri).
 # Enable once per clone: npm run hooks
 set -e
 npx tsc --noEmit
+npm run --silent format:check
+cargo fmt --check
 node scripts/check-layers.mjs
 node scripts/check-version.mjs
 docs=$(git diff --cached --name-only --diff-filter=ACM -- '*.md' | grep -v -e '^docs/baseline/' -e 'AGENTS_HISTORY' || true)

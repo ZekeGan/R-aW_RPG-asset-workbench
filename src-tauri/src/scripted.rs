@@ -23,7 +23,11 @@ mod enabled {
         let mut log = path.as_os_str().to_owned();
         log.push(".log");
         if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(log) {
-            let _ = writeln!(file, "{kind}\t{}\t{answer}", text.replace(['\n', '\t'], " "));
+            let _ = writeln!(
+                file,
+                "{kind}\t{}\t{answer}",
+                text.replace(['\n', '\t'], " ")
+            );
         }
     }
 
@@ -33,7 +37,12 @@ mod enabled {
         let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let queue = fs::read_to_string(&path).unwrap_or_default();
         let mut lines = queue.lines();
-        let first = lines.next().map(str::trim).filter(|l| !l.is_empty()).unwrap_or("cancel").to_string();
+        let first = lines
+            .next()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .unwrap_or("cancel")
+            .to_string();
         let _ = fs::write(&path, lines.collect::<Vec<_>>().join("\n"));
         log(&path, kind, text, &first);
         Some(first)

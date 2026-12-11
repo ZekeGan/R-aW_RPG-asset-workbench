@@ -5,7 +5,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Current UTC time as an ISO-8601 string with milliseconds.
 pub fn now_iso() -> String {
-    let ms = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+    let ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
     iso_from_millis(ms)
 }
 
@@ -38,7 +41,10 @@ mod tests {
     fn matches_javascript_to_iso_string() {
         assert_eq!(iso_from_millis(0), "1970-01-01T00:00:00.000Z");
         // new Date(1796924574547).toISOString()
-        assert_eq!(iso_from_millis(1_796_924_574_547), "2026-12-10T17:42:54.547Z");
+        assert_eq!(
+            iso_from_millis(1_796_924_574_547),
+            "2026-12-10T17:42:54.547Z"
+        );
         // Leap day.
         assert_eq!(iso_from_millis(951_782_400_000), "2000-02-29T00:00:00.000Z");
         assert_eq!(now_iso().len(), 24);

@@ -81,7 +81,12 @@ export function ApplySheet({
     setChosen((x) => (on ? [...x, id] : x.filter((y) => y !== id)));
   const count = chosen.filter((id) => rows.some((a) => a.id === id)).length;
   return (
-    <Modal title={kind === 'apply' ? t('套用到遊戲') : t('還原遊戲圖片')} busy={busy} close={close} wide>
+    <Modal
+      title={kind === 'apply' ? t('套用到遊戲') : t('還原遊戲圖片')}
+      busy={busy}
+      close={close}
+      wide
+    >
       <p className={s.path}>
         {t('遊戲位置')} {project.root}
       </p>

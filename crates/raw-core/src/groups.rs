@@ -42,7 +42,8 @@ impl<'a> Groups<'a> {
     pub fn list(&self, project_id: &str) -> Result<Vec<Group>> {
         let conn = &self.store.conn;
         catalog::assets(conn, project_id)?;
-        let mut groups = conn.prepare("SELECT id,name FROM groups WHERE project_id=? ORDER BY name")?;
+        let mut groups =
+            conn.prepare("SELECT id,name FROM groups WHERE project_id=? ORDER BY name")?;
         let mut members = conn.prepare("SELECT asset_id FROM group_members WHERE group_id=?")?;
         let rows: Vec<(String, String)> = groups
             .query_map([project_id], |r| Ok((r.get(0)?, r.get(1)?)))?
@@ -52,7 +53,12 @@ impl<'a> Groups<'a> {
                 let asset_ids = members
                     .query_map([&id], |r| r.get(0))?
                     .collect::<rusqlite::Result<_>>()?;
-                Ok(Group { id, project_id: project_id.to_string(), name, asset_ids })
+                Ok(Group {
+                    id,
+                    project_id: project_id.to_string(),
+                    name,
+                    asset_ids,
+                })
             })
             .collect()
     }
@@ -94,8 +100,10 @@ impl<'a> Groups<'a> {
         if !self.list(project_id)?.iter().any(|g| g.id == id) {
             bail!("群組不屬於此專案");
         }
-        let valid: HashSet<String> =
-            catalog::assets(&self.store.conn, project_id)?.into_iter().map(|a| a.id).collect();
+        let valid: HashSet<String> = catalog::assets(&self.store.conn, project_id)?
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
         if asset_ids.iter().any(|a| !valid.contains(a)) {
             bail!("素材不屬於此專案");
         }
@@ -132,17 +140,39 @@ mod tests {
         let g = Groups::new(&f.store);
         let group = g.create(&f.project, "A").unwrap().remove(0);
         g.create(&f.project, "B").unwrap();
-        g.change(&f.project, &group.id, GroupAction::Add, &[f.assets[0].clone()]).unwrap();
+        g.change(
+            &f.project,
+            &group.id,
+            GroupAction::Add,
+            &[f.assets[0].clone()],
+        )
+        .unwrap();
         for name in ["", "  ", &"x".repeat(81), "B"] {
             assert!(g.rename(&f.project, &group.id, name).is_err(), "{name:?}");
         }
-        assert_eq!(g.rename(&f.project, "missing", "C").unwrap_err().to_string(), "群組不屬於此專案");
+        assert_eq!(
+            g.rename(&f.project, "missing", "C")
+                .unwrap_err()
+                .to_string(),
+            "群組不屬於此專案"
+        );
         let (other, _, _) = f.add_project("other");
-        assert_eq!(g.rename(&other, &group.id, "C").unwrap_err().to_string(), "群組不屬於此專案");
+        assert_eq!(
+            g.rename(&other, &group.id, "C").unwrap_err().to_string(),
+            "群組不屬於此專案"
+        );
         g.rename(&f.project, &group.id, "  新名稱  ").unwrap();
         g.rename(&f.project, &group.id, "新名稱").unwrap();
-        let renamed = Groups::new(&f.store).list(&f.project).unwrap().into_iter().find(|x| x.id == group.id).unwrap();
-        assert_eq!((renamed.name.as_str(), renamed.asset_ids), ("新名稱", vec![f.assets[0].clone()]));
+        let renamed = Groups::new(&f.store)
+            .list(&f.project)
+            .unwrap()
+            .into_iter()
+            .find(|x| x.id == group.id)
+            .unwrap();
+        assert_eq!(
+            (renamed.name.as_str(), renamed.asset_ids),
+            ("新名稱", vec![f.assets[0].clone()])
+        );
         assert_eq!(read(&f.game.join("img/pictures/a.png")), PNG);
     }
 
@@ -152,15 +182,25 @@ mod tests {
         let g = Groups::new(&f.store);
         let id = &f.assets[0];
         let a = g.create(&f.project, "A").unwrap().remove(0);
-        let b = g.create(&f.project, "B").unwrap().into_iter().find(|x| x.name == "B").unwrap();
+        let b = g
+            .create(&f.project, "B")
+            .unwrap()
+            .into_iter()
+            .find(|x| x.name == "B")
+            .unwrap();
         // `from_ref` views one value as a one-element slice without cloning it.
         let one = std::slice::from_ref(id);
         g.change(&f.project, &a.id, GroupAction::Add, one).unwrap();
         g.change(&f.project, &b.id, GroupAction::Add, one).unwrap();
-        g.change(&f.project, &a.id, GroupAction::Remove, one).unwrap();
+        g.change(&f.project, &a.id, GroupAction::Remove, one)
+            .unwrap();
         let listed = g.list(&f.project).unwrap();
-        assert_eq!(listed.iter().find(|x| x.id == b.id).unwrap().asset_ids, vec![id.clone()]);
-        g.change(&f.project, &b.id, GroupAction::Delete, &[]).unwrap();
+        assert_eq!(
+            listed.iter().find(|x| x.id == b.id).unwrap().asset_ids,
+            vec![id.clone()]
+        );
+        g.change(&f.project, &b.id, GroupAction::Delete, &[])
+            .unwrap();
         assert_eq!(catalog::assets(&f.store.conn, &f.project).unwrap().len(), 2);
         assert_eq!(f.count("group_members"), 0);
     }
@@ -174,12 +214,23 @@ mod tests {
         // A valid id next to a foreign one: nothing may be added.
         let mixed = [f.assets[0].clone(), other_assets[0].clone()];
         assert_eq!(
-            g.change(&f.project, &group.id, GroupAction::Add, &mixed).unwrap_err().to_string(),
+            g.change(&f.project, &group.id, GroupAction::Add, &mixed)
+                .unwrap_err()
+                .to_string(),
             "素材不屬於此專案"
         );
         assert_eq!(f.count("group_members"), 0);
-        g.change(&f.project, &group.id, GroupAction::Add, &[f.assets[0].clone()]).unwrap();
-        assert_eq!(Groups::new(&f.store).list(&f.project).unwrap()[0].asset_ids, vec![f.assets[0].clone()]);
+        g.change(
+            &f.project,
+            &group.id,
+            GroupAction::Add,
+            &[f.assets[0].clone()],
+        )
+        .unwrap();
+        assert_eq!(
+            Groups::new(&f.store).list(&f.project).unwrap()[0].asset_ids,
+            vec![f.assets[0].clone()]
+        );
     }
 
     #[test]

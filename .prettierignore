@@ -4,3 +4,5 @@ release
 docs/baseline
 package-lock.json
 .crash-test-*
+INTEGRATION_MANIFEST.json
+tests/compat

@@ -39,7 +39,11 @@ fn digest(dir: &Path) -> BTreeMap<String, String> {
             if path.is_dir() {
                 walk(root, &path, out);
             } else if !name.ends_with(".sqlite-wal") && !name.ends_with(".sqlite-shm") {
-                let rel = path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/");
+                let rel = path
+                    .strip_prefix(root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
                 out.insert(rel, sha256_hex(&fs::read(&path).unwrap()));
             }
         }
@@ -60,7 +64,10 @@ fn summarize(data: &Path) -> Value {
     list.sort_by(|a, b| a.id.cmp(&b.id));
     let mut out = Vec::new();
     for p in list {
-        let encrypted = catalog::codec(&store.conn, &p.id).unwrap().and_then(|c| c.key).is_some();
+        let encrypted = catalog::codec(&store.conn, &p.id)
+            .unwrap()
+            .and_then(|c| c.key)
+            .is_some();
         let cover = projects.cover(&p.id).unwrap().map(|c| match c {
             CoverSource::Custom(bytes) => sha256_hex(&bytes),
             CoverSource::Asset(id) => sha256_hex(&versions.bytes(&id, None).unwrap()),
@@ -121,11 +128,13 @@ fn saved_samples_open_unchanged() {
     assert!(!versions.is_empty(), "no saved sample");
     for sample in versions {
         let name = sample.file_name().unwrap().to_string_lossy().to_string();
-        let dir = std::env::temp_dir().join(format!("raw-compat-rs-{name}-{}", uuid::Uuid::new_v4()));
+        let dir =
+            std::env::temp_dir().join(format!("raw-compat-rs-{name}-{}", uuid::Uuid::new_v4()));
         copy_dir(&sample.join("data"), &dir);
         let before = digest(&dir);
         let expected: Value =
-            serde_json::from_str(&fs::read_to_string(sample.join("expected.json")).unwrap()).unwrap();
+            serde_json::from_str(&fs::read_to_string(sample.join("expected.json")).unwrap())
+                .unwrap();
         let actual = summarize(&dir);
         let after = digest(&dir);
         let _ = fs::remove_dir_all(&dir);

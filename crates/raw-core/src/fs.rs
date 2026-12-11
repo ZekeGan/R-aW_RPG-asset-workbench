@@ -11,7 +11,10 @@ use std::path::{Component, Path, PathBuf};
 
 /// Lowercase hex SHA-256, identical to Node's `createHash('sha256').digest('hex')`.
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// A path as Node's `realpath` would print it. On Windows `canonicalize` returns verbatim
@@ -37,7 +40,13 @@ pub fn real_path(path: &Path) -> Result<String> {
 /// APIs return `C:\...`; both map to the same key here. Windows paths compare
 /// case-insensitively, like Node's `path.relative` on win32.
 fn components(path: &Path) -> Vec<String> {
-    let fold = |s: &str| if cfg!(windows) { s.to_lowercase() } else { s.to_string() };
+    let fold = |s: &str| {
+        if cfg!(windows) {
+            s.to_lowercase()
+        } else {
+            s.to_string()
+        }
+    };
     path.components()
         .filter_map(|c| match c {
             Component::Prefix(p) => Some(match p.kind() {
@@ -68,7 +77,11 @@ pub fn overlaps(a: &Path, b: &Path) -> bool {
 pub fn confined(root: &Path, rel: &str) -> Result<PathBuf> {
     let parts: Vec<&str> = rel.split(['/', '\\']).collect();
     // `:` is refused so a segment like `C:x` can never make `Path::join` switch drives.
-    if rel.is_empty() || parts.iter().any(|p| p.is_empty() || *p == ".." || p.contains(':')) {
+    if rel.is_empty()
+        || parts
+            .iter()
+            .any(|p| p.is_empty() || *p == ".." || p.contains(':'))
+    {
         bail!("不合法的相對路徑");
     }
     let mut p = root.to_path_buf();
@@ -197,7 +210,11 @@ mod tests {
         fs::write(t.0.join("img/a.png"), b"x").unwrap();
         assert!(confined(&t.0, "img/a.png").is_ok());
         for bad in ["", "../x", "img//a.png", "/img", "C:x", "img/../img/a.png"] {
-            assert_eq!(confined(&t.0, bad).unwrap_err().to_string(), "不合法的相對路徑", "{bad}");
+            assert_eq!(
+                confined(&t.0, bad).unwrap_err().to_string(),
+                "不合法的相對路徑",
+                "{bad}"
+            );
         }
     }
 
@@ -216,9 +233,18 @@ mod tests {
             .output()
             .unwrap();
         assert!(status.status.success(), "mklink /J failed");
-        assert_eq!(confined(&t.0, "img/link/x.png").unwrap_err().to_string(), "不讀取連結或接合點");
-        assert_eq!(list_game_images(&t.0).unwrap_err().to_string(), "來源含連結：img/link");
-        assert_eq!(list_game_images_with(&t.0, |_| Ok(())).unwrap(), Vec::<String>::new());
+        assert_eq!(
+            confined(&t.0, "img/link/x.png").unwrap_err().to_string(),
+            "不讀取連結或接合點"
+        );
+        assert_eq!(
+            list_game_images(&t.0).unwrap_err().to_string(),
+            "來源含連結：img/link"
+        );
+        assert_eq!(
+            list_game_images_with(&t.0, |_| Ok(())).unwrap(),
+            Vec::<String>::new()
+        );
         // Remove the junction itself (not its target) before the guards clean up.
         fs::remove_dir(&link).unwrap();
         assert!(outside.0.join("x.png").exists());
@@ -231,14 +257,22 @@ mod tests {
         write_new_verified(&path, b"hello", "驗證失敗").unwrap();
         assert!(write_new(&path, b"other").is_err());
         assert_eq!(stable_read(&path, 100).unwrap(), b"hello");
-        assert_eq!(stable_read(&path, 2).unwrap_err().to_string(), "檔案非一般檔案，或超過大小限制");
+        assert_eq!(
+            stable_read(&path, 2).unwrap_err().to_string(),
+            "檔案非一般檔案，或超過大小限制"
+        );
     }
 
     #[test]
     fn lists_images_sorted_like_javascript() {
         let t = TempDir::new();
         fs::create_dir_all(t.0.join("img/b")).unwrap();
-        for f in ["img/b/z.png", "img/a.RPGMVP", "img/c.png_", "img/readme.txt"] {
+        for f in [
+            "img/b/z.png",
+            "img/a.RPGMVP",
+            "img/c.png_",
+            "img/readme.txt",
+        ] {
             fs::write(t.0.join(f), b"x").unwrap();
         }
         assert_eq!(

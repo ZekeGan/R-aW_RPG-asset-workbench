@@ -50,7 +50,10 @@ mod tests {
     fn ids_match_random_uuid_shape() {
         let id = super::new_id();
         assert_eq!(id.len(), 36);
-        assert!(id.chars().all(|c| c == '-' || c.is_ascii_digit() || c.is_ascii_lowercase()));
+        assert!(
+            id.chars()
+                .all(|c| c == '-' || c.is_ascii_digit() || c.is_ascii_lowercase())
+        );
         assert_eq!(&id[14..15], "4");
     }
 }

@@ -29,7 +29,14 @@ fn main() -> ExitCode {
     println!("名稱：{}", game.name);
     println!("素材根目錄：{}", game.root_string());
     // The key itself is never printed.
-    println!("圖片加密：{}", if game.encryption_key.is_some() { "是" } else { "否" });
+    println!(
+        "圖片加密：{}",
+        if game.encryption_key.is_some() {
+            "是"
+        } else {
+            "否"
+        }
+    );
 
     let mut links = Vec::new();
     let images = match list_game_images_with(&game.root, |path| {
@@ -44,7 +51,9 @@ fn main() -> ExitCode {
     };
     let mut folders: BTreeMap<&str, usize> = BTreeMap::new();
     for path in &images {
-        *folders.entry(path.rsplit_once('/').map_or("", |(dir, _)| dir)).or_default() += 1;
+        *folders
+            .entry(path.rsplit_once('/').map_or("", |(dir, _)| dir))
+            .or_default() += 1;
     }
     println!("圖片：{} 張", images.len());
     for (dir, count) in &folders {
@@ -62,13 +71,18 @@ fn main() -> ExitCode {
         for path in &images {
             let result = std::fs::read(game.root.join(path))
                 .map_err(raw_core::Error::from)
-                .and_then(|bytes| inspect_image(path, game.engine, game.encryption_key.as_deref(), &bytes));
+                .and_then(|bytes| {
+                    inspect_image(path, game.engine, game.encryption_key.as_deref(), &bytes)
+                });
             if let Err(e) = result {
                 problems += 1;
                 println!("  ✗ {path}：{e}");
             }
         }
-        println!("檢查：{} 張可用，{problems} 張有問題", images.len() - problems);
+        println!(
+            "檢查：{} 張可用，{problems} 張有問題",
+            images.len() - problems
+        );
     }
     ExitCode::SUCCESS
 }

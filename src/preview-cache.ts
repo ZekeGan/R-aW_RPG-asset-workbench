@@ -38,7 +38,10 @@ function remember(key: string, url: string) {
 }
 
 /** The preview for `key`, loading it with `load` only when it is neither cached nor on its way. */
-export function cachedPreview(key: string, load: () => Promise<PreviewResult>): Promise<PreviewResult> {
+export function cachedPreview(
+  key: string,
+  load: () => Promise<PreviewResult>,
+): Promise<PreviewResult> {
   const url = peekPreview(key);
   if (url !== undefined) return Promise.resolve({ ok: true, url });
   let request = loading.get(key);

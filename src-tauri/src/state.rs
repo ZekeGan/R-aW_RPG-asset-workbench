@@ -9,6 +9,7 @@
 //!   the UI can poll and cancel while a scan is running.
 //! * Dialog texts are kept outside the lock too, so dialogs can open during a write.
 
+use crate::scripted;
 use raw_core::batch::BatchImports;
 use raw_core::drafts::ProjectDrafts;
 use raw_core::exporter::ConflictPolicy;
@@ -20,14 +21,15 @@ use raw_core::scan::{ScanControl, ScanState, Scanner};
 use raw_core::store::Store;
 use raw_core::versions::Versions;
 use raw_core::write_guard::WriteGuard;
-use crate::scripted;
 use raw_core::{Error, Result};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard, RwLock, TryLockError};
 use tauri::{AppHandle, Manager};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
+use tauri_plugin_dialog::{
+    DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+};
 
 pub const BUSY: &str = "另有操作正在執行，請稍候";
 
@@ -159,7 +161,9 @@ impl Shared {
 
     /// Wait for the core (reads).
     pub fn lock(&self) -> MutexGuard<'_, Core> {
-        self.core.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.core
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     /// Take the core only if nobody holds it (writes); `None` while busy.
@@ -206,7 +210,9 @@ impl Shared {
         if let Some(window) = self.window() {
             dialog = dialog.set_parent(&window);
         }
-        dialog.blocking_pick_folder().and_then(|p| p.into_path().ok())
+        dialog
+            .blocking_pick_folder()
+            .and_then(|p| p.into_path().ok())
     }
 
     /// Native picker for one image (PNG, JPG or WebP); `None` when cancelled.
@@ -214,7 +220,10 @@ impl Shared {
         if let Some(answer) = scripted::answer("pick_image", "") {
             return (answer != "cancel").then(|| PathBuf::from(answer));
         }
-        let mut dialog = self.app.dialog().file().add_filter(self.tr("圖片（PNG、JPG、WebP）"), &["png", "jpg", "jpeg", "webp"]);
+        let mut dialog = self.app.dialog().file().add_filter(
+            self.tr("圖片（PNG、JPG、WebP）"),
+            &["png", "jpg", "jpeg", "webp"],
+        );
         if let Some(window) = self.window() {
             dialog = dialog.set_parent(&window);
         }
@@ -247,7 +256,10 @@ impl Shared {
                 self.message(detail)
                     .title(self.tr("確認大圖處理"))
                     .kind(MessageDialogKind::Warning)
-                    .buttons(MessageDialogButtons::OkCancelCustom(go.clone(), self.tr("取消")))
+                    .buttons(MessageDialogButtons::OkCancelCustom(
+                        go.clone(),
+                        self.tr("取消"),
+                    ))
                     .blocking_show_with_result()
                     == MessageDialogResult::Custom(go)
             }
@@ -276,7 +288,11 @@ impl Shared {
             .message(conflicts.join("\n"))
             .title(self.tr_args("{0} 個同名檔案", &[&conflicts.len()]))
             .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::YesNoCancelCustom(overwrite.clone(), skip.clone(), self.tr("取消")))
+            .buttons(MessageDialogButtons::YesNoCancelCustom(
+                overwrite.clone(),
+                skip.clone(),
+                self.tr("取消"),
+            ))
             .blocking_show_with_result();
         match answer {
             MessageDialogResult::Custom(label) if label == overwrite => ConflictPolicy::Overwrite,
@@ -321,7 +337,9 @@ impl Shared {
         if scripted::record("show_error", text) {
             return;
         }
-        self.message(text.to_string()).kind(MessageDialogKind::Error).show(|_| {});
+        self.message(text.to_string())
+            .kind(MessageDialogKind::Error)
+            .show(|_| {});
     }
 }
 
@@ -348,7 +366,11 @@ where
 
 /// Like [`read`], but only `locked` runs under the core lock; `unlocked` then runs with its result
 /// after the lock is released, so slow file and image work does not hold up other commands.
-pub async fn read_then<S, T, F, G>(shared: &Arc<Shared>, locked: F, unlocked: G) -> std::result::Result<T, String>
+pub async fn read_then<S, T, F, G>(
+    shared: &Arc<Shared>,
+    locked: F,
+    unlocked: G,
+) -> std::result::Result<T, String>
 where
     S: Send + 'static,
     T: Send + 'static,
@@ -403,9 +425,15 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("raw-lock-{}", raw_core::new_id()));
         let first = lock_data(&dir).unwrap();
         assert!(first.is_some());
-        assert!(lock_data(&dir).unwrap().is_none(), "a second holder is refused");
+        assert!(
+            lock_data(&dir).unwrap().is_none(),
+            "a second holder is refused"
+        );
         drop(first);
-        assert!(lock_data(&dir).unwrap().is_some(), "free again once the holder is gone");
+        assert!(
+            lock_data(&dir).unwrap().is_some(),
+            "free again once the holder is gone"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

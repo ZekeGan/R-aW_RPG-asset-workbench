@@ -46,7 +46,14 @@ impl Fixture {
         let data = dir.0.join("data");
         fs::create_dir_all(&data).unwrap();
         let store = Store::open(&data.join("catalog.sqlite")).unwrap();
-        let mut f = Fixture { store, data, game: PathBuf::new(), project: String::new(), assets: vec![], dir };
+        let mut f = Fixture {
+            store,
+            data,
+            game: PathBuf::new(),
+            project: String::new(),
+            assets: vec![],
+            dir,
+        };
         let (project, assets, game) = f.add_project("game");
         (f.project, f.assets, f.game) = (project, assets, game);
         f
@@ -61,7 +68,12 @@ impl Fixture {
             .conn
             .execute(
                 "INSERT INTO projects VALUES(?,?,?,?,'MZ','ready','2026-12-11T00:00:00.000Z')",
-                [&id, folder, game.to_string_lossy().as_ref(), &game.to_string_lossy().to_lowercase()],
+                [
+                    &id,
+                    folder,
+                    game.to_string_lossy().as_ref(),
+                    &game.to_string_lossy().to_lowercase(),
+                ],
             )
             .unwrap();
         let originals = self.data.join("projects").join(&id).join("originals");
@@ -84,7 +96,10 @@ impl Fixture {
     }
 
     pub(crate) fn count(&self, table: &str) -> i64 {
-        self.store.conn.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0)).unwrap()
+        self.store
+            .conn
+            .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
     }
 }
 
@@ -101,7 +116,9 @@ pub(crate) const KEY: &str = "0123456789abcdef0123456789abcdef";
 
 /// Standard container encoding written independently of `codec`, as the TS tests do.
 pub(crate) fn fixture_encode(png: &[u8]) -> Vec<u8> {
-    let mut out = vec![0x52, 0x50, 0x47, 0x4d, 0x56, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0];
+    let mut out = vec![
+        0x52, 0x50, 0x47, 0x4d, 0x56, 0, 0, 0, 0, 3, 1, 0, 0, 0, 0, 0,
+    ];
     out.extend_from_slice(png);
     for i in 0..16 {
         out[16 + i] ^= u8::from_str_radix(&KEY[i * 2..i * 2 + 2], 16).unwrap();
@@ -118,7 +135,9 @@ pub(crate) fn large_png() -> Vec<u8> {
     enc.set_color(png::ColorType::Grayscale);
     enc.set_depth(png::BitDepth::One);
     let mut writer = enc.write_header().unwrap();
-    writer.write_image_data(&vec![0u8; w.div_ceil(8) as usize * h as usize]).unwrap();
+    writer
+        .write_image_data(&vec![0u8; w.div_ceil(8) as usize * h as usize])
+        .unwrap();
     writer.finish().unwrap();
     out
 }
@@ -158,7 +177,12 @@ impl Workspace {
         fs::create_dir_all(&data).unwrap();
         let store = Store::open(&data.join("catalog.sqlite")).unwrap();
         let scan = crate::scan::ScanState::open(&store.conn, &data).unwrap();
-        Workspace { store, data, scan, dir }
+        Workspace {
+            store,
+            data,
+            scan,
+            dir,
+        }
     }
 
     /// Reopen an existing workspace root (used by a crashing child process, which exits
@@ -167,14 +191,23 @@ impl Workspace {
         let data = root.join("tool");
         let store = Store::open(&data.join("catalog.sqlite")).unwrap();
         let scan = crate::scan::ScanState::open(&store.conn, &data).unwrap();
-        Workspace { store, data, scan, dir: TempDir(root) }
+        Workspace {
+            store,
+            data,
+            scan,
+            dir: TempDir(root),
+        }
     }
 
     /// Write a game folder named `folder`; returns the folder to select.
     pub(crate) fn game(&self, folder: &str, spec: &GameSpec) -> PathBuf {
         use crate::model::Engine;
         let selected = self.dir.0.join(folder);
-        let root = if spec.wrapped { selected.join("www") } else { selected.clone() };
+        let root = if spec.wrapped {
+            selected.join("www")
+        } else {
+            selected.clone()
+        };
         for d in ["js", "data", "img/pictures", "img/faces"] {
             fs::create_dir_all(root.join(d)).unwrap();
         }
@@ -182,9 +215,15 @@ impl Workspace {
             Engine::MV => ("rpg_core.js", "MV"),
             Engine::MZ => ("rmmz_core.js", "MZ"),
         };
-        fs::write(root.join("js").join(core), format!("Utils.RPGMAKER_NAME = '{name}';\nthrow Error('must never execute');")).unwrap();
+        fs::write(
+            root.join("js").join(core),
+            format!("Utils.RPGMAKER_NAME = '{name}';\nthrow Error('must never execute');"),
+        )
+        .unwrap();
         let system = if spec.encrypted {
-            format!(r#"{{"gameTitle":"測試遊戲","hasEncryptedImages":true,"encryptionKey":"{KEY}"}}"#)
+            format!(
+                r#"{{"gameTitle":"測試遊戲","hasEncryptedImages":true,"encryptionKey":"{KEY}"}}"#
+            )
         } else {
             r#"{"gameTitle":"測試遊戲","hasEncryptedImages":false}"#.to_string()
         };
@@ -192,7 +231,10 @@ impl Workspace {
         for (path, png) in spec.images {
             let (path, bytes) = if spec.encrypted {
                 let ext = spec.engine.encrypted_extension();
-                (format!("{}{ext}", path.trim_end_matches(".png")), fixture_encode(png))
+                (
+                    format!("{}{ext}", path.trim_end_matches(".png")),
+                    fixture_encode(png),
+                )
             } else {
                 (path.to_string(), png.to_vec())
             };
@@ -225,14 +267,23 @@ impl Workspace {
     }
 
     pub(crate) fn original_path(&self, project: &str, asset: &str) -> PathBuf {
-        self.data.join("projects").join(project).join("originals").join(format!("{asset}.png"))
+        self.data
+            .join("projects")
+            .join(project)
+            .join("originals")
+            .join(format!("{asset}.png"))
     }
 }
 
 /// Make a junction (no admin rights needed on Windows).
 #[cfg(windows)]
 pub(crate) fn junction(link: &Path, target: &Path) {
-    let out = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(link).arg(target).output().unwrap();
+    let out = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .arg(link)
+        .arg(target)
+        .output()
+        .unwrap();
     assert!(out.status.success(), "mklink /J failed");
 }
 

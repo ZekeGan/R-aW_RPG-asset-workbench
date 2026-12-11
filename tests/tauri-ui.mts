@@ -57,7 +57,8 @@ await writeFile(join(game, 'data/System.json'), JSON.stringify({ gameTitle: 'UI 
 await writeFile(join(game, 'img/pictures/a.png'), image(255, 0, 0));
 // With RAW_UI_SHOT the game gets enough extra images for the scan progress to be captured.
 if (process.env.RAW_UI_SHOT)
-  for (let i = 0; i < 1500; i++) await writeFile(join(game, `img/pictures/z${i}.png`), image(0, 0, 255));
+  for (let i = 0; i < 1500; i++)
+    await writeFile(join(game, `img/pictures/z${i}.png`), image(0, 0, 255));
 await writeFile(replacement, image(0, 255, 0));
 // Batch import: a folder with the same relative paths as many game images, so every row pairs by itself.
 const batchSource = join(root, 'batch'),
@@ -92,10 +93,12 @@ try {
     if (!browser) await new Promise((r) => setTimeout(r, 500));
   }
   if (!browser) throw Error('WebView2 did not open the debugging port within 30 s');
-  const page: Page = browser.contexts()[0].pages()[0] ?? (await browser.contexts()[0].waitForEvent('page'));
+  const page: Page =
+    browser.contexts()[0].pages()[0] ?? (await browser.contexts()[0].waitForEvent('page'));
   page.on('pageerror', (e) => errors.push(e.message));
   page.setDefaultTimeout(20000);
-  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  const button = (name: string | RegExp) =>
+    page.getByRole('button', { name, exact: typeof name === 'string' });
 
   step('home page is empty');
   await page.getByText('尚無遊戲專案').waitFor();
@@ -107,17 +110,19 @@ try {
   const drag = (kind: 'enter' | 'drop' | 'leave', paths: string[] = []) =>
     page.evaluate(
       ([event, payload]) =>
-        (window as unknown as { __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__.invoke(
-          'plugin:event|emit',
-          { event, payload },
-        ),
+        (
+          window as unknown as {
+            __TAURI_INTERNALS__: { invoke: (c: string, a: unknown) => Promise<unknown> };
+          }
+        ).__TAURI_INTERNALS__.invoke('plugin:event|emit', { event, payload }),
       ['tauri://drag-' + kind, { paths, position: { x: 300, y: 300 } }] as const,
     );
 
   step('dragging a game over the project list says what dropping does');
   await drag('enter', [join(game, 'img')]);
   await page.getByText('放開以建立專案').waitFor();
-  if (process.env.RAW_UI_SHOT) await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-drop.png') });
+  if (process.env.RAW_UI_SHOT)
+    await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-drop.png') });
   await drag('leave');
   await page.getByText('放開以建立專案').waitFor({ state: 'detached' });
 
@@ -146,7 +151,8 @@ try {
   await button('套用 1 張').click();
   await row.getByText('遊戲中 V1', { exact: true }).waitFor({ timeout: 60000 });
   const written = await readFile(join(game, 'img/pictures/a.png'));
-  if (sha(written) !== sha(await readFile(replacement))) throw Error('the game file was not replaced');
+  if (sha(written) !== sha(await readFile(replacement)))
+    throw Error('the game file was not replaced');
 
   step('switching versions has no dialog and can be undone');
   await button('換回原圖').click();
@@ -172,7 +178,8 @@ try {
   await button('選擇圖片資料夾').click();
   await page.getByRole('tab', { name: `全部 ${batchRows}` }).waitFor();
   await page.getByRole('tab', { name: `已就緒 ${batchRows}` }).waitFor();
-  if (await page.getByText('另有操作正在執行，請稍候').count()) throw Error('batch checks collided with another command');
+  if (await page.getByText('另有操作正在執行，請稍候').count())
+    throw Error('batch checks collided with another command');
   await button('返回工作臺').click();
 
   step('the logo goes back to the project list');
@@ -197,7 +204,8 @@ try {
   step('permanent deletion from Recently deleted keeps the game');
   await button('刪除專案').click();
   await page.getByText('最近刪除（1）').click();
-  if (process.env.RAW_UI_SHOT) await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-trash.png') });
+  if (process.env.RAW_UI_SHOT)
+    await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-trash.png') });
   await button('永久刪除').click();
   await page.getByLabel('我了解將失去原圖備份與還原能力').check();
   await page.getByRole('dialog').getByRole('button', { name: '永久刪除' }).click();
@@ -216,9 +224,12 @@ try {
   failed = true;
   console.error('FAIL', e instanceof Error ? e.message : e);
 } finally {
-  spawn('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' }).on('exit', async () => {
-    await new Promise((r) => setTimeout(r, 1000));
-    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
-    process.exit(failed ? 1 : 0);
-  });
+  spawn('taskkill', ['/PID', String(app.pid), '/T', '/F'], { stdio: 'ignore' }).on(
+    'exit',
+    async () => {
+      await new Promise((r) => setTimeout(r, 1000));
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+      process.exit(failed ? 1 : 0);
+    },
+  );
 }

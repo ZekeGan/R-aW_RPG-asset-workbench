@@ -54,35 +54,33 @@ export function AssetPicker({
       <div className={s.pickerList}>
         {shown.map((a) => (
           <label className={s.pickerRow} key={a.id}>
-            <div style={{display: 'flex', gap: 10}}>
-
-            
-            <input
-              type={multiple ? 'checkbox' : 'radio'}
-              name="asset-picker"
-              disabled={busy || !!a.error || excluded.includes(a.id)}
-              checked={selected.includes(a.id)}
-              onChange={(e) =>
-                setSelected((ids) =>
-                  !multiple
-                    ? [a.id]
-                    : e.target.checked
-                      ? [...ids, a.id]
-                      : ids.filter((id) => id !== a.id),
-                )
-              }
-            />
-            <Thumbnail asset={a} />
-            <span>
-              {a.path}
-              <small>
-                {excluded.includes(a.id)
-                  ? t('已加入群組')
-                  : a.error
-                    ? t(a.error)
-                    : `${a.width} × ${a.height} · PNG`}
-              </small>
-            </span>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <input
+                type={multiple ? 'checkbox' : 'radio'}
+                name="asset-picker"
+                disabled={busy || !!a.error || excluded.includes(a.id)}
+                checked={selected.includes(a.id)}
+                onChange={(e) =>
+                  setSelected((ids) =>
+                    !multiple
+                      ? [a.id]
+                      : e.target.checked
+                        ? [...ids, a.id]
+                        : ids.filter((id) => id !== a.id),
+                  )
+                }
+              />
+              <Thumbnail asset={a} />
+              <span>
+                {a.path}
+                <small>
+                  {excluded.includes(a.id)
+                    ? t('已加入群組')
+                    : a.error
+                      ? t(a.error)
+                      : `${a.width} × ${a.height} · PNG`}
+                </small>
+              </span>
             </div>
           </label>
         ))}

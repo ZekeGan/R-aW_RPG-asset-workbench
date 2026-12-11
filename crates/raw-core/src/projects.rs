@@ -45,9 +45,13 @@ fn now_millis() -> i64 {
 
 /// Total size of the files under `path` (links are not followed).
 fn size_of(path: &Path) -> u64 {
-    let Ok(meta) = fs::symlink_metadata(path) else { return 0 };
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return 0;
+    };
     if meta.is_dir() {
-        fs::read_dir(path).map_or(0, |entries| entries.flatten().map(|e| size_of(&e.path())).sum())
+        fs::read_dir(path).map_or(0, |entries| {
+            entries.flatten().map(|e| size_of(&e.path())).sum()
+        })
     } else if meta.is_file() {
         meta.len()
     } else {
@@ -92,7 +96,10 @@ pub struct Projects<'a> {
 }
 
 fn uuid_like(id: &str) -> bool {
-    id.len() == 36 && id.bytes().all(|b| matches!(b, b'a'..=b'f' | b'0'..=b'9' | b'-'))
+    id.len() == 36
+        && id
+            .bytes()
+            .all(|b| matches!(b, b'a'..=b'f' | b'0'..=b'9' | b'-'))
 }
 
 /// Refuse to delete anything reached through a link or junction.
@@ -111,7 +118,11 @@ fn assert_no_links(path: &Path) -> Result<()> {
 
 impl<'a> Projects<'a> {
     pub fn new(store: &'a Store, data_root: impl Into<PathBuf>) -> Self {
-        Projects { store, data_root: data_root.into(), fault: None }
+        Projects {
+            store,
+            data_root: data_root.into(),
+            fault: None,
+        }
     }
 
     /// Test hook: run `fault` at each [`DeleteStage`]; an `Err` aborts the deletion there.
@@ -143,9 +154,11 @@ impl<'a> Projects<'a> {
         Ok(self
             .store
             .conn
-            .query_row("SELECT cover FROM project_profiles WHERE project_id=?", [id], |r| {
-                r.get::<_, Option<String>>(0)
-            })
+            .query_row(
+                "SELECT cover FROM project_profiles WHERE project_id=?",
+                [id],
+                |r| r.get::<_, Option<String>>(0),
+            )
             .optional()?
             .flatten())
     }
@@ -231,7 +244,10 @@ impl<'a> Projects<'a> {
     /// the project becomes read-only until [`Projects::restore`] or [`Projects::remove`].
     pub fn trash(&self, id: &str) -> Result<()> {
         let project = self.project(id)?;
-        if matches!(project.status, ProjectStatus::Deleting | ProjectStatus::Trashed) {
+        if matches!(
+            project.status,
+            ProjectStatus::Deleting | ProjectStatus::Trashed
+        ) {
             bail!("專案已在刪除中");
         }
         let tx = self.store.conn.unchecked_transaction()?;
@@ -240,7 +256,10 @@ impl<'a> Projects<'a> {
             "INSERT INTO project_trash(project_id,deleted,status) VALUES(?,?,?)",
             rusqlite::params![id, now_millis(), project.status],
         )?;
-        tx.execute("UPDATE projects SET status=? WHERE id=?", rusqlite::params![ProjectStatus::Trashed, id])?;
+        tx.execute(
+            "UPDATE projects SET status=? WHERE id=?",
+            rusqlite::params![ProjectStatus::Trashed, id],
+        )?;
         tx.commit()?;
         Ok(())
     }
@@ -254,11 +273,20 @@ impl<'a> Projects<'a> {
         let status: Option<ProjectStatus> = self
             .store
             .conn
-            .query_row("SELECT status FROM project_trash WHERE project_id=?", [id], |r| r.get(0))
+            .query_row(
+                "SELECT status FROM project_trash WHERE project_id=?",
+                [id],
+                |r| r.get(0),
+            )
             .optional()?;
-        let Some(status) = status else { bail!("專案不在最近刪除裡") };
+        let Some(status) = status else {
+            bail!("專案不在最近刪除裡")
+        };
         let tx = self.store.conn.unchecked_transaction()?;
-        tx.execute("UPDATE projects SET status=? WHERE id=?", rusqlite::params![status, id])?;
+        tx.execute(
+            "UPDATE projects SET status=? WHERE id=?",
+            rusqlite::params![status, id],
+        )?;
         tx.execute("DELETE FROM project_trash WHERE project_id=?", [id])?;
         tx.commit()?;
         catalog::project(&self.store.conn, id)
@@ -274,14 +302,25 @@ impl<'a> Projects<'a> {
              WHERE p.status=? ORDER BY t.deleted DESC",
         )?;
         let rows: Vec<(String, String, String, i64)> = stmt
-            .query_map([ProjectStatus::Trashed], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
+            .query_map([ProjectStatus::Trashed], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+            })?
             .collect::<rusqlite::Result<_>>()?;
         let root = self.managed_root()?;
         Ok(rows
             .into_iter()
             .map(|(id, name, game, deleted)| {
-                let bytes = confined(&root, &format!("projects/{id}")).map(|p| size_of(&p)).unwrap_or(0);
-                TrashedProject { id, name, root: game, deleted: iso_from_millis(deleted), purge: iso_from_millis(deleted + TRASH_MILLIS), bytes }
+                let bytes = confined(&root, &format!("projects/{id}"))
+                    .map(|p| size_of(&p))
+                    .unwrap_or(0);
+                TrashedProject {
+                    id,
+                    name,
+                    root: game,
+                    deleted: iso_from_millis(deleted),
+                    purge: iso_from_millis(deleted + TRASH_MILLIS),
+                    bytes,
+                }
             })
             .collect())
     }
@@ -299,7 +338,9 @@ impl<'a> Projects<'a> {
             .prepare("SELECT project_id FROM project_trash WHERE deleted <= ?")
             .and_then(|mut s| s.query_map([cutoff], |r| r.get(0))?.collect())
             .unwrap_or_default();
-        due.into_iter().filter(|id| self.remove(id, true, true).is_ok()).collect()
+        due.into_iter()
+            .filter(|id| self.remove(id, true, true).is_ok())
+            .collect()
     }
 
     /// Permanently delete the project's managed files and records.
@@ -324,8 +365,7 @@ impl<'a> Projects<'a> {
         if let Some(target) = &target {
             assert_no_links(target)?;
             for p in catalog::projects(&self.store.conn)? {
-                let game = fs::canonicalize(&p.root)
-                    .or_else(|_| std::path::absolute(&p.root))?;
+                let game = fs::canonicalize(&p.root).or_else(|_| std::path::absolute(&p.root))?;
                 if overlaps(target, &game) {
                     bail!("清理範圍與遊戲位置重疊，禁止刪除");
                 }
@@ -345,14 +385,25 @@ impl<'a> Projects<'a> {
         }
         self.checkpoint(DeleteStage::Metadata)?;
         let tx = self.store.conn.unchecked_transaction()?;
-        for table in ["version_deletions", "selections", "versions", "group_members"] {
+        for table in [
+            "version_deletions",
+            "selections",
+            "versions",
+            "group_members",
+        ] {
             tx.execute(
                 &format!("DELETE FROM {table} WHERE asset_id IN (SELECT id FROM assets WHERE project_id=?)"),
                 [id],
             )?;
         }
         let trash = has_table(&tx, "project_trash")?;
-        for table in ["groups", "operations", "project_profiles", "project_codecs", "project_trash"] {
+        for table in [
+            "groups",
+            "operations",
+            "project_profiles",
+            "project_codecs",
+            "project_trash",
+        ] {
             if table == "project_trash" && !trash {
                 continue;
             }
@@ -374,26 +425,54 @@ mod tests {
     fn saves_name_and_cover_atomically_and_resets() {
         let f = Fixture::new();
         let p = Projects::new(&f.store, &f.data);
-        p.save(&f.project, " 新名稱 ", CoverChange::Set(PNG_B.to_vec())).unwrap();
-        assert_eq!(catalog::project(&f.store.conn, &f.project).unwrap().name, "新名稱");
-        assert_eq!(Projects::new(&f.store, &f.data).cover(&f.project).unwrap(), Some(CoverSource::Custom(PNG_B.to_vec())));
+        p.save(&f.project, " 新名稱 ", CoverChange::Set(PNG_B.to_vec()))
+            .unwrap();
+        assert_eq!(
+            catalog::project(&f.store.conn, &f.project).unwrap().name,
+            "新名稱"
+        );
+        assert_eq!(
+            Projects::new(&f.store, &f.data).cover(&f.project).unwrap(),
+            Some(CoverSource::Custom(PNG_B.to_vec()))
+        );
 
         // An invalid cover changes nothing, not even the name, and leaves no stray file.
-        let files = || fs::read_dir(f.data.join("projects").join(&f.project)).unwrap().count();
+        let files = || {
+            fs::read_dir(f.data.join("projects").join(&f.project))
+                .unwrap()
+                .count()
+        };
         let before = files();
-        assert!(p.save(&f.project, "不應保存", CoverChange::Set(b"bad".to_vec())).is_err());
-        assert_eq!(catalog::project(&f.store.conn, &f.project).unwrap().name, "新名稱");
+        assert!(
+            p.save(&f.project, "不應保存", CoverChange::Set(b"bad".to_vec()))
+                .is_err()
+        );
+        assert_eq!(
+            catalog::project(&f.store.conn, &f.project).unwrap().name,
+            "新名稱"
+        );
         assert_eq!(files(), before);
 
         p.save(&f.project, "保留封面", CoverChange::Keep).unwrap();
-        assert_eq!(p.cover(&f.project).unwrap(), Some(CoverSource::Custom(PNG_B.to_vec())));
+        assert_eq!(
+            p.cover(&f.project).unwrap(),
+            Some(CoverSource::Custom(PNG_B.to_vec()))
+        );
         p.save(&f.project, "預設", CoverChange::Reset).unwrap();
-        assert_eq!(p.cover(&f.project).unwrap(), Some(CoverSource::Asset(f.assets[0].clone())));
+        assert_eq!(
+            p.cover(&f.project).unwrap(),
+            Some(CoverSource::Asset(f.assets[0].clone()))
+        );
         // The replaced custom cover file was removed.
         assert_eq!(files(), before - 1);
         assert_eq!(read(&f.game.join("img/pictures/a.png")), PNG);
         for bad in ["", "   ", &"x".repeat(81)] {
-            assert_eq!(p.save(&f.project, bad, CoverChange::Keep).unwrap_err().to_string(), "專案名稱需為 1–80 字");
+            assert_eq!(
+                p.save(&f.project, bad, CoverChange::Keep)
+                    .unwrap_err()
+                    .to_string(),
+                "專案名稱需為 1–80 字"
+            );
         }
     }
 
@@ -402,17 +481,32 @@ mod tests {
         let f = Fixture::new();
         let p = Projects::new(&f.store, &f.data);
         let before = catalog::project(&f.store.conn, &f.project).unwrap().status;
-        assert!(p.trashed().unwrap().is_empty(), "a version 1 file has no trash yet");
+        assert!(
+            p.trashed().unwrap().is_empty(),
+            "a version 1 file has no trash yet"
+        );
         p.trash(&f.project).unwrap();
-        assert_eq!(f.store.user_version().unwrap(), 2, "first use upgrades the file");
-        assert_eq!(catalog::project(&f.store.conn, &f.project).unwrap().status, ProjectStatus::Trashed);
+        assert_eq!(
+            f.store.user_version().unwrap(),
+            2,
+            "first use upgrades the file"
+        );
+        assert_eq!(
+            catalog::project(&f.store.conn, &f.project).unwrap().status,
+            ProjectStatus::Trashed
+        );
         let listed = p.trashed().unwrap();
         assert_eq!(listed.len(), 1);
         assert!(listed[0].bytes > 0, "the originals are still there");
         assert!(listed[0].purge > listed[0].deleted);
         assert!(f.data.join("projects").join(&f.project).exists());
         assert_eq!(read(&f.game.join("img/pictures/a.png")), PNG);
-        assert!(operations::assert_editable(&f.store.conn, &f.project).unwrap_err().to_string().contains("最近刪除"));
+        assert!(
+            operations::assert_editable(&f.store.conn, &f.project)
+                .unwrap_err()
+                .to_string()
+                .contains("最近刪除")
+        );
         assert!(p.trash(&f.project).is_err());
 
         let back = p.restore(&f.project).unwrap();
@@ -432,10 +526,17 @@ mod tests {
         // The first one was deleted 31 days ago; the other just now.
         f.store
             .conn
-            .execute("UPDATE project_trash SET deleted=deleted-31*86400000 WHERE project_id=?", [&f.project])
+            .execute(
+                "UPDATE project_trash SET deleted=deleted-31*86400000 WHERE project_id=?",
+                [&f.project],
+            )
             .unwrap();
         assert_eq!(p.purge_expired(), vec![f.project.clone()]);
-        assert!(catalog::find_project(&f.store.conn, &f.project).unwrap().is_none());
+        assert!(
+            catalog::find_project(&f.store.conn, &f.project)
+                .unwrap()
+                .is_none()
+        );
         assert!(!f.data.join("projects").join(&f.project).exists());
         assert_eq!(p.trashed().unwrap().len(), 1);
         assert_eq!(read(&f.game.join("img/pictures/a.png")), PNG);
@@ -450,25 +551,54 @@ mod tests {
         let (other, other_assets, other_game) = f.add_project("other");
         let g = Groups::new(&f.store);
         let group = g.create(&f.project, "one").unwrap().remove(0);
-        g.change(&f.project, &group.id, GroupAction::Add, &[f.assets[0].clone()]).unwrap();
+        g.change(
+            &f.project,
+            &group.id,
+            GroupAction::Add,
+            &[f.assets[0].clone()],
+        )
+        .unwrap();
         let c = &f.store.conn;
         c.execute(
             "INSERT INTO versions VALUES('v',?,1,'h',8,6,1,'v.png','now','[]')",
             [&f.assets[0]],
         )
         .unwrap();
-        c.execute("INSERT INTO selections VALUES(?,'v','v',2)", [&f.assets[0]]).unwrap();
-        c.execute("INSERT INTO operations VALUES('o',?,'apply','committed','[]',NULL)", [&f.project]).unwrap();
+        c.execute("INSERT INTO selections VALUES(?,'v','v',2)", [&f.assets[0]])
+            .unwrap();
+        c.execute(
+            "INSERT INTO operations VALUES('o',?,'apply','committed','[]',NULL)",
+            [&f.project],
+        )
+        .unwrap();
         let p = Projects::new(&f.store, &f.data);
-        p.save(&f.project, "saved", CoverChange::Set(PNG_B.to_vec())).unwrap();
+        p.save(&f.project, "saved", CoverChange::Set(PNG_B.to_vec()))
+            .unwrap();
 
-        assert_eq!(p.remove(&f.project, false, false).unwrap_err().to_string(), "請確認永久刪除與失去還原能力");
+        assert_eq!(
+            p.remove(&f.project, false, false).unwrap_err().to_string(),
+            "請確認永久刪除與失去還原能力"
+        );
         p.remove(&f.project, true, false).unwrap();
 
-        let left: Vec<String> = catalog::projects(c).unwrap().into_iter().map(|p| p.id).collect();
+        let left: Vec<String> = catalog::projects(c)
+            .unwrap()
+            .into_iter()
+            .map(|p| p.id)
+            .collect();
         assert_eq!(left, vec![other.clone()]);
-        assert_eq!(catalog::assets(c, &other).unwrap().len(), other_assets.len());
-        for table in ["versions", "selections", "groups", "group_members", "operations", "project_profiles"] {
+        assert_eq!(
+            catalog::assets(c, &other).unwrap().len(),
+            other_assets.len()
+        );
+        for table in [
+            "versions",
+            "selections",
+            "groups",
+            "group_members",
+            "operations",
+            "project_profiles",
+        ] {
             assert_eq!(f.count(table), 0, "{table}");
         }
         assert!(!f.data.join("projects").join(&f.project).exists());
@@ -483,16 +613,36 @@ mod tests {
         for stage in [DeleteStage::Files, DeleteStage::Metadata] {
             let f = Fixture::new();
             let failing = Projects::new(&f.store, &f.data).with_fault(move |s| {
-                if s == stage { bail!("injected") } else { Ok(()) }
+                if s == stage {
+                    bail!("injected")
+                } else {
+                    Ok(())
+                }
             });
-            assert_eq!(failing.remove(&f.project, true, false).unwrap_err().to_string(), "injected");
-            assert_eq!(catalog::project(&f.store.conn, &f.project).unwrap().status, ProjectStatus::Deleting);
             assert_eq!(
-                operations::assert_editable(&f.store.conn, &f.project).unwrap_err().to_string(),
+                failing
+                    .remove(&f.project, true, false)
+                    .unwrap_err()
+                    .to_string(),
+                "injected"
+            );
+            assert_eq!(
+                catalog::project(&f.store.conn, &f.project).unwrap().status,
+                ProjectStatus::Deleting
+            );
+            assert_eq!(
+                operations::assert_editable(&f.store.conn, &f.project)
+                    .unwrap_err()
+                    .to_string(),
                 "專案刪除未完成，請返回首頁重試刪除"
             );
-            Projects::new(&f.store, &f.data).remove(&f.project, true, false).unwrap();
-            assert!(catalog::projects(&f.store.conn).unwrap().is_empty(), "{stage:?}");
+            Projects::new(&f.store, &f.data)
+                .remove(&f.project, true, false)
+                .unwrap();
+            assert!(
+                catalog::projects(&f.store.conn).unwrap().is_empty(),
+                "{stage:?}"
+            );
             assert_eq!(read(&f.game.join("img/pictures/a.png")), PNG);
         }
     }
@@ -503,14 +653,28 @@ mod tests {
         let f = Fixture::new();
         f.store
             .conn
-            .execute("INSERT INTO operations VALUES('x',?,'apply','recovery_failed','[]','injected')", [&f.project])
+            .execute(
+                "INSERT INTO operations VALUES('x',?,'apply','recovery_failed','[]','injected')",
+                [&f.project],
+            )
             .unwrap();
         let p = Projects::new(&f.store, &f.data);
-        assert_eq!(p.remove(&f.project, true, false).unwrap_err().to_string(), "此專案有未完成恢復，必須明確確認放棄恢復");
+        assert_eq!(
+            p.remove(&f.project, true, false).unwrap_err().to_string(),
+            "此專案有未完成恢復，必須明確確認放棄恢復"
+        );
         let link = f.data.join("projects").join(&f.project).join("external");
-        let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&f.game).output().unwrap();
+        let made = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(&link)
+            .arg(&f.game)
+            .output()
+            .unwrap();
         assert!(made.status.success());
-        assert_eq!(p.remove(&f.project, true, true).unwrap_err().to_string(), "清理範圍包含連結或接合點，禁止刪除");
+        assert_eq!(
+            p.remove(&f.project, true, true).unwrap_err().to_string(),
+            "清理範圍包含連結或接合點，禁止刪除"
+        );
         assert_eq!(read(&f.game.join("img/pictures/a.png")), PNG);
         fs::remove_dir(&link).unwrap();
         p.remove(&f.project, true, true).unwrap();
@@ -524,11 +688,25 @@ mod tests {
         let managed = f.data.join("projects").join(&f.project);
         f.store
             .conn
-            .execute("UPDATE projects SET root=? WHERE id=?", [managed.to_string_lossy().as_ref(), &f.project])
+            .execute(
+                "UPDATE projects SET root=? WHERE id=?",
+                [managed.to_string_lossy().as_ref(), &f.project],
+            )
             .unwrap();
         let p = Projects::new(&f.store, &f.data);
-        assert_eq!(p.remove(&f.project, true, false).unwrap_err().to_string(), "清理範圍與遊戲位置重疊，禁止刪除");
-        assert_ne!(catalog::project(&f.store.conn, &f.project).unwrap().status, ProjectStatus::Deleting);
-        assert!(managed.join("originals").join(format!("{}.png", f.assets[0])).exists());
+        assert_eq!(
+            p.remove(&f.project, true, false).unwrap_err().to_string(),
+            "清理範圍與遊戲位置重疊，禁止刪除"
+        );
+        assert_ne!(
+            catalog::project(&f.store.conn, &f.project).unwrap().status,
+            ProjectStatus::Deleting
+        );
+        assert!(
+            managed
+                .join("originals")
+                .join(format!("{}.png", f.assets[0]))
+                .exists()
+        );
     }
 }

@@ -116,7 +116,11 @@ struct Staged {
 
 impl<'a> Operations<'a> {
     pub fn new(store: &'a Store, data_root: &'a Path) -> Self {
-        Operations { store, data_root, fault: None }
+        Operations {
+            store,
+            data_root,
+            fault: None,
+        }
     }
 
     /// Test hook: `fault(point, index)` runs at each checkpoint; `Err` simulates a failure
@@ -150,12 +154,27 @@ impl<'a> Operations<'a> {
             "SELECT id,project_id,kind,status,items,error FROM operations WHERE project_id=? ORDER BY rowid DESC",
         )?;
         let rows = stmt.query_map([project_id], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, String>(4)?, r.get(5)?))
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get::<_, String>(4)?,
+                r.get(5)?,
+            ))
         })?;
         rows.map(|row| {
             let (id, project_id, kind, status, items, error) = row?;
-            let items = serde_json::from_str(&items).map_err(|e| crate::error::rule(format!("操作紀錄損壞：{e}")))?;
-            Ok(Operation { id, project_id, kind, status, items, error })
+            let items = serde_json::from_str(&items)
+                .map_err(|e| crate::error::rule(format!("操作紀錄損壞：{e}")))?;
+            Ok(Operation {
+                id,
+                project_id,
+                kind,
+                status,
+                items,
+                error,
+            })
         })
         .collect()
     }
@@ -168,7 +187,10 @@ impl<'a> Operations<'a> {
     pub fn pending(&self, project_id: &str) -> Result<Vec<String>> {
         let versions = self.versions();
         let mut ids = vec![];
-        for a in catalog::assets(self.conn(), project_id)?.into_iter().filter(|a| a.error.is_none()) {
+        for a in catalog::assets(self.conn(), project_id)?
+            .into_iter()
+            .filter(|a| a.error.is_none())
+        {
             let s = versions.state(&a.id)?;
             if s.active != s.deployed {
                 ids.push(a.id);
@@ -214,7 +236,12 @@ impl<'a> Operations<'a> {
 
     /// Apply pending selections (all of them, or only `selected` when it is not empty), or
     /// restore originals for `selected` assets.
-    pub fn execute(&self, project_id: &str, kind: OperationKind, selected: &[String]) -> Result<Operation> {
+    pub fn execute(
+        &self,
+        project_id: &str,
+        kind: OperationKind,
+        selected: &[String],
+    ) -> Result<Operation> {
         assert_editable(self.conn(), project_id)?;
         let Some(project) = catalog::find_project(self.conn(), project_id)? else {
             bail!("專案不存在");
@@ -272,12 +299,19 @@ impl<'a> Operations<'a> {
                 previous,
                 next,
             };
-            staged.push(Staged { item, before, after });
+            staged.push(Staged {
+                item,
+                before,
+                after,
+            });
         }
         let id = crate::new_id();
         let base = confined(&self.managed()?, &format!("projects/{project_id}"))?;
         fs::create_dir_all(base.join("operations"))?;
-        let parent = confined(&self.managed()?, &format!("projects/{project_id}/operations"))?;
+        let parent = confined(
+            &self.managed()?,
+            &format!("projects/{project_id}/operations"),
+        )?;
         let dir = parent.join(&id);
         fs::create_dir(&dir)?;
         let op = Operation {
@@ -290,12 +324,26 @@ impl<'a> Operations<'a> {
         };
         self.conn().execute(
             "INSERT INTO operations VALUES(?,?,?,?,?,NULL)",
-            rusqlite::params![id, project_id, op.kind, "preparing", serde_json::to_string(&op.items).expect("serializable")],
+            rusqlite::params![
+                id,
+                project_id,
+                op.kind,
+                "preparing",
+                serde_json::to_string(&op.items).expect("serializable")
+            ],
         )?;
         let written = (|| -> Result<()> {
             for (i, s) in staged.iter().enumerate() {
-                write_new_verified(&dir.join(format!("{i}.before")), &s.before, "備份寫入驗證失敗")?;
-                write_new_verified(&dir.join(format!("{i}.after")), &s.after, "備份寫入驗證失敗")?;
+                write_new_verified(
+                    &dir.join(format!("{i}.before")),
+                    &s.before,
+                    "備份寫入驗證失敗",
+                )?;
+                write_new_verified(
+                    &dir.join(format!("{i}.after")),
+                    &s.after,
+                    "備份寫入驗證失敗",
+                )?;
             }
             self.update(&id, "prepared", None)?;
             self.checkpoint("prepared", -1)?;
@@ -309,13 +357,19 @@ impl<'a> Operations<'a> {
             self.checkpoint("before-commit", -1)?;
             let tx = self.conn().unchecked_transaction()?;
             for s in &staged {
-                tx.execute("INSERT OR IGNORE INTO selections(asset_id) VALUES(?)", [&s.item.asset_id])?;
+                tx.execute(
+                    "INSERT OR IGNORE INTO selections(asset_id) VALUES(?)",
+                    [&s.item.asset_id],
+                )?;
                 tx.execute(
                     "UPDATE selections SET deployed=? WHERE asset_id=?",
                     rusqlite::params![s.item.next, s.item.asset_id],
                 )?;
             }
-            tx.execute("UPDATE operations SET status='committed',error=NULL WHERE id=?", [&id])?;
+            tx.execute(
+                "UPDATE operations SET status='committed',error=NULL WHERE id=?",
+                [&id],
+            )?;
             tx.commit()?;
             Ok(())
         })();
@@ -348,7 +402,9 @@ impl<'a> Operations<'a> {
     }
 
     fn recover_inner(&self, op: &Operation) -> Result<()> {
-        let actual = self.find(&op.project_id, &op.id)?.expect("operation row exists");
+        let actual = self
+            .find(&op.project_id, &op.id)?
+            .expect("operation row exists");
         if matches!(actual.status.as_str(), "preparing" | "prepared") {
             // Nothing was written to the game yet.
             return self.update(&op.id, "cancelled", None);
@@ -385,13 +441,19 @@ impl<'a> Operations<'a> {
         }
         let tx = self.conn().unchecked_transaction()?;
         for item in &op.items {
-            tx.execute("INSERT OR IGNORE INTO selections(asset_id) VALUES(?)", [&item.asset_id])?;
+            tx.execute(
+                "INSERT OR IGNORE INTO selections(asset_id) VALUES(?)",
+                [&item.asset_id],
+            )?;
             tx.execute(
                 "UPDATE selections SET deployed=? WHERE asset_id=?",
                 rusqlite::params![item.previous, item.asset_id],
             )?;
         }
-        tx.execute("UPDATE operations SET status='recovered',error=NULL WHERE id=?", [&op.id])?;
+        tx.execute(
+            "UPDATE operations SET status='recovered',error=NULL WHERE id=?",
+            [&op.id],
+        )?;
         tx.commit()?;
         Ok(())
     }
@@ -407,12 +469,27 @@ mod tests {
         let f = Fixture::new();
         let c = &f.store.conn;
         assert!(assert_editable(c, &f.project).is_ok());
-        c.execute("INSERT INTO operations VALUES('o',?,'apply','committed','[]',NULL)", [&f.project]).unwrap();
+        c.execute(
+            "INSERT INTO operations VALUES('o',?,'apply','committed','[]',NULL)",
+            [&f.project],
+        )
+        .unwrap();
         assert!(assert_editable(c, &f.project).is_ok());
-        c.execute("INSERT INTO operations VALUES('x',?,'apply','applying','[]',NULL)", [&f.project]).unwrap();
-        assert_eq!(assert_editable(c, &f.project).unwrap_err().to_string(), "專案有未完成操作，請先恢復");
-        c.execute("UPDATE projects SET status='deleting'", []).unwrap();
-        assert_eq!(assert_editable(c, &f.project).unwrap_err().to_string(), "專案刪除未完成，請返回首頁重試刪除");
+        c.execute(
+            "INSERT INTO operations VALUES('x',?,'apply','applying','[]',NULL)",
+            [&f.project],
+        )
+        .unwrap();
+        assert_eq!(
+            assert_editable(c, &f.project).unwrap_err().to_string(),
+            "專案有未完成操作，請先恢復"
+        );
+        c.execute("UPDATE projects SET status='deleting'", [])
+            .unwrap();
+        assert_eq!(
+            assert_editable(c, &f.project).unwrap_err().to_string(),
+            "專案刪除未完成，請返回首頁重試刪除"
+        );
     }
 
     use crate::testing::{EDIT, PNG, Workspace, read};
@@ -426,7 +503,13 @@ mod tests {
         let assets = w.assets(&p);
         let items: Vec<ImportItem> = assets
             .iter()
-            .map(|a| ImportItem { asset_id: a.id.clone(), bytes: EDIT.to_vec(), name: "e.png".into(), accepted: true, large_accepted: false })
+            .map(|a| ImportItem {
+                asset_id: a.id.clone(),
+                bytes: EDIT.to_vec(),
+                name: "e.png".into(),
+                accepted: true,
+                large_accepted: false,
+            })
             .collect();
         w.versions().import_batch(&items).unwrap();
         let paths = assets.iter().map(|a| a.path.clone()).collect();
@@ -443,13 +526,24 @@ mod tests {
             assert_eq!(read(&g.join(path)), EDIT);
         }
         assert!(ops.pending(&p).unwrap().is_empty());
-        assert_eq!(ops.execute(&p, OperationKind::Apply, &[]).unwrap_err().to_string(), "沒有可操作項目或選擇重複");
+        assert_eq!(
+            ops.execute(&p, OperationKind::Apply, &[])
+                .unwrap_err()
+                .to_string(),
+            "沒有可操作項目或選擇重複"
+        );
         let first = op.items[0].asset_id.clone();
-        ops.execute(&p, OperationKind::Restore, std::slice::from_ref(&first)).unwrap();
+        ops.execute(&p, OperationKind::Restore, std::slice::from_ref(&first))
+            .unwrap();
         assert_eq!(read(&g.join(&op.items[0].path)), PNG);
         assert_eq!(read(&g.join(&op.items[1].path)), EDIT);
         assert_eq!(w.versions().state(&first).unwrap().deployed, None);
-        assert_eq!(ops.execute(&p, OperationKind::Restore, &[first]).unwrap_err().to_string(), "素材沒有已部署替換");
+        assert_eq!(
+            ops.execute(&p, OperationKind::Restore, &[first])
+                .unwrap_err()
+                .to_string(),
+            "素材沒有已部署替換"
+        );
     }
 
     #[test]
@@ -459,14 +553,21 @@ mod tests {
         let pending = ops.pending(&p).unwrap();
         let first = pending[0].clone();
         let first_path = w.versions().asset(&first).unwrap().path;
-        let op = ops.execute(&p, OperationKind::Apply, std::slice::from_ref(&first)).unwrap();
+        let op = ops
+            .execute(&p, OperationKind::Apply, std::slice::from_ref(&first))
+            .unwrap();
         assert_eq!((op.status.as_str(), op.items.len()), ("committed", 1));
         for path in &paths {
-            assert_eq!(read(&g.join(path)), if *path == first_path { EDIT } else { PNG });
+            assert_eq!(
+                read(&g.join(path)),
+                if *path == first_path { EDIT } else { PNG }
+            );
         }
         assert_eq!(ops.pending(&p).unwrap(), vec![pending[1].clone()]);
         // Already applied, so no longer pending: refused before anything is written.
-        let err = ops.execute(&p, OperationKind::Apply, &[first, pending[1].clone()]).unwrap_err();
+        let err = ops
+            .execute(&p, OperationKind::Apply, &[first, pending[1].clone()])
+            .unwrap_err();
         assert_eq!(err.to_string(), "選取的素材沒有待套用變更");
         assert_eq!(ops.list(&p).unwrap().len(), 1);
     }
@@ -475,7 +576,10 @@ mod tests {
     fn external_change_blocks_before_any_write() {
         let (w, p, g, paths) = staged();
         fs::write(g.join(&paths[1]), "external").unwrap();
-        let err = w.operations().execute(&p, OperationKind::Apply, &[]).unwrap_err();
+        let err = w
+            .operations()
+            .execute(&p, OperationKind::Apply, &[])
+            .unwrap_err();
         assert!(err.to_string().starts_with("遊戲檔案已被外部修改："));
         assert_eq!(read(&g.join(&paths[0])), PNG);
         assert_eq!(read(&g.join(&paths[1])), b"external");
@@ -485,8 +589,19 @@ mod tests {
     #[test]
     fn failure_before_commit_rolls_every_file_back() {
         let (w, p, g, paths) = staged();
-        let ops = w.operations().with_fault(|at, _| if at == "before-commit" { crate::error::bail!("模擬失敗") } else { Ok(()) });
-        assert_eq!(ops.execute(&p, OperationKind::Apply, &[]).unwrap_err().to_string(), "模擬失敗");
+        let ops = w.operations().with_fault(|at, _| {
+            if at == "before-commit" {
+                crate::error::bail!("模擬失敗")
+            } else {
+                Ok(())
+            }
+        });
+        assert_eq!(
+            ops.execute(&p, OperationKind::Apply, &[])
+                .unwrap_err()
+                .to_string(),
+            "模擬失敗"
+        );
         for path in &paths {
             assert_eq!(read(&g.join(path)), PNG);
         }
@@ -506,8 +621,14 @@ mod tests {
             }
             Ok(())
         });
-        let err = ops.execute(&p, OperationKind::Apply, &[]).unwrap_err().to_string();
-        assert!(err.starts_with("操作失敗且恢復未完成：恢復遭外部變更阻擋："), "{err}");
+        let err = ops
+            .execute(&p, OperationKind::Apply, &[])
+            .unwrap_err()
+            .to_string();
+        assert!(
+            err.starts_with("操作失敗且恢復未完成：恢復遭外部變更阻擋："),
+            "{err}"
+        );
         assert_eq!(read(&intruded), b"intruder");
         let op = ops.list(&p).unwrap().remove(0);
         assert_eq!(op.status, "recovery_failed");
@@ -516,16 +637,21 @@ mod tests {
         let ops = w.operations();
         assert_eq!(ops.recover(&p, &op.id).unwrap().status, "recovered");
         assert_eq!(read(&intruded), PNG);
-        assert_eq!(ops.recover(&p, &op.id).unwrap_err().to_string(), "操作無需恢復");
+        assert_eq!(
+            ops.recover(&p, &op.id).unwrap_err().to_string(),
+            "操作無需恢復"
+        );
     }
 
     /// Child half of the crash test: runs only when the parent sets the variables, then
     /// exits the process at the chosen checkpoint, like a power cut.
     #[test]
     fn crash_child() {
-        let (Ok(root), Ok(project), Ok(point)) =
-            (std::env::var("RAW_CRASH_ROOT"), std::env::var("RAW_CRASH_PROJECT"), std::env::var("RAW_CRASH_POINT"))
-        else {
+        let (Ok(root), Ok(project), Ok(point)) = (
+            std::env::var("RAW_CRASH_ROOT"),
+            std::env::var("RAW_CRASH_PROJECT"),
+            std::env::var("RAW_CRASH_POINT"),
+        ) else {
             return;
         };
         let w = Workspace::open(root.into());
@@ -546,7 +672,11 @@ mod tests {
         for point in ["intent:-1", "after-write:0", "before-commit:-1"] {
             let (w, p, g, paths) = staged();
             let status = std::process::Command::new(std::env::current_exe().unwrap())
-                .args(["--exact", "operations::tests::crash_child", "--test-threads=1"])
+                .args([
+                    "--exact",
+                    "operations::tests::crash_child",
+                    "--test-threads=1",
+                ])
                 .env("RAW_CRASH_ROOT", &w.dir.0)
                 .env("RAW_CRASH_PROJECT", &p)
                 .env("RAW_CRASH_POINT", point)

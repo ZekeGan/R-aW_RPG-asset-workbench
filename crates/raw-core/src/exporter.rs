@@ -77,7 +77,9 @@ fn exists(p: &Path) -> Result<Option<Metadata>> {
 /// non-files; with `create`, missing folders are made on the way.
 fn destination(root: &Path, rel: &str, create: bool) -> Result<PathBuf> {
     if Path::new(rel).is_absolute()
-        || rel.split(['/', '\\']).any(|p| p.is_empty() || p == ".." || p == "." || p.contains(':'))
+        || rel
+            .split(['/', '\\'])
+            .any(|p| p.is_empty() || p == ".." || p == "." || p.contains(':'))
     {
         bail!("匯出路徑不合法");
     }
@@ -113,16 +115,31 @@ pub struct Exporter<'a> {
 
 impl<'a> Exporter<'a> {
     pub fn new(versions: &'a Versions<'a>, data_root: &'a Path) -> Self {
-        Exporter { versions, data_root }
+        Exporter {
+            versions,
+            data_root,
+        }
     }
 
-    pub fn prepare(&self, ids: &[String], source: ExportSource, selected: &Path) -> Result<ExportPlan> {
-        if ids.is_empty() || ids.len() > MAX_ITEMS || ids.iter().collect::<HashSet<_>>().len() != ids.len() {
+    pub fn prepare(
+        &self,
+        ids: &[String],
+        source: ExportSource,
+        selected: &Path,
+    ) -> Result<ExportPlan> {
+        if ids.is_empty()
+            || ids.len() > MAX_ITEMS
+            || ids.iter().collect::<HashSet<_>>().len() != ids.len()
+        {
             bail!("匯出選擇無效");
         }
         let root = fs::canonicalize(selected)?;
         let mut protected = vec![fs::canonicalize(self.data_root)?];
-        protected.extend(catalog::projects(self.versions.conn())?.into_iter().map(|p| PathBuf::from(p.root)));
+        protected.extend(
+            catalog::projects(self.versions.conn())?
+                .into_iter()
+                .map(|p| PathBuf::from(p.root)),
+        );
         if protected.iter().any(|p| overlaps(p, &root)) {
             bail!("匯出位置不可與遊戲或工具資料重疊");
         }
@@ -133,9 +150,19 @@ impl<'a> Exporter<'a> {
                 ExportSource::Active => self.versions.state(id)?.active,
                 ExportSource::Original => None,
             };
-            items.push(ExportItem { id: id.clone(), path: png_path(&a.path), version });
+            items.push(ExportItem {
+                id: id.clone(),
+                path: png_path(&a.path),
+                version,
+            });
         }
-        if items.iter().map(|i| i.path.to_lowercase()).collect::<HashSet<_>>().len() != items.len() {
+        if items
+            .iter()
+            .map(|i| i.path.to_lowercase())
+            .collect::<HashSet<_>>()
+            .len()
+            != items.len()
+        {
             bail!("匯出路徑重複，請分開專案匯出");
         }
         let mut conflicts = vec![];
@@ -144,7 +171,11 @@ impl<'a> Exporter<'a> {
                 conflicts.push(i.path.clone());
             }
         }
-        Ok(ExportPlan { root, items, conflicts })
+        Ok(ExportPlan {
+            root,
+            items,
+            conflicts,
+        })
     }
 
     /// Write every item; failures are reported per file and never stop the others.
@@ -158,7 +189,10 @@ impl<'a> Exporter<'a> {
             match self.write_one(plan, i, policy) {
                 Ok(true) => result.completed.push(i.path.clone()),
                 Ok(false) => result.skipped.push(i.path.clone()),
-                Err(e) => result.failed.push(ExportFailure { path: i.path.clone(), error: e.to_string() }),
+                Err(e) => result.failed.push(ExportFailure {
+                    path: i.path.clone(),
+                    error: e.to_string(),
+                }),
             }
         }
         result
@@ -175,7 +209,10 @@ impl<'a> Exporter<'a> {
         if existing && !plan.conflicts.contains(&i.path) {
             bail!("預檢後出現同名檔案，未授權覆蓋");
         }
-        let temp = target.parent().expect("has a parent").join(format!(".rpg-export-{}", crate::new_id()));
+        let temp = target
+            .parent()
+            .expect("has a parent")
+            .join(format!(".rpg-export-{}", crate::new_id()));
         let written = (|| -> Result<()> {
             write_new(&temp, &bytes)?;
             destination(&plan.root, &i.path, false)?;
@@ -214,10 +251,18 @@ mod tests {
         fs::create_dir(&out).unwrap();
         let assets = w.assets(&p);
         let v = w.versions();
-        let item = ImportItem { asset_id: assets[0].id.clone(), bytes: EDIT.to_vec(), name: "e.png".into(), accepted: true, large_accepted: false };
+        let item = ImportItem {
+            asset_id: assets[0].id.clone(),
+            bytes: EDIT.to_vec(),
+            name: "e.png".into(),
+            accepted: true,
+            large_accepted: false,
+        };
         v.import_batch(&[item]).unwrap();
         let ex = Exporter::new(&v, &w.data);
-        let plan = ex.prepare(&ids(&w, &p), ExportSource::Active, &out).unwrap();
+        let plan = ex
+            .prepare(&ids(&w, &p), ExportSource::Active, &out)
+            .unwrap();
         assert_eq!(ex.run(&plan, ConflictPolicy::Skip).completed.len(), 2);
         assert_eq!(read(&out.join(&assets[0].path)), EDIT);
         assert_eq!(read(&out.join(&assets[1].path)), PNG);
@@ -234,13 +279,24 @@ mod tests {
         fs::write(out.join(&a.path), "existing").unwrap();
         let v = w.versions();
         let ex = Exporter::new(&v, &w.data);
-        let plan = ex.prepare(std::slice::from_ref(&a.id), ExportSource::Original, &out).unwrap();
+        let plan = ex
+            .prepare(std::slice::from_ref(&a.id), ExportSource::Original, &out)
+            .unwrap();
         assert_eq!(plan.conflicts, [a.path.as_str()]);
-        assert_eq!(ex.run(&plan, ConflictPolicy::Cancel).skipped, [a.path.as_str()]);
+        assert_eq!(
+            ex.run(&plan, ConflictPolicy::Cancel).skipped,
+            [a.path.as_str()]
+        );
         assert_eq!(read(&out.join(&a.path)), b"existing");
-        assert_eq!(ex.run(&plan, ConflictPolicy::Skip).skipped, [a.path.as_str()]);
+        assert_eq!(
+            ex.run(&plan, ConflictPolicy::Skip).skipped,
+            [a.path.as_str()]
+        );
         assert_eq!(read(&out.join(&a.path)), b"existing");
-        assert_eq!(ex.run(&plan, ConflictPolicy::Overwrite).completed, [a.path.as_str()]);
+        assert_eq!(
+            ex.run(&plan, ConflictPolicy::Overwrite).completed,
+            [a.path.as_str()]
+        );
         assert_eq!(read(&out.join(&a.path)), PNG);
     }
 
@@ -255,9 +311,19 @@ mod tests {
         let ex = Exporter::new(&v, &w.data);
         let one = std::slice::from_ref(&a.id);
         for protected in [&g, &w.data] {
-            assert!(ex.prepare(one, ExportSource::Original, protected).unwrap_err().to_string().contains("重疊"));
+            assert!(
+                ex.prepare(one, ExportSource::Original, protected)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("重疊")
+            );
         }
-        assert_eq!(ex.prepare(&[], ExportSource::Original, &out).unwrap_err().to_string(), "匯出選擇無效");
+        assert_eq!(
+            ex.prepare(&[], ExportSource::Original, &out)
+                .unwrap_err()
+                .to_string(),
+            "匯出選擇無效"
+        );
         let plan = ex.prepare(one, ExportSource::Original, &out).unwrap();
         fs::create_dir_all(out.join("img/pictures")).unwrap();
         fs::write(out.join(&a.path), "new").unwrap();
@@ -268,7 +334,12 @@ mod tests {
         #[cfg(windows)]
         {
             crate::testing::junction(&out.join("img"), &g.join("img"));
-            assert!(ex.prepare(one, ExportSource::Original, &out).unwrap_err().to_string().contains("連結"));
+            assert!(
+                ex.prepare(one, ExportSource::Original, &out)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("連結")
+            );
             fs::remove_dir(out.join("img")).unwrap();
         }
     }
@@ -283,7 +354,11 @@ mod tests {
         fs::write(w.original_path(&p, &assets[0].id), "bad").unwrap();
         let v = w.versions();
         let ex = Exporter::new(&v, &w.data);
-        let result = ex.run(&ex.prepare(&ids(&w, &p), ExportSource::Original, &out).unwrap(), ConflictPolicy::Skip);
+        let result = ex.run(
+            &ex.prepare(&ids(&w, &p), ExportSource::Original, &out)
+                .unwrap(),
+            ConflictPolicy::Skip,
+        );
         assert_eq!(result.completed, [assets[1].path.clone()]);
         assert_eq!(result.failed.len(), 1);
         assert!(!out.join(&assets[0].path).exists());
@@ -292,17 +367,32 @@ mod tests {
     #[test]
     fn encrypted_originals_export_as_png_and_pair_back_by_path() {
         let mut w = Workspace::new();
-        let g = w.game("game", &GameSpec { encrypted: true, ..Default::default() });
+        let g = w.game(
+            "game",
+            &GameSpec {
+                encrypted: true,
+                ..Default::default()
+            },
+        );
         let p = w.scanner().create(&g, "", true).unwrap().id;
         let out = w.dir.0.join("out");
         fs::create_dir(&out).unwrap();
         let v = w.versions();
         let ex = Exporter::new(&v, &w.data);
-        let result = ex.run(&ex.prepare(&ids(&w, &p), ExportSource::Original, &out).unwrap(), ConflictPolicy::Skip);
-        assert_eq!(result.completed, ["img/pictures/a.png", "img/pictures/b.png"]);
+        let result = ex.run(
+            &ex.prepare(&ids(&w, &p), ExportSource::Original, &out)
+                .unwrap(),
+            ConflictPolicy::Skip,
+        );
+        assert_eq!(
+            result.completed,
+            ["img/pictures/a.png", "img/pictures/b.png"]
+        );
         assert_eq!(read(&out.join("img/pictures/a.png")), PNG);
         assert_eq!(read(&g.join("img/pictures/a.png_")), fixture_encode(PNG));
-        let paired = crate::batch::BatchImports::default().choose(&v, &p, &out).unwrap();
+        let paired = crate::batch::BatchImports::default()
+            .choose(&v, &p, &out)
+            .unwrap();
         assert!(paired.iter().all(|f| f.asset_id.is_some()));
     }
 }

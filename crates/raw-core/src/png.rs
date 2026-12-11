@@ -28,7 +28,11 @@ const CRC_TABLE: [u32; 256] = {
         let mut c = n as u32;
         let mut k = 0;
         while k < 8 {
-            c = if c & 1 != 0 { 0xedb8_8320 ^ (c >> 1) } else { c >> 1 };
+            c = if c & 1 != 0 {
+                0xedb8_8320 ^ (c >> 1)
+            } else {
+                c >> 1
+            };
             k += 1;
         }
         table[n] = c;
@@ -119,7 +123,11 @@ pub fn image_size(bytes: &[u8]) -> Result<ImageSize> {
     if width == 0 || height == 0 || pixels > MAX_LARGE_PIXELS {
         bail!("圖片 {width} × {height} 超過安全上限 {MAX_LARGE_PIXELS} 像素");
     }
-    Ok(ImageSize { width, height, pixels })
+    Ok(ImageSize {
+        width,
+        height,
+        pixels,
+    })
 }
 
 /// What the rest of the application needs to know about a validated image.
@@ -141,11 +149,16 @@ pub fn validate_png(bytes: &[u8], name: &str, allow_large: bool) -> Result<Image
     if !crate::codec::ends_with_ci(name, ".png") {
         bail!("只接受 .png 圖片，其他格式不能匯入");
     }
-    let ImageSize { width, height, pixels } = image_size(bytes)?;
+    let ImageSize {
+        width,
+        height,
+        pixels,
+    } = image_size(bytes)?;
     if pixels > MAX_PIXELS && !allow_large {
         bail!("圖片 {width} × {height} 超過一般上限 {MAX_PIXELS} 像素，需確認大圖處理");
     }
-    let has_alpha = decode_rows(bytes).map_err(|e| crate::error::rule(format!("圖片解碼失敗：{e}")))?;
+    let has_alpha =
+        decode_rows(bytes).map_err(|e| crate::error::rule(format!("圖片解碼失敗：{e}")))?;
     Ok(ImageInfo {
         name: name.to_string(),
         width,

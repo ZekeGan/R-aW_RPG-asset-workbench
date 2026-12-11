@@ -163,17 +163,25 @@ fn discard_project(conn: &Connection, data_root: &Path, id: &str) -> Result<()> 
 /// original backups inside. A folder holding anything else (versions, say) is never touched,
 /// because without its row there would be no other copy.
 fn sweep_orphans(conn: &Connection, data_root: &Path) {
-    let Ok(entries) = fs::read_dir(data_root.join("projects")) else { return };
+    let Ok(entries) = fs::read_dir(data_root.join("projects")) else {
+        return;
+    };
     for entry in entries.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let known = conn
-            .query_row("SELECT EXISTS(SELECT 1 FROM projects WHERE id=?)", [&name], |r| r.get::<_, bool>(0))
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM projects WHERE id=?)",
+                [&name],
+                |r| r.get::<_, bool>(0),
+            )
             .unwrap_or(true);
         if known || !entry.file_type().is_ok_and(|t| t.is_dir()) {
             continue;
         }
         let only_originals = fs::read_dir(entry.path()).is_ok_and(|inner| {
-            inner.flatten().all(|e| e.file_name() == "originals" && e.file_type().is_ok_and(|t| t.is_dir()))
+            inner
+                .flatten()
+                .all(|e| e.file_name() == "originals" && e.file_type().is_ok_and(|t| t.is_dir()))
         });
         if only_originals && let Ok(folder) = confined(data_root, &format!("projects/{name}")) {
             let _ = fs::remove_dir_all(folder);
@@ -183,7 +191,11 @@ fn sweep_orphans(conn: &Connection, data_root: &Path) {
 
 /// `root_key`: Windows paths compare case-insensitively.
 pub(crate) fn root_key(root: &str) -> String {
-    if cfg!(windows) { root.to_lowercase() } else { root.to_string() }
+    if cfg!(windows) {
+        root.to_lowercase()
+    } else {
+        root.to_string()
+    }
 }
 
 fn message(e: &crate::Error) -> String {
@@ -192,7 +204,12 @@ fn message(e: &crate::Error) -> String {
 
 /// Validate one game image (extension, container, PNG) without storing anything. Public so
 /// `raw-detect --check` gives exactly the verdict a scan would.
-pub fn inspect_image(path: &str, engine: Engine, key: Option<&str>, bytes: &[u8]) -> Result<ImageInfo> {
+pub fn inspect_image(
+    path: &str,
+    engine: Engine,
+    key: Option<&str>,
+    bytes: &[u8],
+) -> Result<ImageInfo> {
     if encrypted_path(path) && !ends_with_ci(path, engine.encrypted_extension()) {
         bail!("加密副檔名與引擎不符");
     }
@@ -211,8 +228,16 @@ struct Source<'h> {
 
 /// One scanned file, ready to register.
 enum Checked {
-    Stored { path: String, asset_id: String, hash: String, info: ImageInfo },
-    Invalid { path: String, error: String },
+    Stored {
+        path: String,
+        asset_id: String,
+        hash: String,
+        info: ImageInfo,
+    },
+    Invalid {
+        path: String,
+        error: String,
+    },
 }
 
 impl Checked {
@@ -235,7 +260,8 @@ fn check_one(source: &Source, folder: &Path, path: &str) -> Result<Checked> {
             if Some(&hash) != expected.get(path) {
                 bail!("新增來源已變更：{path}");
             }
-            inspect_image(path, source.engine, source.key.as_deref(), &bytes).map(|info| (bytes, hash, info))
+            inspect_image(path, source.engine, source.key.as_deref(), &bytes)
+                .map(|info| (bytes, hash, info))
         }
         // A first scan: read it again after decoding, so a file changed meanwhile is not kept.
         None => (|| {
@@ -251,10 +277,22 @@ fn check_one(source: &Source, folder: &Path, path: &str) -> Result<Checked> {
     match checked {
         Ok((bytes, hash, info)) => {
             let asset_id = crate::new_id();
-            write_new_verified(&folder.join(format!("{asset_id}.png")), &bytes, "原始備份驗證失敗")?;
-            Ok(Checked::Stored { path: path.to_string(), asset_id, hash, info })
+            write_new_verified(
+                &folder.join(format!("{asset_id}.png")),
+                &bytes,
+                "原始備份驗證失敗",
+            )?;
+            Ok(Checked::Stored {
+                path: path.to_string(),
+                asset_id,
+                hash,
+                info,
+            })
         }
-        Err(e) => Ok(Checked::Invalid { path: path.to_string(), error: message(&e) }),
+        Err(e) => Ok(Checked::Invalid {
+            path: path.to_string(),
+            error: message(&e),
+        }),
     }
 }
 
@@ -266,7 +304,11 @@ pub struct Scanner<'a> {
 
 impl<'a> Scanner<'a> {
     pub fn new(store: &'a Store, data_root: &'a Path, state: &'a mut ScanState) -> Self {
-        Scanner { store, data_root, state }
+        Scanner {
+            store,
+            data_root,
+            state,
+        }
     }
 
     fn conn(&self) -> &Connection {
@@ -313,12 +355,20 @@ impl<'a> Scanner<'a> {
     /// backup before reporting it, so a database row never points at a backup that is not on
     /// disk. Storage failures (and, for a confirmed rescan, a source that changed since the
     /// plan) abort the scan; files already reported are registered, and the caller removes them.
-    fn back_up(&self, project_id: &str, source: &Source, folder: &Path, paths: &[String]) -> Result<()> {
+    fn back_up(
+        &self,
+        project_id: &str,
+        source: &Source,
+        folder: &Path,
+        paths: &[String],
+    ) -> Result<()> {
         let control = &self.state.control;
         control.total.store(paths.len() as u64, Ordering::Relaxed);
         let next = AtomicUsize::new(0);
         let stop = AtomicBool::new(false);
-        let threads = std::thread::available_parallelism().map_or(2, |n| n.get() * 2).clamp(2, 16);
+        let threads = std::thread::available_parallelism()
+            .map_or(2, |n| n.get() * 2)
+            .clamp(2, 16);
         std::thread::scope(|scope| {
             let (tx, rx) = mpsc::channel::<Result<Checked>>();
             for _ in 0..threads {
@@ -326,7 +376,9 @@ impl<'a> Scanner<'a> {
                 let (next, stop) = (&next, &stop);
                 scope.spawn(move || {
                     while !stop.load(Ordering::Relaxed) && !control.is_cancelled() {
-                        let Some(path) = paths.get(next.fetch_add(1, Ordering::Relaxed)) else { break };
+                        let Some(path) = paths.get(next.fetch_add(1, Ordering::Relaxed)) else {
+                            break;
+                        };
                         let checked = check_one(source, folder, path);
                         let fatal = checked.is_err();
                         if tx.send(checked).is_err() || fatal {
@@ -368,7 +420,10 @@ impl<'a> Scanner<'a> {
     }
 
     fn set_status(&self, id: &str, status: ProjectStatus) -> Result<()> {
-        self.conn().execute("UPDATE projects SET status=? WHERE id=?", rusqlite::params![status, id])?;
+        self.conn().execute(
+            "UPDATE projects SET status=? WHERE id=?",
+            rusqlite::params![status, id],
+        )?;
         Ok(())
     }
 
@@ -394,15 +449,21 @@ impl<'a> Scanner<'a> {
         result
     }
 
-    fn create_inner(&self, selected: &Path, name: &str, id_out: &mut Option<String>) -> Result<Project> {
+    fn create_inner(
+        &self,
+        selected: &Path,
+        name: &str,
+        id_out: &mut Option<String>,
+    ) -> Result<Project> {
         let game = detect_game(selected)?;
         self.assert_separate(&game.root, "遊戲位置與工具資料目錄不可重疊")?;
         let root = game.root_string();
-        let exists: Option<ProjectStatus> = rusqlite::OptionalExtension::optional(self.conn().query_row(
-            "SELECT status FROM projects WHERE root_key=?",
-            [root_key(&root)],
-            |r| r.get(0),
-        ))?;
+        let exists: Option<ProjectStatus> =
+            rusqlite::OptionalExtension::optional(self.conn().query_row(
+                "SELECT status FROM projects WHERE root_key=?",
+                [root_key(&root)],
+                |r| r.get(0),
+            ))?;
         match exists {
             Some(ProjectStatus::Trashed) => bail!("這個遊戲在最近刪除裡，請先還原或永久刪除"),
             Some(_) => bail!("這個遊戲位置已有專案，請開啟原專案"),
@@ -412,10 +473,22 @@ impl<'a> Scanner<'a> {
         *id_out = Some(id.clone());
         let folder = self.data_root.join("projects").join(&id).join("originals");
         fs::create_dir_all(&folder)?;
-        let display_name = if name.is_empty() { game.name.as_str() } else { name };
+        let display_name = if name.is_empty() {
+            game.name.as_str()
+        } else {
+            name
+        };
         self.conn().execute(
             "INSERT INTO projects VALUES(?,?,?,?,?,?,?)",
-            rusqlite::params![id, display_name, root, root_key(&root), game.engine, ProjectStatus::Scanning, now_iso()],
+            rusqlite::params![
+                id,
+                display_name,
+                root,
+                root_key(&root),
+                game.engine,
+                ProjectStatus::Scanning,
+                now_iso()
+            ],
         )?;
         self.conn().execute(
             "INSERT INTO project_codecs VALUES(?,?,?)",
@@ -424,7 +497,9 @@ impl<'a> Scanner<'a> {
         let (mut paths, mut problems) = (vec![], vec![]);
         self.visit(&game, "img", &mut paths, &mut problems)?;
         let control = &self.state.control;
-        control.errors.fetch_add(problems.len() as u64, Ordering::Relaxed);
+        control
+            .errors
+            .fetch_add(problems.len() as u64, Ordering::Relaxed);
         self.register(&id, &mut problems)?;
         let source = Source {
             root: game.root.clone(),
@@ -447,7 +522,13 @@ impl<'a> Scanner<'a> {
 
     /// First-scan walk: collect image paths. Unreadable folders and links become asset errors;
     /// the walk goes on.
-    fn visit(&self, game: &GameInfo, rel: &str, paths: &mut Vec<String>, problems: &mut Vec<Checked>) -> Result<()> {
+    fn visit(
+        &self,
+        game: &GameInfo,
+        rel: &str,
+        paths: &mut Vec<String>,
+        problems: &mut Vec<Checked>,
+    ) -> Result<()> {
         let control = &self.state.control;
         if control.is_cancelled() {
             return Ok(());
@@ -455,7 +536,10 @@ impl<'a> Scanner<'a> {
         let entries = match confined(&game.root, rel).and_then(|dir| Ok(fs::read_dir(dir)?)) {
             Ok(entries) => entries,
             Err(e) => {
-                problems.push(Checked::Invalid { path: rel.to_string(), error: message(&e) });
+                problems.push(Checked::Invalid {
+                    path: rel.to_string(),
+                    error: message(&e),
+                });
                 return Ok(());
             }
         };
@@ -464,7 +548,10 @@ impl<'a> Scanner<'a> {
             let path = format!("{rel}/{}", entry.file_name().to_string_lossy());
             let kind = entry.file_type()?;
             if kind.is_symlink() {
-                problems.push(Checked::Invalid { path, error: "跳過符號連結／接合點".into() });
+                problems.push(Checked::Invalid {
+                    path,
+                    error: "跳過符號連結／接合點".into(),
+                });
             } else if kind.is_dir() {
                 control.set_current(&path);
                 self.visit(game, &path, paths, problems)?;
@@ -483,33 +570,50 @@ impl<'a> Scanner<'a> {
         };
         let managed = self.managed()?;
         let original = stable_read(
-            &confined(&managed, &format!("projects/{}/originals/{}.png", a.project_id, a.id))?,
+            &confined(
+                &managed,
+                &format!("projects/{}/originals/{}.png", a.project_id, a.id),
+            )?,
             MAX_BYTES,
         )?;
         if &sha256_hex(&original) != hash {
             bail!("原始備份損壞：{}", a.path);
         }
-        let deployed: Option<String> = rusqlite::OptionalExtension::optional(self.conn().query_row(
-            "SELECT deployed FROM selections WHERE asset_id=?",
-            [&a.id],
-            |r| r.get::<_, Option<String>>(0),
-        ))?
-        .flatten();
-        let Some(deployed) = deployed else { return Ok(hash.clone()) };
-        let version: Option<String> = rusqlite::OptionalExtension::optional(self.conn().query_row(
-            "SELECT hash FROM versions WHERE id=? AND asset_id=?",
-            [&deployed, &a.id],
-            |r| r.get(0),
-        ))?;
-        let Some(version) = version else { bail!("部署紀錄不完整") };
+        let deployed: Option<String> =
+            rusqlite::OptionalExtension::optional(self.conn().query_row(
+                "SELECT deployed FROM selections WHERE asset_id=?",
+                [&a.id],
+                |r| r.get::<_, Option<String>>(0),
+            ))?
+            .flatten();
+        let Some(deployed) = deployed else {
+            return Ok(hash.clone());
+        };
+        let version: Option<String> =
+            rusqlite::OptionalExtension::optional(self.conn().query_row(
+                "SELECT hash FROM versions WHERE id=? AND asset_id=?",
+                [&deployed, &a.id],
+                |r| r.get(0),
+            ))?;
+        let Some(version) = version else {
+            bail!("部署紀錄不完整")
+        };
         let bytes = stable_read(
-            &confined(&managed, &format!("projects/{}/versions/{deployed}.png", a.project_id))?,
+            &confined(
+                &managed,
+                &format!("projects/{}/versions/{deployed}.png", a.project_id),
+            )?,
             MAX_BYTES,
         )?;
         if sha256_hex(&bytes) != version {
             bail!("版本備份損壞");
         }
-        Ok(sha256_hex(&catalog::encode(self.conn(), &a.project_id, &a.path, &bytes)?))
+        Ok(sha256_hex(&catalog::encode(
+            self.conn(),
+            &a.project_id,
+            &a.path,
+            &bytes,
+        )?))
     }
 
     /// Compare the game folder with the catalog. Changes nothing; returns a token for
@@ -522,20 +626,39 @@ impl<'a> Scanner<'a> {
         }
         let assets = catalog::assets(self.conn(), id)?;
         let paths = list_game_images(Path::new(&project.root))?;
-        let mut plan = ScanPlan { token: crate::new_id(), added: vec![], changed: vec![], missing: vec![] };
+        let mut plan = ScanPlan {
+            token: crate::new_id(),
+            added: vec![],
+            changed: vec![],
+            missing: vec![],
+        };
         let mut hashes = HashMap::new();
         let by_path: HashMap<&str, &Asset> = assets.iter().map(|a| (a.path.as_str(), a)).collect();
         for path in &paths {
-            let current = sha256_hex(&stable_read(&confined(Path::new(&project.root), path)?, MAX_BYTES)?);
+            let current = sha256_hex(&stable_read(
+                &confined(Path::new(&project.root), path)?,
+                MAX_BYTES,
+            )?);
             match by_path.get(path.as_str()) {
                 None => plan.added.push(path.clone()),
-                Some(a) if !a.is_usable() || current != self.expected_hash(a)? => plan.changed.push(path.clone()),
+                Some(a) if !a.is_usable() || current != self.expected_hash(a)? => {
+                    plan.changed.push(path.clone())
+                }
                 Some(_) => {}
             }
             hashes.insert(path.clone(), current);
         }
-        plan.missing = assets.iter().filter(|a| !hashes.contains_key(&a.path)).map(|a| a.path.clone()).collect();
-        let draft = ScanDraft { project_id: id.to_string(), root: project.root, hashes, plan: plan.clone() };
+        plan.missing = assets
+            .iter()
+            .filter(|a| !hashes.contains_key(&a.path))
+            .map(|a| a.path.clone())
+            .collect();
+        let draft = ScanDraft {
+            project_id: id.to_string(),
+            root: project.root,
+            hashes,
+            plan: plan.clone(),
+        };
         self.state.draft = Some((plan.token.clone(), draft));
         Ok(plan)
     }
@@ -552,7 +675,10 @@ impl<'a> Scanner<'a> {
         }
         let control = Arc::clone(&self.state.control);
         let _running = control.start("核對來源…");
-        let before: HashSet<String> = catalog::assets(self.conn(), id)?.into_iter().map(|a| a.id).collect();
+        let before: HashSet<String> = catalog::assets(self.conn(), id)?
+            .into_iter()
+            .map(|a| a.id)
+            .collect();
         let result = self.commit_inner(id, &draft);
         // All or nothing: a cancelled or failed rescan takes back the assets it added.
         if result.is_err() {
@@ -563,8 +689,10 @@ impl<'a> Scanner<'a> {
 
     /// Remove assets added since `before`, with their backups. New assets have no versions.
     fn take_back(&self, id: &str, before: &HashSet<String>) -> Result<()> {
-        let added: Vec<Asset> =
-            catalog::assets(self.conn(), id)?.into_iter().filter(|a| !before.contains(&a.id)).collect();
+        let added: Vec<Asset> = catalog::assets(self.conn(), id)?
+            .into_iter()
+            .filter(|a| !before.contains(&a.id))
+            .collect();
         let tx = self.conn().unchecked_transaction()?;
         for a in &added {
             tx.execute("DELETE FROM assets WHERE id=?", [&a.id])?;
@@ -583,14 +711,22 @@ impl<'a> Scanner<'a> {
         catalog::validate_game(self.conn(), id)?;
         let root = Path::new(&draft.root);
         let paths = list_game_images(root)?;
-        for asset in catalog::assets(self.conn(), id)?.iter().filter(|a| a.is_usable()) {
+        for asset in catalog::assets(self.conn(), id)?
+            .iter()
+            .filter(|a| a.is_usable())
+        {
             self.expected_hash(asset)?;
         }
-        if paths.len() != draft.hashes.len() || paths.iter().any(|p| !draft.hashes.contains_key(p)) {
+        if paths.len() != draft.hashes.len() || paths.iter().any(|p| !draft.hashes.contains_key(p))
+        {
             bail!("來源清單已變更，請重新掃描確認");
         }
         for path in &paths {
-            if Some(&sha256_hex(&stable_read(&confined(root, path)?, MAX_BYTES)?)) != draft.hashes.get(path) {
+            if Some(&sha256_hex(&stable_read(
+                &confined(root, path)?,
+                MAX_BYTES,
+            )?)) != draft.hashes.get(path)
+            {
                 bail!("來源已變更，請重新確認：{path}");
             }
         }
@@ -598,12 +734,20 @@ impl<'a> Scanner<'a> {
         let engine = catalog::project(self.conn(), id)?.engine;
         let key = catalog::codec(self.conn(), id)?.and_then(|c: Codec| c.key);
         let control = &self.state.control;
-        let source = Source { root: root.to_path_buf(), engine, key, expected: Some(&draft.hashes) };
+        let source = Source {
+            root: root.to_path_buf(),
+            engine,
+            key,
+            expected: Some(&draft.hashes),
+        };
         self.back_up(id, &source, &folder, &draft.plan.added)?;
         if control.is_cancelled() {
             bail!("已取消重新掃描，沒有新增素材");
         }
-        let status = if catalog::assets(self.conn(), id)?.iter().any(|a| a.error.is_some()) {
+        let status = if catalog::assets(self.conn(), id)?
+            .iter()
+            .any(|a| a.error.is_some())
+        {
             ProjectStatus::Warnings
         } else {
             ProjectStatus::Ready
@@ -626,7 +770,10 @@ impl<'a> Scanner<'a> {
         }
         self.assert_separate(&game.root, "不可連結到工具資料位置")?;
         let root = game.root_string();
-        if catalog::projects(self.conn())?.iter().any(|p| p.id != id && root_key(&p.root) == root_key(&root)) {
+        if catalog::projects(self.conn())?
+            .iter()
+            .any(|p| p.id != id && root_key(&p.root) == root_key(&root))
+        {
             bail!("此位置已有其他專案");
         }
         let assets = catalog::assets(self.conn(), id)?;
@@ -636,11 +783,29 @@ impl<'a> Scanner<'a> {
         let found = list_game_images_with(&game.root, |_| bail!("新位置含連結"))?;
         let found_set: HashSet<&str> = found.iter().map(String::as_str).collect();
         let known: HashSet<&str> = assets.iter().map(|a| a.path.as_str()).collect();
-        let missing: Vec<&str> = assets.iter().map(|a| a.path.as_str()).filter(|p| !found_set.contains(p)).collect();
+        let missing: Vec<&str> = assets
+            .iter()
+            .map(|a| a.path.as_str())
+            .filter(|p| !found_set.contains(p))
+            .collect();
         if !missing.is_empty() {
-            let added: Vec<&str> = found.iter().map(String::as_str).filter(|p| !known.contains(p)).collect();
-            let list = |v: &[&str]| if v.is_empty() { "無".to_string() } else { v.join("、") };
-            bail!("素材路徑清單與原專案不一致。缺少：{}；新增：{}", list(&missing), list(&added));
+            let added: Vec<&str> = found
+                .iter()
+                .map(String::as_str)
+                .filter(|p| !known.contains(p))
+                .collect();
+            let list = |v: &[&str]| {
+                if v.is_empty() {
+                    "無".to_string()
+                } else {
+                    v.join("、")
+                }
+            };
+            bail!(
+                "素材路徑清單與原專案不一致。缺少：{}；新增：{}",
+                list(&missing),
+                list(&added)
+            );
         }
         for a in &assets {
             let expected = self.expected_hash(a)?;
@@ -675,7 +840,10 @@ mod tests {
     #[test]
     #[ignore]
     fn scan_benchmark() {
-        let count: usize = std::env::var("RAW_BENCH_IMAGES").ok().and_then(|n| n.parse().ok()).unwrap_or(1000);
+        let count: usize = std::env::var("RAW_BENCH_IMAGES")
+            .ok()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(1000);
         // A 576×384 RGBA character sheet with noisy pixels (a few bits per channel), so the file
         // is a realistic size and decoding does real work.
         let (w, h) = (576u32, 384u32);
@@ -694,10 +862,22 @@ mod tests {
         let mut writer = enc.write_header().unwrap();
         writer.write_image_data(&pixels).unwrap();
         writer.finish().unwrap();
-        let names: Vec<String> = (0..count).map(|i| format!("img/{}/s{i:04}.png", ["pictures", "faces"][i % 2])).collect();
-        let images: Vec<(&str, &[u8])> = names.iter().map(|n| (n.as_str(), sheet.as_slice())).collect();
+        let names: Vec<String> = (0..count)
+            .map(|i| format!("img/{}/s{i:04}.png", ["pictures", "faces"][i % 2]))
+            .collect();
+        let images: Vec<(&str, &[u8])> = names
+            .iter()
+            .map(|n| (n.as_str(), sheet.as_slice()))
+            .collect();
         let mut w = Workspace::new();
-        let game = w.game("bench", &GameSpec { encrypted: true, images: &images, ..Default::default() });
+        let game = w.game(
+            "bench",
+            &GameSpec {
+                encrypted: true,
+                images: &images,
+                ..Default::default()
+            },
+        );
         let started = std::time::Instant::now();
         let p = w.scanner().create(&game, "", true).unwrap();
         let elapsed = started.elapsed();
@@ -714,11 +894,22 @@ mod tests {
     #[test]
     fn registers_every_file_across_batches_and_counts_invalid_ones() {
         // More than one 200-file batch, with invalid images spread among valid ones.
-        let names: Vec<String> = (0..450).map(|i| format!("img/pictures/p{i:03}.png")).collect();
-        let images: Vec<(&str, &[u8])> =
-            names.iter().enumerate().map(|(i, n)| (n.as_str(), if i % 90 == 7 { &b"bad"[..] } else { PNG })).collect();
+        let names: Vec<String> = (0..450)
+            .map(|i| format!("img/pictures/p{i:03}.png"))
+            .collect();
+        let images: Vec<(&str, &[u8])> = names
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.as_str(), if i % 90 == 7 { &b"bad"[..] } else { PNG }))
+            .collect();
         let mut w = Workspace::new();
-        let game = w.game("many", &GameSpec { images: &images, ..Default::default() });
+        let game = w.game(
+            "many",
+            &GameSpec {
+                images: &images,
+                ..Default::default()
+            },
+        );
         let p = w.scanner().create(&game, "", true).unwrap();
         assert_eq!(p.status, ProjectStatus::Warnings);
         let assets = w.assets(&p.id);
@@ -733,23 +924,52 @@ mod tests {
         assert_eq!(paths.len(), 450);
         // Every registered original is a complete backup of the game file.
         for a in assets.iter().filter(|a| a.error.is_none()) {
-            assert_eq!(catalog::original(&w.store.conn, &w.data, &a.id).unwrap().info.sha256, sha256_hex(PNG));
+            assert_eq!(
+                catalog::original(&w.store.conn, &w.data, &a.id)
+                    .unwrap()
+                    .info
+                    .sha256,
+                sha256_hex(PNG)
+            );
         }
     }
 
     #[test]
     fn identifies_engines_wrapped_or_not_without_running_code() {
-        for (engine, wrapped) in [(Engine::MV, false), (Engine::MV, true), (Engine::MZ, false), (Engine::MZ, true)] {
+        for (engine, wrapped) in [
+            (Engine::MV, false),
+            (Engine::MV, true),
+            (Engine::MZ, false),
+            (Engine::MZ, true),
+        ] {
             let mut w = Workspace::new();
-            let selected = w.game("game", &GameSpec { engine, wrapped, images: SAME, ..Default::default() });
+            let selected = w.game(
+                "game",
+                &GameSpec {
+                    engine,
+                    wrapped,
+                    images: SAME,
+                    ..Default::default()
+                },
+            );
             assert_eq!(detect_game(&selected).unwrap().engine, engine);
             let p = w.scanner().create(&selected, "專案", true).unwrap();
             assert_eq!(p.status, ProjectStatus::Ready);
             let rows = w.assets(&p.id);
-            assert_eq!(rows.iter().map(|a| a.path.as_str()).collect::<Vec<_>>(), ["img/faces/same.png", "img/pictures/same.png"]);
-            let root = if wrapped { selected.join("www") } else { selected.clone() };
+            assert_eq!(
+                rows.iter().map(|a| a.path.as_str()).collect::<Vec<_>>(),
+                ["img/faces/same.png", "img/pictures/same.png"]
+            );
+            let root = if wrapped {
+                selected.join("www")
+            } else {
+                selected.clone()
+            };
             assert_eq!(p.root, stored_root(&root).unwrap());
-            assert!(!p.root.starts_with(r"\\?\"), "stored root must not be a verbatim path");
+            assert!(
+                !p.root.starts_with(r"\\?\"),
+                "stored root must not be a verbatim path"
+            );
             for a in &rows {
                 assert_eq!(read(&root.join(&a.path)), PNG);
                 assert_eq!(read(&w.original_path(&p.id, &a.id)), PNG);
@@ -760,23 +980,55 @@ mod tests {
     #[test]
     fn blocks_duplicate_location_and_keeps_original_after_external_change() {
         let mut w = Workspace::new();
-        let selected = w.game("game", &GameSpec { engine: Engine::MV, wrapped: true, ..Default::default() });
+        let selected = w.game(
+            "game",
+            &GameSpec {
+                engine: Engine::MV,
+                wrapped: true,
+                ..Default::default()
+            },
+        );
         let p = w.scanner().create(&selected, "", true).unwrap();
         assert_eq!(p.name, "測試遊戲");
-        let err = w.scanner().create(&selected.join("www"), "dup", true).unwrap_err();
+        let err = w
+            .scanner()
+            .create(&selected.join("www"), "dup", true)
+            .unwrap_err();
         assert_eq!(err.to_string(), "這個遊戲位置已有專案，請開啟原專案");
         let a = &w.assets(&p.id)[0];
         fs::write(selected.join("www").join(&a.path), "external change").unwrap();
-        assert_eq!(Some(catalog::original(&w.store.conn, &w.data, &a.id).unwrap().info.sha256), a.hash);
+        assert_eq!(
+            Some(
+                catalog::original(&w.store.conn, &w.data, &a.id)
+                    .unwrap()
+                    .info
+                    .sha256
+            ),
+            a.hash
+        );
     }
 
     #[test]
     fn uses_the_entry_point_when_both_cores_remain() {
         for engine in [Engine::MV, Engine::MZ] {
             let mut w = Workspace::new();
-            let g = w.game("game", &GameSpec { engine, ..Default::default() });
-            let (other_file, other) = if engine == Engine::MV { ("rmmz_core.js", "MZ") } else { ("rpg_core.js", "MV") };
-            fs::write(g.join("js").join(other_file), format!("Utils.RPGMAKER_NAME = '{other}';")).unwrap();
+            let g = w.game(
+                "game",
+                &GameSpec {
+                    engine,
+                    ..Default::default()
+                },
+            );
+            let (other_file, other) = if engine == Engine::MV {
+                ("rmmz_core.js", "MZ")
+            } else {
+                ("rpg_core.js", "MV")
+            };
+            fs::write(
+                g.join("js").join(other_file),
+                format!("Utils.RPGMAKER_NAME = '{other}';"),
+            )
+            .unwrap();
             let html = if engine == Engine::MV {
                 r#"<script src="js/rpg_core.js"></script><script src="js/main.js"></script>"#
             } else {
@@ -799,17 +1051,44 @@ mod tests {
     #[test]
     fn keeps_rejecting_ambiguous_cores() {
         let w = Workspace::new();
-        let g = w.game("game", &GameSpec { engine: Engine::MV, ..Default::default() });
+        let g = w.game(
+            "game",
+            &GameSpec {
+                engine: Engine::MV,
+                ..Default::default()
+            },
+        );
         fs::write(g.join("js/rmmz_core.js"), r#"Utils.RPGMAKER_NAME = "MZ";"#).unwrap();
-        assert!(detect_game(&g).unwrap_err().to_string().contains("多個引擎"));
-        fs::write(g.join("index.html"), r#"<script src="js/rpg_core.js"></script><script src="js/rmmz_core.js"></script>"#).unwrap();
-        assert!(detect_game(&g).unwrap_err().to_string().contains("多個引擎"));
+        assert!(
+            detect_game(&g)
+                .unwrap_err()
+                .to_string()
+                .contains("多個引擎")
+        );
+        fs::write(
+            g.join("index.html"),
+            r#"<script src="js/rpg_core.js"></script><script src="js/rmmz_core.js"></script>"#,
+        )
+        .unwrap();
+        assert!(
+            detect_game(&g)
+                .unwrap_err()
+                .to_string()
+                .contains("多個引擎")
+        );
     }
 
     #[test]
     fn records_invalid_png_individually() {
         let mut w = Workspace::new();
-        let g = w.game("game", &GameSpec { engine: Engine::MV, images: SAME, ..Default::default() });
+        let g = w.game(
+            "game",
+            &GameSpec {
+                engine: Engine::MV,
+                images: SAME,
+                ..Default::default()
+            },
+        );
         fs::write(g.join("img/pictures/bad.png"), "broken").unwrap();
         let p = w.scanner().create(&g, "", true).unwrap();
         assert_eq!(p.status, ProjectStatus::Warnings);
@@ -822,9 +1101,21 @@ mod tests {
     fn rejects_unconfirmed_sources_and_keyless_encryption() {
         let mut w = Workspace::new();
         let g = w.game("game", &GameSpec::default());
-        assert!(w.scanner().create(&g, "", false).unwrap_err().to_string().contains("確認"));
+        assert!(
+            w.scanner()
+                .create(&g, "", false)
+                .unwrap_err()
+                .to_string()
+                .contains("確認")
+        );
         fs::write(g.join("data/System.json"), r#"{"hasEncryptedImages":true}"#).unwrap();
-        assert!(w.scanner().create(&g, "", true).unwrap_err().to_string().contains("加密"));
+        assert!(
+            w.scanner()
+                .create(&g, "", true)
+                .unwrap_err()
+                .to_string()
+                .contains("加密")
+        );
         assert!(catalog::projects(&w.store.conn).unwrap().is_empty());
     }
 
@@ -832,11 +1123,25 @@ mod tests {
     #[cfg(windows)]
     fn skips_links_to_external_assets() {
         let mut w = Workspace::new();
-        let g = w.game("game", &GameSpec { images: SAME, ..Default::default() });
+        let g = w.game(
+            "game",
+            &GameSpec {
+                images: SAME,
+                ..Default::default()
+            },
+        );
         crate::testing::junction(&g.join("img/link"), &g.join("img/faces"));
         let p = w.scanner().create(&g, "", true).unwrap();
         let rows = w.assets(&p.id);
-        assert!(rows.iter().find(|a| a.path == "img/link").unwrap().error.as_ref().unwrap().contains("連結"));
+        assert!(
+            rows.iter()
+                .find(|a| a.path == "img/link")
+                .unwrap()
+                .error
+                .as_ref()
+                .unwrap()
+                .contains("連結")
+        );
         assert_eq!(rows.iter().filter(|a| a.hash.is_some()).count(), 2);
         fs::remove_dir(g.join("img/link")).unwrap();
     }
@@ -847,14 +1152,22 @@ mod tests {
         let (p, _) = w.ready("game");
         let a = &w.assets(&p)[0];
         fs::write(w.original_path(&p, &a.id), "tampered").unwrap();
-        assert!(catalog::original(&w.store.conn, &w.data, &a.id).unwrap_err().to_string().contains("備份損壞"));
+        assert!(
+            catalog::original(&w.store.conn, &w.data, &a.id)
+                .unwrap_err()
+                .to_string()
+                .contains("備份損壞")
+        );
     }
 
     #[test]
     fn reopening_discards_an_unfinished_first_scan_with_its_backups() {
         let mut w = Workspace::new();
         let (p, _) = w.ready("game");
-        w.store.conn.execute("UPDATE projects SET status='scanning'", []).unwrap();
+        w.store
+            .conn
+            .execute("UPDATE projects SET status='scanning'", [])
+            .unwrap();
         ScanState::open(&w.store.conn, &w.data).unwrap();
         assert!(catalog::projects(&w.store.conn).unwrap().is_empty());
         assert_eq!(count_assets(&w), 0);
@@ -866,10 +1179,24 @@ mod tests {
         let mut w = Workspace::new();
         let (p, _) = w.ready("game");
         let a = w.assets(&p)[0].id.clone();
-        w.versions().import_batch(&[crate::versions::ImportItem { asset_id: a, bytes: crate::testing::EDIT.to_vec(), name: "e.png".into(), accepted: true, large_accepted: false }]).unwrap();
-        w.store.conn.execute("UPDATE projects SET status='scanning'", []).unwrap();
+        w.versions()
+            .import_batch(&[crate::versions::ImportItem {
+                asset_id: a,
+                bytes: crate::testing::EDIT.to_vec(),
+                name: "e.png".into(),
+                accepted: true,
+                large_accepted: false,
+            }])
+            .unwrap();
+        w.store
+            .conn
+            .execute("UPDATE projects SET status='scanning'", [])
+            .unwrap();
         ScanState::open(&w.store.conn, &w.data).unwrap();
-        assert_eq!(catalog::project(&w.store.conn, &p).unwrap().status, ProjectStatus::Interrupted);
+        assert_eq!(
+            catalog::project(&w.store.conn, &p).unwrap().status,
+            ProjectStatus::Interrupted
+        );
         assert_eq!(w.assets(&p).len(), 2);
     }
 
@@ -888,7 +1215,10 @@ mod tests {
     }
 
     fn count_assets(w: &Workspace) -> i64 {
-        w.store.conn.query_row("SELECT COUNT(*) FROM assets", [], |r| r.get(0)).unwrap()
+        w.store
+            .conn
+            .query_row("SELECT COUNT(*) FROM assets", [], |r| r.get(0))
+            .unwrap()
     }
 
     /// Cancel from another thread once the scan has made progress, as the UI would.
@@ -916,10 +1246,16 @@ mod tests {
         assert!(err.to_string().contains("已取消"));
         assert!(catalog::projects(&w.store.conn).unwrap().is_empty());
         assert_eq!(count_assets(&w), 0);
-        assert_eq!(fs::read_dir(w.data.join("projects")).map_or(0, |d| d.count()), 0);
+        assert_eq!(
+            fs::read_dir(w.data.join("projects")).map_or(0, |d| d.count()),
+            0
+        );
         assert!(!w.scan.control.progress().running);
         // The same folder can be scanned again from scratch.
-        assert_eq!(w.scanner().create(&g, "", true).unwrap().status, ProjectStatus::Ready);
+        assert_eq!(
+            w.scanner().create(&g, "", true).unwrap().status,
+            ProjectStatus::Ready
+        );
     }
 
     #[test]
@@ -947,9 +1283,14 @@ mod tests {
         canceller.join().unwrap();
         assert!(err.to_string().contains("已取消"));
         assert_eq!(w.assets(&p), before);
-        let backups = fs::read_dir(w.data.join("projects").join(&p).join("originals")).unwrap().count();
+        let backups = fs::read_dir(w.data.join("projects").join(&p).join("originals"))
+            .unwrap()
+            .count();
         assert_eq!(backups, before.len());
-        assert_eq!(catalog::project(&w.store.conn, &p).unwrap().status, ProjectStatus::Ready);
+        assert_eq!(
+            catalog::project(&w.store.conn, &p).unwrap().status,
+            ProjectStatus::Ready
+        );
     }
 
     #[test]
@@ -985,7 +1326,13 @@ mod tests {
             assert_eq!(after.iter().find(|x| x.id == a.id), Some(a));
             assert_eq!(read(&w.original_path(&p, &a.id)), PNG);
         }
-        assert!(w.scanner().scan_commit(&p, &plan.token).unwrap_err().to_string().contains("過期"));
+        assert!(
+            w.scanner()
+                .scan_commit(&p, &plan.token)
+                .unwrap_err()
+                .to_string()
+                .contains("過期")
+        );
     }
 
     #[test]
@@ -995,7 +1342,13 @@ mod tests {
         fs::write(g.join("img/pictures/new.png"), PNG).unwrap();
         let plan = w.scanner().scan_plan(&p).unwrap();
         fs::write(g.join("img/pictures/new.png"), "changed").unwrap();
-        assert!(w.scanner().scan_commit(&p, &plan.token).unwrap_err().to_string().contains("變更"));
+        assert!(
+            w.scanner()
+                .scan_commit(&p, &plan.token)
+                .unwrap_err()
+                .to_string()
+                .contains("變更")
+        );
         assert_eq!(w.assets(&p).len(), 2);
         fs::write(g.join("img/pictures/new.png"), PNG).unwrap();
         let token = w.scanner().scan_plan(&p).unwrap().token;
@@ -1007,11 +1360,17 @@ mod tests {
     fn an_unfinished_legacy_project_refuses_rescans_and_apply() {
         let mut w = Workspace::new();
         let (p, g) = w.ready("game");
-        w.store.conn.execute("UPDATE projects SET status='cancelled'", []).unwrap();
+        w.store
+            .conn
+            .execute("UPDATE projects SET status='cancelled'", [])
+            .unwrap();
         let moved = w.dir.0.join("moved");
         copy_dir(&g, &moved);
         w.scanner().relink(&p, &moved).unwrap();
-        let err = w.operations().execute(&p, crate::operations::OperationKind::Apply, &[]).unwrap_err();
+        let err = w
+            .operations()
+            .execute(&p, crate::operations::OperationKind::Apply, &[])
+            .unwrap_err();
         assert!(err.to_string().contains("第一次掃描沒有完成"));
         let err = w.scanner().scan_plan(&p).unwrap_err();
         assert!(err.to_string().contains("刪除專案後重新建立"));
@@ -1024,8 +1383,18 @@ mod tests {
         fs::rename(&g, w.dir.0.join("moved")).unwrap();
         assert!(!catalog::availability(&w.store.conn, &p).online);
         let a = &w.assets(&p)[0];
-        assert_eq!(catalog::original(&w.store.conn, &w.data, &a.id).unwrap().info.width, 8);
-        assert!(w.operations().execute(&p, crate::operations::OperationKind::Apply, &[]).is_err());
+        assert_eq!(
+            catalog::original(&w.store.conn, &w.data, &a.id)
+                .unwrap()
+                .info
+                .width,
+            8
+        );
+        assert!(
+            w.operations()
+                .execute(&p, crate::operations::OperationKind::Apply, &[])
+                .is_err()
+        );
     }
 
     #[test]
@@ -1036,11 +1405,23 @@ mod tests {
         copy_dir(&g, &copy);
         let before = w.assets(&p);
         w.scanner().relink(&p, &copy).unwrap();
-        assert_eq!(catalog::project(&w.store.conn, &p).unwrap().root, stored_root(&copy).unwrap());
+        assert_eq!(
+            catalog::project(&w.store.conn, &p).unwrap().root,
+            stored_root(&copy).unwrap()
+        );
         assert_eq!(w.assets(&p), before);
         fs::write(g.join(&before[0].path), "different").unwrap();
-        assert!(w.scanner().relink(&p, &g).unwrap_err().to_string().contains("不一致"));
-        assert_eq!(catalog::project(&w.store.conn, &p).unwrap().root, stored_root(&copy).unwrap());
+        assert!(
+            w.scanner()
+                .relink(&p, &g)
+                .unwrap_err()
+                .to_string()
+                .contains("不一致")
+        );
+        assert_eq!(
+            catalog::project(&w.store.conn, &p).unwrap().root,
+            stored_root(&copy).unwrap()
+        );
     }
 
     #[test]
@@ -1052,9 +1433,18 @@ mod tests {
         fs::write(copy.join("img/pictures/new.png"), PNG).unwrap();
         w.scanner().relink(&p, &copy).unwrap();
         assert_eq!(w.assets(&p).len(), 2);
-        assert_eq!(w.scanner().scan_plan(&p).unwrap().added, ["img/pictures/new.png"]);
+        assert_eq!(
+            w.scanner().scan_plan(&p).unwrap().added,
+            ["img/pictures/new.png"]
+        );
         w.scanner().create(&g, "another", true).unwrap();
-        assert!(w.scanner().relink(&p, &g).unwrap_err().to_string().contains("其他專案"));
+        assert!(
+            w.scanner()
+                .relink(&p, &g)
+                .unwrap_err()
+                .to_string()
+                .contains("其他專案")
+        );
     }
 
     #[test]
@@ -1062,17 +1452,40 @@ mod tests {
         use crate::testing::{EDIT, fixture_encode};
         for engine in [Engine::MV, Engine::MZ] {
             let mut w = Workspace::new();
-            let g = w.game("game", &GameSpec { engine, encrypted: true, ..Default::default() });
-            let wrong = if engine == Engine::MV { "img/faces/x.png_" } else { "img/faces/x.rpgmvp" };
+            let g = w.game(
+                "game",
+                &GameSpec {
+                    engine,
+                    encrypted: true,
+                    ..Default::default()
+                },
+            );
+            let wrong = if engine == Engine::MV {
+                "img/faces/x.png_"
+            } else {
+                "img/faces/x.rpgmvp"
+            };
             fs::write(g.join(wrong), fixture_encode(PNG)).unwrap();
             let p = w.scanner().create(&g, "", true).unwrap();
             assert_eq!(p.status, ProjectStatus::Warnings);
             let rows = w.assets(&p.id);
-            assert_eq!(rows.iter().find(|a| a.path == wrong).unwrap().error.as_deref(), Some("加密副檔名與引擎不符"));
+            assert_eq!(
+                rows.iter()
+                    .find(|a| a.path == wrong)
+                    .unwrap()
+                    .error
+                    .as_deref(),
+                Some("加密副檔名與引擎不符")
+            );
             let a = rows.into_iter().find(|a| a.is_usable()).unwrap();
             assert!(a.path.ends_with(engine.encrypted_extension()));
             assert_eq!(read(&w.original_path(&p.id, &a.id)), fixture_encode(PNG));
-            assert_eq!(catalog::original(&w.store.conn, &w.data, &a.id).unwrap().png, PNG);
+            assert_eq!(
+                catalog::original(&w.store.conn, &w.data, &a.id)
+                    .unwrap()
+                    .png,
+                PNG
+            );
             let item = crate::versions::ImportItem {
                 asset_id: a.id.clone(),
                 bytes: EDIT.to_vec(),
@@ -1081,11 +1494,23 @@ mod tests {
                 large_accepted: false,
             };
             w.versions().import_batch(&[item]).unwrap();
-            w.operations().execute(&p.id, crate::operations::OperationKind::Apply, &[]).unwrap();
+            w.operations()
+                .execute(&p.id, crate::operations::OperationKind::Apply, &[])
+                .unwrap();
             assert_eq!(read(&g.join(&a.path)), fixture_encode(EDIT));
             // Errored assets are always listed as changed; the deployed one must not be.
-            assert_eq!(w.scanner().scan_plan(&p.id).unwrap().changed, [wrong], "deployed bytes are expected");
-            w.operations().execute(&p.id, crate::operations::OperationKind::Restore, std::slice::from_ref(&a.id)).unwrap();
+            assert_eq!(
+                w.scanner().scan_plan(&p.id).unwrap().changed,
+                [wrong],
+                "deployed bytes are expected"
+            );
+            w.operations()
+                .execute(
+                    &p.id,
+                    crate::operations::OperationKind::Restore,
+                    std::slice::from_ref(&a.id),
+                )
+                .unwrap();
             assert_eq!(read(&g.join(&a.path)), fixture_encode(PNG));
         }
     }
