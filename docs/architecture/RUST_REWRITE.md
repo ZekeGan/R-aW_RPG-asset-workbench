@@ -1,6 +1,8 @@
-# Rust 重寫計畫與進度
+# Rust 重寫紀錄
 
-原在 `rust-rewrite` 分支開發，2026-12-11 合併進 `main`（0.6.0-rust.9），與 Electron 版並存。目標是把後端改成純 Rust 程式庫 `crates/raw-core`，最後以 Tauri 外殼取代 Electron，React 介面沿用。Tauri 版通過 [驗收清單](../releasing/TAURI_ACCEPTANCE.md) 前，Electron 版仍是發行對象，兩者都要能建置與測試。
+**已完成。** 0.7.0（2026-12-11）移除 Electron，現行結構見 [程式架構](ARCHITECTURE.md)。本頁保留重寫的過程、驗證方式與刻意的行為差異。下方「結構」一節的 `←` 標示對應的原 TypeScript 檔案，這些檔案已刪除，留在 git 歷史中（commit `0de8b74`）。
+
+重寫原在 `rust-rewrite` 分支開發，2026-12-11 合併進 `main`（0.6.0-rust.9），與 Electron 版並存到驗收通過。目標是把後端改成純 Rust 程式庫 `crates/raw-core`，再以 Tauri 外殼取代 Electron，React 介面沿用。
 
 ## 結構
 
@@ -36,18 +38,18 @@ src-tauri/                 Tauri 外殼（取代 src/main 與 src/preload）
   src/state.rs             ← src/main/services.ts 與 handlers.ts 的鎖、儲存故障檢查、對話框
   src/commands.rs          ← src/main/ipc/handlers.ts（43 個指令，一一對應）
   src/preview.rs           縮圖（image crate）與 data URL
-src/renderer/tauri-bridge.ts ← src/preload/index.ts（在 Tauri 內安裝 window.catalog 等）
-vite.tauri.config.mts      Tauri 用的前端建置
+src/tauri-bridge.ts        ← src/preload/index.ts（安裝 window.catalog 等；0.7.0 前在 src/renderer）
+vite.config.mts            前端建置（0.7.0 前名為 vite.tauri.config.mts）
 ```
 
 ### 啟動 Tauri 版
 
 ```powershell
-npm run tauri:dev
-npm run tauri:build
+npm run dev
+npm run build
 ```
 
-`tauri:build` 產生 `target\release\RPG Asset Workbench.exe`（`--no-bundle`，尚未做安裝包或 ZIP）。cargo 須在 PATH 上。資料夾與 Electron 版相同（`%APPDATA%\rpg-image-tool-poc`）；設定環境變數 `RAW_DATA_DIR` 可改用其他資料夾做測試。兩個版本不要同時開啟同一份資料。
+`build` 產生 `target\release\RPG Asset Workbench.exe`（`--no-bundle`）；`npm run pack` 再做成 ZIP。cargo 須在 PATH 上。資料夾與舊 Electron 版相同（`%APPDATA%\rpg-image-tool-poc`），舊資料直接沿用；設定環境變數 `RAW_DATA_DIR` 可改用其他資料夾做測試。
 
 ## 階段
 
@@ -57,32 +59,32 @@ npm run tauri:build
 | 2 | `projects`、`groups`：資料表讀寫、`serde` 結構 | 完成（0.6.0-rust.2） |
 | 3 | `catalog`、`versions`、`operations`：掃描、版本、套用／還原與中斷恢復 | 完成（0.6.0-rust.3） |
 | 4 | `write-guard`、`project-drafts`、`batch`、`exporter` | 完成（0.6.0-rust.4） |
-| 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖 | 完成（0.6.0-rust.5）；打包（`pack:tauri`）與授權清單 0.6.0-rust.13 完成；介面操作驗收（[清單](../releasing/TAURI_ACCEPTANCE.md)）未完成 |
+| 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖 | 完成（0.6.0-rust.5）；打包與授權清單 0.6.0-rust.13 完成；[驗收清單](../releasing/TAURI_ACCEPTANCE.md) 使用者 2026-12-11 回報通過 |
+| 6 | 移除 Electron：TS 後端、preload、Electron 打包與測試、依賴；前端整理成 `src/` | 完成（0.7.0） |
 
-每階段都以對應的 vitest 測試為標準答案改寫成 `cargo test`，並盡量用共用 fixture 讓兩邊對答案。
+每階段都以對應的 vitest 測試為標準答案改寫成 `cargo test`，並盡量用共用 fixture 讓兩邊對答案。0.7.0 刪除 TS 程式後，那些 fixture 與答案成為固定紀錄，只由 `cargo test` 比對。
 
 ## 驗證方式
 
 開發工具（參考 morph_media-browser）：
 
 - `raw-detect`（`crates/raw-core/src/bin/raw-detect.rs`）：`cargo run -p raw-core --bin raw-detect -- <遊戲資料夾> [--check]`。印出引擎、素材根目錄、名稱、是否加密（不印金鑰）、各 `img/` 資料夾的圖片數；`--check` 用掃描同一個 `scan::inspect_image` 檢查每張圖。只讀，可用在真實遊戲；`tests/detect_cli.rs` 確認它不寫入任何檔案。
-- `scripts/check-layers.mjs`：依 [架構](ARCHITECTURE.md) 的依賴方向擋下反向 import，renderer／shared 不得 import Electron 或 Node 模組（`import type` 不受限）。
+- `scripts/check-layers.mjs`：依 [架構](ARCHITECTURE.md) 的依賴方向檢查：`raw-core` 不依賴 tauri，`src/` 不 import Node 模組，`src/i18n/` 只 import 自己（`import type` 不受限）。
 - `scripts/check-version.mjs`：package.json、lock 檔兩處、Cargo.toml、四語 README、INDEX、AGENTS、`UPDATE_<版號>.md` 與 CHANGELOG 的版號一致。
 - `scripts/check-docs.mjs <檔案…>`：Markdown 相對連結指向的檔案存在。
 - 上面三支腳本與 typecheck 由 `.githooks/pre-commit` 在提交前執行；`npm run check` 可手動跑 typecheck、分層與版號檢查。
 
 ```powershell
 cargo test -p raw-core
-npx vitest run tests/rust-parity.test.ts
 ```
 
-另有三項跨兩邊的檢查（細節見 [驗收清單](../releasing/TAURI_ACCEPTANCE.md#自動化的部分不取代手動驗收)）：
+另有三項跨語言或介面的檢查（細節見 [驗收清單](../releasing/TAURI_ACCEPTANCE.md#自動化的部分不取代手動驗收)）：
 
-- `tests/compat.test.ts`＋`crates/raw-core/tests/compat.rs`：舊資料樣本 `tests/compat/<版本>/`，兩邊讀出的摘要都要等於 `expected.json`，且開啟不寫入。新樣本用 `$env:UPDATE_COMPAT='<版本>'; npx vitest run tests/compat.test.ts` 以 TS 版建立；發行前若資料格式改變，先存一份舊版樣本。
+- `crates/raw-core/tests/compat.rs`：舊資料樣本 `tests/compat/<版本>/`（0.5.18 Electron 版所寫），讀出的摘要要等於 `expected.json`，且開啟不寫入。產生樣本的 TS 程式已移除；日後資料格式若改變，需要另寫 Rust 版的樣本產生器，先存一份改變前的樣本。
 - `tests/rust-messages.test.ts`：Rust 程式碼裡會顯示的中文句子都必須能翻譯。
 - `npm run test:tauri`（`tests/tauri-ui.mts`）：Playwright 經 CDP（`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port`）操作 debug 版視窗。依賴 `playwright-core`（使用者 2026-12-11 同意，Apache-2.0，只用於測試）。
 
-`tests/rust-parity.test.ts` 以 TypeScript 實作產生 `expected.tsv`（`$env:UPDATE_PARITY='1'` 時重建圖片與答案），平時兩邊各自比對同一份答案。解碼失敗只比對類別，因為 libvips 與 `png` crate 的錯誤字句不同；其餘規則訊息逐字比對。
+`crates/raw-core/tests/fixtures/parity/expected.tsv` 是當時 TypeScript 實作的答案（產生它的 `tests/rust-parity.test.ts` 已於 0.7.0 刪除），`tests/parity.rs` 比對 Rust 是否給出相同答案。解碼失敗只比對類別，因為 libvips 與 `png` crate 的錯誤字句不同；其餘規則訊息逐字比對。
 
 ## 刻意的行為差異
 
@@ -123,5 +125,5 @@ npx vitest run tests/rust-parity.test.ts
 - 拖放：Tauri 給的是原生路徑而不是 DOM 事件；bridge 在游標下的元素重新發出 dragenter／dragover／drop，帶上記住路徑的佔位 `File`，元件不必修改。
 - 縮圖已在框內的圖片直接用原檔，不重新編碼；超過時以 Lanczos3 縮到 1200×800 內。
 - debug 版設定 `RAW_TEST_DIALOGS` 時，原生對話框改讀腳本檔的答案（`scripted.rs`，`#[cfg(debug_assertions)]`）；release 版編譯成永遠回 `None` 的空函式。
-- 單一執行個體：Electron 用 `requestSingleInstanceLock` 並把焦點交給已開的視窗；Tauri 版（0.6.0-rust.13）改鎖資料夾裡的 `instance.lock`（標準函式庫的檔案鎖，不加依賴），第二個程序顯示四語提示後結束，不會把焦點移過去。鎖的是資料夾而不是程式，所以測試用 `RAW_DATA_DIR` 的程序不受正式程序影響；程序結束（含當掉）系統就釋放。Electron 與 Tauri 兩版彼此不互鎖，不要同時開啟。
+- 單一執行個體：Electron 用 `requestSingleInstanceLock` 並把焦點交給已開的視窗；Tauri 版（0.6.0-rust.13）改鎖資料夾裡的 `instance.lock`（標準函式庫的檔案鎖，不加依賴），第二個程序顯示四語提示後結束，不會把焦點移過去。鎖的是資料夾而不是程式，所以測試用 `RAW_DATA_DIR` 的程序不受正式程序影響；程序結束（含當掉）系統就釋放。
 - 尚未移植 Electron 的導覽封鎖與權限拒絕（Tauri 預設不開放導覽到外部，CSP 限制來源）。

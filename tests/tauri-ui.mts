@@ -2,7 +2,7 @@
 // replacement image, apply it to the game and confirm the game file changed. Playwright drives WebView2 over the
 // Chrome DevTools Protocol; native dialogs are answered by the debug-only script in src-tauri/src/scripted.rs.
 //
-// Needs the debug build: `npx tauri build --debug --no-bundle`, then `npm run test:tauri`.
+// Needs the debug build: `npm run build:debug`, then `npm run test:tauri`.
 // Everything (app data, WebView2 profile, the game) lives in a temporary folder that is deleted afterwards.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -20,7 +20,7 @@ const image = (r: number, g: number, b: number) =>
   sharp({ create: { width: 12, height: 8, channels: 4, background: { r, g, b, alpha: 1 } } }).png().toBuffer();
 
 if (!existsSync(exe)) {
-  console.error(`Missing ${exe}. Build it first: npx tauri build --debug --no-bundle`);
+  console.error(`Missing ${exe}. Build it first: npm run build:debug`);
   process.exit(1);
 }
 

@@ -1,45 +1,49 @@
 # 程式架構（現行）
 
-本頁描述 0.5.15 起的程式結構。原規格的 ARCHITECTURE 與 [實作紀錄](../history/IMPLEMENTATION.md) 是當時的歷史，路徑可能已不同；以本頁為準。
+本頁說明 0.7.0 起的程式結構：只有 Tauri 版，沒有 Electron。0.5.x 的 Electron 架構保存在 git 歷史中，可在 0.6.0-rust.13（commit `0de8b74`）的本檔找到。重寫的過程與刻意的行為差異見 [Rust 重寫](RUST_REWRITE.md)。
 
 ## 分層
 
 ```
-src/
-  main/                Electron 主程序
-    index.ts           視窗建立、單一實例、關閉守門；不含業務邏輯
-    services.ts        延遲建立的服務容器（共用一個資料庫與 userData）
-    ipc/
-      handlers.ts      所有 IPC 通道：來源驗證、參數宣告、寫入鎖、儲存故障阻擋
-      validate.ts      參數型別守衛（同時是處理函式內的型別）
-      dialogs.ts       原生對話框（選檔、選資料夾、大圖確認、匯出衝突）
-    core/              領域邏輯，不依賴 Electron
-      catalog.ts       遊戲辨識、首次掃描、重新掃描、重新連結、原圖預覽
-      versions.ts      版本匯入、選用、刪除
-      operations.ts    套用／還原到遊戲、中斷恢復
-      projects.ts      專案名稱、封面、永久刪除
-      groups.ts batch.ts exporter.ts project-drafts.ts write-guard.ts
-    infra/             與領域無關的基礎設施
-      store.ts         SQLite 連線與 PRAGMA 驗證
-      schema.ts        資料表定義與 user_version（唯一來源）
-      fs.ts            受限路徑、穩定讀取、獨佔寫入＋驗證、SHA-256、img 掃描
-      png.ts           PNG 結構檢查與解碼
-      codec.ts         MV／MZ 標準加密容器
-  preload/             contextBridge 窄介面
-  shared/              前後端共用合約與四語翻譯
-  renderer/            React UI
+src/                    React 介面（在 WebView2 中執行）
+  src.tsx index.html    進入點：先安裝 bridge 再繪製
+  tauri-bridge.ts       window.catalog／versions／operations／manager → Tauri 指令；翻譯錯誤；拖放轉譯
+  contracts.ts          前端與 Rust 之間的資料型別（Rust 以 serde 對應）
+  Workbench.tsx 等      畫面元件；preview-cache.ts 縮圖快取
+  i18n/                 四語翻譯：index.ts（t、語言）、messages.ts、error-messages.ts
+src-tauri/              Tauri 外殼（raw-app）
+  src/main.rs           視窗、資料夾鎖（單一執行個體）、關閉守門
+  src/state.rs          Core 與鎖、原生對話框、寫入／讀取的執行方式
+  src/commands.rs       每個 bridge 呼叫一個指令
+  src/preview.rs        縮圖與完整預覽、平行數上限
+  src/scripted.rs       debug 版限定：自動測試用的對話框腳本
+crates/raw-core/        核心程式庫，不依賴任何 UI
+  codec png upload fs store time      基礎：加密容器、PNG 檢查、JPG／WebP 轉換、安全檔案操作、SQLite
+  detect scan catalog projects groups 遊戲辨識、掃描、專案與群組
+  versions operations                 版本、套用／還原到遊戲與中斷恢復
+  batch exporter drafts write_guard   批量匯入、匯出、建立候選、儲存故障鎖
+  bin/raw-detect.rs                   唯讀辨識工具（真實遊戲檢查用）
 ```
 
-依賴方向只能往下：`index → ipc → services → core → infra`。`core` 與 `infra` 不 import `electron`，可直接用 vitest 測試。
+依賴方向只能往下：`src → src-tauri → crates/raw-core`。`scripts/check-layers.mjs` 在提交前檢查以下幾點：
+- `raw-core` 沒有依賴 tauri，也沒有使用外殼；
+- `src/` 沒有引入 Node 模組；
+- `src/i18n/` 只引入自己。
 
 ## 規則
 
-- **資料表只在 `infra/schema.ts` 定義。** 新增或變更結構時追加遷移並提高 `SCHEMA_VERSION`，不可改寫已發行的語句。`user_version` 1 為 0.5.x 的結構；較新版本的資料庫會被拒絕開啟。
-- **IPC 參數以宣告方式驗證。** 每個通道在 `handle()` 的 `args` 宣告參數守衛；會改變狀態的通道標 `mutation: true`，由外層統一處理寫入鎖、儲存故障阻擋與故障記錄。新增通道時不要在處理函式內手寫 `typeof`。
-- **檔案寫入走 `infra/fs.ts`。** 新檔一律 `writeNew`（獨佔建立＋sync）；需要讀回驗證時用 `writeNewVerified`。路徑一律經 `confined`。
-- 錯誤以繁中原文拋出，於 IPC 邊界用 `t()` 翻譯；新訊息須加入 `shared/error-messages.ts`。
-- 專案永久刪除只有 `Projects.remove` 一條路徑。0.5.17 移除了只有測試在用的 `ProjectDeletion`；它建立的 `deletion_jobs` 資料表為相容舊資料庫保留在 schema，但已無程式讀寫。
+- **資料表只在 `crates/raw-core/sql/schema_v1.sql` 定義。** 要變更結構時，追加遷移並提高 `store.rs` 的 `SCHEMA_VERSION`，不可改寫已發行的語句。`user_version` 1 是 0.5.x 起的結構，Electron 版寫的資料庫可以直接開啟；比目前更新的資料庫會被拒絕開啟。
+- **檔案寫入走 `raw-core` 的 `fs`。** 新檔一律用 `write_new`（獨佔建立並 sync）；需要讀回驗證時用 `write_new_verified`。路徑一律經過 `confined`。
+- **錯誤以繁中原文回傳。** `tauri-bridge.ts` 用 `t()` 翻譯；新訊息要加進 `src/i18n/error-messages.ts`。`tests/rust-messages.test.ts` 會檢查 Rust 裡每句中文都有翻譯。
+- **寫入指令用 `try_lock`**，核心被占用時立即回「另有操作正在執行」；讀取指令則會等待。讀檔、解碼這類慢的工作盡量放在鎖外。
+- **一個資料夾只允許一個程序。** `instance.lock` 由系統檔案鎖保護，程序結束時（包括當掉）系統會自動釋放。
+- **專案永久刪除只有 `Projects::remove` 一條路徑。** `deletion_jobs` 資料表為了相容舊資料庫保留在 schema 中，但已經沒有程式讀寫。
 
-## 與 Rust 重寫的對應
+## 測試
 
-`core` + `infra` 對應未來的純 Rust 程式庫（例如 `raw-core`），`ipc` + `index.ts` 對應 Tauri 外殼，`renderer` 沿用。`validate.ts` 的守衛可直接對應 `serde` 結構，`schema.ts` 讓兩邊共用同一份資料庫結構。
+| 指令 | 內容 |
+| --- | --- |
+| `cargo test --workspace` | 核心單元與整合測試；`tests/compat` 舊資料樣本、`fixtures/parity` 跨語言對照答案（兩者都是 Electron 版留下的固定紀錄） |
+| `npm test` | 翻譯完整性、Rust 訊息翻譯、縮圖快取 |
+| `npm run build:debug` 後 `npm run test:tauri` | 在真正的 Tauri 視窗跑主流程（Playwright 透過 CDP 連線） |
+| `npm run check` | 型別、分層、版號一致 |

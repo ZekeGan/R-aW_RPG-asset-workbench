@@ -4,7 +4,7 @@
 import { it, expect, afterEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { t, setLocale } from '../src/shared/i18n';
+import { t, setLocale } from '../src/i18n';
 
 afterEach(() => setLocale('zh-Hant'));
 

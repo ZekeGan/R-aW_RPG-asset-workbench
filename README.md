@@ -62,7 +62,7 @@ The home-screen language control switches between English, Traditional Chinese, 
 
 ## Project status
 
-The current source version is **0.6.0-rust.13**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
+The current source version is **0.7.0**. Version 1.0 is being prepared and has not been announced as released. Clean-Windows, final-package, upgrade-compatibility, and final third-party-notice checks still have outstanding items.
 
 Humans lead the project direction, requirements, decisions, and acceptance; AI handles software development.
 
@@ -72,4 +72,4 @@ Use this repository's Issues, if enabled. Include the R-aW, Windows, and RPG Mak
 
 Licensed under the [MIT License with the Commons Clause](LICENSE), Copyright © 2026 Zeke Gan. You may use and modify the software, but may not sell the software or a paid product/service whose main value is the software; renaming it or changing the logo does not change that restriction. Using R-aW to create commercial games is allowed. Versions through 0.5.11 remain under plain MIT. Third-party components and game assets keep their own licenses.
 
-[Version notes](docs/updates/UPDATE_0.6.0-rust.13.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_0.7.0.md) · [Developer and AI documentation](docs/README.md)

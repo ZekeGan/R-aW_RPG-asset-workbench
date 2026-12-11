@@ -1,9 +1,12 @@
 //! `raw-core`: the UI-independent core of R-aW — RPG Asset Workbench.
 //!
-//! This crate is the Rust port of `src/main/infra` and `src/main/core`. It must not depend
-//! on any UI framework, so it can be tested with `cargo test` and reused by the Tauri shell
-//! (`src-tauri`) or a CLI. Error messages keep the Traditional Chinese source text used as
-//! translation keys by the existing UI.
+//! It must not depend on any UI framework (checked by `scripts/check-layers.mjs`), so it can be
+//! tested with `cargo test` and reused by the Tauri shell (`src-tauri`) or a CLI. Error messages
+//! keep the Traditional Chinese source text used as translation keys by the UI.
+//!
+//! The crate began as a port of the Electron (TypeScript) back end. Module comments that say
+//! "Port of `src/main/...`" name those original files; they were removed in 0.7.0 and remain in
+//! the git history (for example at commit `0de8b74`, version 0.6.0-rust.13).
 //!
 //! - Infrastructure: [`codec`], [`png`], [`fs`], [`store`], [`time`].
 //! - Catalog: [`detect`], [`scan`], [`catalog`], [`projects`], [`groups`].

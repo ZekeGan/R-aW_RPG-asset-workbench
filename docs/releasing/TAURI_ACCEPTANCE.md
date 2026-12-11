@@ -1,6 +1,6 @@
 # Tauri 版驗收清單
 
-對象：Tauri 版（`target\release\RPG Asset Workbench.exe`）。通過後才考慮移除 Electron（見 [Rust 重寫](../architecture/RUST_REWRITE.md)）。
+對象：Tauri 版（`target\release\RPG Asset Workbench.exe`）。使用者 2026-12-11 回報以 0.6.0-rust.13 打包版驗收通過（摘要回報，結果欄未逐項填寫），之後於 0.7.0 移除 Electron（見 [Rust 重寫](../architecture/RUST_REWRITE.md)）。之後的版本仍用本清單驗收。
 
 結果欄填 **PASS／FAIL／未測**，FAIL 請附現象或錯誤訊息。依專案規則，沒有實際操作過的項目不得填 PASS，舊結果不能代替本次結果。
 
@@ -12,7 +12,7 @@
 2. **測試圖片**：幾張和遊戲原圖同尺寸的 PNG、一張不同尺寸的 PNG、一張超過 4096 × 4096 的大圖、一張 JPG（最好是手機直拍、帶 EXIF 方向的照片）、一個 GIF。
 3. **建置**：只有 `target\release\RPG Asset Workbench.exe` 不存在，或程式改過之後才需要：
    ```powershell
-   npm run tauri:build
+   npm run build
    ```
    出現「failed to run 'cargo metadata' … program not found」表示這個終端機的 PATH 沒有 cargo（安裝 Rust 前就開著的終端機常見）。開一個新終端機，或先執行：
    ```powershell
@@ -23,7 +23,7 @@
    $env:RAW_DATA_DIR = "$env:TEMP\raw-acceptance"
    & ".\target\release\RPG Asset Workbench.exe"
    ```
-   測完可刪除 `%TEMP%\raw-acceptance`。Electron 版不要同時開啟。
+   測完可刪除 `%TEMP%\raw-acceptance`。
 
 ## 1. 啟動與語言
 
@@ -144,7 +144,7 @@ $env:RAW_DATA_DIR = "$env:TEMP\raw-legacy"
 
 ## 12. 打包版與單一執行個體
 
-先執行 `npm run pack:tauri`，產生 `release\R-aW_RPG-asset-workbench-<版號>-tauri-win-x64.zip` 與同名 `.sha256`。
+先執行 `npm run pack`，產生 `release\R-aW_RPG-asset-workbench-<版號>-win-x64.zip` 與同名 `.sha256`。
 
 | # | 操作 | 預期 | 結果 |
 | --- | --- | --- | --- |
@@ -164,8 +164,8 @@ $env:RAW_DATA_DIR = "$env:TEMP\raw-legacy"
 
 ## 自動化的部分（不取代手動驗收）
 
-- **舊資料相容**：`tests/compat/<版本>/` 存有 Electron 版（TS）產生的資料樣本；`npx vitest run tests/compat.test.ts` 與 `cargo test -p raw-core --test compat` 確認兩邊開啟後看到完全相同的專案、素材、版本、群組、封面與操作紀錄，而且開啟不改寫任何檔案。補充第 11 節，但不取代以真實舊資料做的第 11 節。
-- **介面主流程**：`npx tauri build --debug --no-bundle` 後執行 `npm run test:tauri`。在真正的 Tauri 視窗裡建立假 MZ 遊戲的專案、上傳替換圖、套用到遊戲，並確認遊戲檔已換掉。資料、WebView2 設定檔與假遊戲都在暫存資料夾，測完刪除。
+- **舊資料相容**：`tests/compat/<版本>/` 存有 Electron 版（TS）產生的資料樣本與它記下的 `expected.json`；`cargo test -p raw-core --test compat` 確認 Rust 開啟後看到完全相同的專案、素材、版本、群組、封面與操作紀錄，而且開啟不改寫任何檔案。TS 程式已移除，樣本不能再重新產生。補充第 11 節，但不取代以真實舊資料做的第 11 節。
+- **介面主流程**：`npm run build:debug` 後執行 `npm run test:tauri`。在真正的 Tauri 視窗裡建立假 MZ 遊戲的專案、上傳替換圖、套用到遊戲，並確認遊戲檔已換掉。資料、WebView2 設定檔與假遊戲都在暫存資料夾，測完刪除。
   - 原生對話框由 debug 版才有的 `RAW_TEST_DIALOGS` 腳本回答（`src-tauri/src/scripted.rs`），正式版不含這段程式。因此對話框本身的外觀、翻譯仍須手動驗收（1.3）。
 - **錯誤訊息翻譯**：`tests/rust-messages.test.ts` 確認 Rust 核心與外殼所有會顯示的中文句子都有英文翻譯。
 

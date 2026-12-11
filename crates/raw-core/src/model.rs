@@ -1,5 +1,5 @@
 //! Data shapes shared with the UI. Each type mirrors an interface in
-//! `src/shared/contracts.ts`; `serde` renames fields to camelCase so the JSON the Tauri shell
+//! `src/contracts.ts`; `serde` renames fields to camelCase so the JSON the Tauri shell
 //! sends is identical to what the React code already reads.
 
 use crate::error::{Error, Result, bail};

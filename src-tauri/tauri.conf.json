@@ -4,10 +4,10 @@
   "mainBinaryName": "RPG Asset Workbench",
   "identifier": "local.r-aw.rpg-asset-workbench",
   "build": {
-    "beforeDevCommand": "npm run tauri:ui",
+    "beforeDevCommand": "npm run ui",
     "devUrl": "http://localhost:5174",
-    "beforeBuildCommand": "npm run tauri:ui:build",
-    "frontendDist": "../out/tauri"
+    "beforeBuildCommand": "npm run ui:build",
+    "frontendDist": "../out"
   },
   "app": {
     "withGlobalTauri": false,
