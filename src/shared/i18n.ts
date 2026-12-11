@@ -53,14 +53,17 @@ export function t(source: string, args: unknown[] = []): string {
     const m = p.regex.exec(key);
     if (m) {
       const values: unknown[] = [];
-      p.indexes.forEach((n, i) => (values[n] = m[i + 1]));
+      // A value that is itself an application word (such as 無) is translated; user paths never equal a key.
+      p.indexes.forEach((n, i) => (values[n] = messages[m[i + 1]] ? t(m[i + 1]) : m[i + 1]));
       return t(p.key, values);
     }
   }
-  // Composed domain errors append paths or an OS error after a fixed prefix.
+  // Composed domain errors append a path, an OS error or another message after a fixed prefix (ending in "：" or
+  // "。"). The rest is translated too when it is itself a known message; paths and OS text come back unchanged.
   for (const prefix of Object.keys(messages)
-    .filter((k) => /[：:]$/.test(k))
+    .filter((k) => /[：:。]$/.test(k))
     .sort((a, b) => b.length - a.length))
-    if (source.startsWith(prefix)) return t(prefix) + source.slice(prefix.length);
+    if (source.startsWith(prefix) && source.length > prefix.length)
+      return t(prefix) + t(source.slice(prefix.length));
   return source; // Unknown OS diagnostics may contain user paths; never transliterate them.
 }

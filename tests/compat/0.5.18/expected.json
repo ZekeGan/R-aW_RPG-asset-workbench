@@ -1,0 +1,150 @@
+{
+  "projects": [
+    {
+      "id": "4a62528a-316b-492d-8d40-98e329911283",
+      "name": "相容樣本 MV",
+      "root": "C:\\R-aW-compat\\MV\\www",
+      "engine": "MV",
+      "status": "ready",
+      "created": "2026-12-11T05:22:03.526Z",
+      "encrypted": true,
+      "cover": "d68ed4e9f5067eea167e024427dc3d99cfe42179774b5fb3e6d9351ea702d731",
+      "groups": [],
+      "operations": [],
+      "assets": [
+        {
+          "id": "4d941436-692f-4603-84bd-2b60d7d430d0",
+          "path": "img/pictures/hero.rpgmvp",
+          "hash": "508de0f0a4e68f797668653334b96fd737f77e376502041aaf593024fb6b2e41",
+          "width": 12,
+          "height": 8,
+          "alpha": 1,
+          "error": null,
+          "original": "d68ed4e9f5067eea167e024427dc3d99cfe42179774b5fb3e6d9351ea702d731",
+          "active": "a52dff96-fcff-4236-9323-b8d8fd867150",
+          "deployed": null,
+          "versions": [
+            {
+              "id": "a52dff96-fcff-4236-9323-b8d8fd867150",
+              "number": 1,
+              "hash": "668f9afa7644b48b13ee73c8eeb542f27f9e8294a449a83e7d7683815f04c9c4",
+              "width": 12,
+              "height": 8,
+              "alpha": 1,
+              "name": "hero-dark.png",
+              "created": "2026-12-11T05:22:03.578Z",
+              "differences": "[]",
+              "bytes": "668f9afa7644b48b13ee73c8eeb542f27f9e8294a449a83e7d7683815f04c9c4"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6994f6a0-6578-477b-860b-86408f6913b5",
+      "name": "相容樣本 MZ",
+      "root": "C:\\R-aW-compat\\MZ",
+      "engine": "MZ",
+      "status": "warnings",
+      "created": "2026-12-11T05:22:03.277Z",
+      "encrypted": false,
+      "cover": "55717db952156ee91286384f75daa5408041faf80a738e8a715be5cffd451da2",
+      "groups": [
+        {
+          "id": "09c86b78-0708-411a-afde-47fb8a2f92dc",
+          "name": "角色",
+          "assetIds": [
+            "0382ddde-d6ee-4bf0-bdb2-a67603e995d7"
+          ]
+        }
+      ],
+      "operations": [
+        {
+          "id": "a5d42229-e67b-41ad-850d-68bb0723c263",
+          "kind": "apply",
+          "status": "committed",
+          "items": 1
+        }
+      ],
+      "assets": [
+        {
+          "id": "0382ddde-d6ee-4bf0-bdb2-a67603e995d7",
+          "path": "img/faces/a.png",
+          "hash": "4578ccc9612fc35ca4101d4d3bf3ab4c20da3ed76a340d48347945c6c5e89eca",
+          "width": 12,
+          "height": 8,
+          "alpha": 1,
+          "error": null,
+          "original": "4578ccc9612fc35ca4101d4d3bf3ab4c20da3ed76a340d48347945c6c5e89eca",
+          "active": "74a0ec32-f989-43b9-8d52-f771e8c2ad85",
+          "deployed": null,
+          "versions": [
+            {
+              "id": "74a0ec32-f989-43b9-8d52-f771e8c2ad85",
+              "number": 1,
+              "hash": "004c917e9985e41564e927d415769995a969836a88bb16939d518a51aa6e5549",
+              "width": 12,
+              "height": 8,
+              "alpha": 1,
+              "name": "face.png",
+              "created": "2026-12-11T05:22:03.483Z",
+              "differences": "[]",
+              "bytes": "004c917e9985e41564e927d415769995a969836a88bb16939d518a51aa6e5549"
+            }
+          ]
+        },
+        {
+          "id": "daa89292-a1ca-434f-8fc4-50f49247ab6f",
+          "path": "img/pictures/a.png",
+          "hash": "d68ed4e9f5067eea167e024427dc3d99cfe42179774b5fb3e6d9351ea702d731",
+          "width": 12,
+          "height": 8,
+          "alpha": 1,
+          "error": null,
+          "original": "d68ed4e9f5067eea167e024427dc3d99cfe42179774b5fb3e6d9351ea702d731",
+          "active": "f2b03fa2-38dd-4d67-bd74-0a3de0351fc9",
+          "deployed": "e276a9ac-de1f-476c-87c0-9ee68159115f",
+          "versions": [
+            {
+              "id": "f2b03fa2-38dd-4d67-bd74-0a3de0351fc9",
+              "number": 2,
+              "hash": "cd7ee601388071f350b5b1a8a6091a67bd03a76d5b4510cf97383dddd4f7e011",
+              "width": 12,
+              "height": 8,
+              "alpha": 1,
+              "name": "yellow.png",
+              "created": "2026-12-11T05:22:03.483Z",
+              "differences": "[]",
+              "bytes": "cd7ee601388071f350b5b1a8a6091a67bd03a76d5b4510cf97383dddd4f7e011"
+            },
+            {
+              "id": "e276a9ac-de1f-476c-87c0-9ee68159115f",
+              "number": 1,
+              "hash": "9098421da42120bca455424a4e982713b5eb073d55916b473d2f18605341a639",
+              "width": 12,
+              "height": 8,
+              "alpha": 1,
+              "name": "綠.png",
+              "created": "2026-12-11T05:22:03.363Z",
+              "differences": "[]",
+              "bytes": "9098421da42120bca455424a4e982713b5eb073d55916b473d2f18605341a639"
+            }
+          ]
+        },
+        {
+          "id": "85d1100c-01cc-4ec3-90b3-a0afde399e03",
+          "path": "img/pictures/bad.png",
+          "hash": null,
+          "width": null,
+          "height": null,
+          "alpha": null,
+          "error": "只能使用靜態 PNG，檔案內容不是 PNG",
+          "original": null,
+          "active": null,
+          "deployed": null,
+          "versions": []
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,13 @@ it('translates all four locales while preserving user data in placeholders', () 
   expect(t('Error: 偵測外部變更，禁止覆蓋')).toContain('External change');
   expect(t('原始備份損壞：D:/原圖.png')).toBe('Original backup is damaged:D:/原圖.png');
   expect(t('透明通道：有 → 無')).toBe('Alpha channel: Yes → None');
+  // A prefix ending in "。" or "：" followed by another known message translates both parts.
+  expect(t('儲存故障：請先重試儲存檢查。資料庫完整性檢查失敗')).toBe(
+    'Storage failure: retry the storage check first.Database integrity check failed',
+  );
+  expect(t('素材路徑清單與原專案不一致。缺少：img/a.png；新增：無')).toBe(
+    'Asset paths differ from the original project. Missing: img/a.png; added: None',
+  );
   setLocale('zh-Hans');
   expect(t('專案名稱')).toBe('项目名称');
   setLocale('ja');

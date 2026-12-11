@@ -10,9 +10,13 @@
    - 未加密的遊戲。
    - 圖片加密的遊戲（`System.json` 的 `hasEncryptedImages` 為 true）。
 2. **測試圖片**：幾張和遊戲原圖同尺寸的 PNG、一張不同尺寸的 PNG、一張超過 4096 × 4096 的大圖、一個非 PNG 檔（例如 .jpg）。
-3. **建置**（cargo 須在 PATH 上）：
+3. **建置**：只有 `target\release\RPG Asset Workbench.exe` 不存在，或程式改過之後才需要：
    ```powershell
    npm run tauri:build
+   ```
+   出現「failed to run 'cargo metadata' … program not found」表示這個終端機的 PATH 沒有 cargo（安裝 Rust 前就開著的終端機常見）。開一個新終端機，或先執行：
+   ```powershell
+   $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
    ```
 4. **用暫存資料夾啟動**，不碰正式資料：
    ```powershell
@@ -143,6 +147,13 @@ $env:RAW_DATA_DIR = "$env:TEMP\raw-legacy"
 
 - 程式在套用途中當掉後的恢復（`cargo test` 以子行程模擬）。
 - 儲存故障鎖與關閉時的「重試／放棄」對話框（需要讓磁碟或資料庫故障）。
+
+## 自動化的部分（不取代手動驗收）
+
+- **舊資料相容**：`tests/compat/<版本>/` 存有 Electron 版（TS）產生的資料樣本；`npx vitest run tests/compat.test.ts` 與 `cargo test -p raw-core --test compat` 確認兩邊開啟後看到完全相同的專案、素材、版本、群組、封面與操作紀錄，而且開啟不改寫任何檔案。補充第 11 節，但不取代以真實舊資料做的第 11 節。
+- **介面主流程**：`npx tauri build --debug --no-bundle` 後執行 `npm run test:tauri`。在真正的 Tauri 視窗裡建立假 MZ 遊戲的專案、上傳替換圖、套用到遊戲，並確認遊戲檔已換掉。資料、WebView2 設定檔與假遊戲都在暫存資料夾，測完刪除。
+  - 原生對話框由 debug 版才有的 `RAW_TEST_DIALOGS` 腳本回答（`src-tauri/src/scripted.rs`），正式版不含這段程式。因此對話框本身的外觀、翻譯仍須手動驗收（1.3）。
+- **錯誤訊息翻譯**：`tests/rust-messages.test.ts` 確認 Rust 核心與外殼所有會顯示的中文句子都有英文翻譯。
 
 ## 紀錄
 

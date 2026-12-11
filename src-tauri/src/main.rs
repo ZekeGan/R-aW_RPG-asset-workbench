@@ -5,6 +5,7 @@
 
 mod commands;
 mod preview;
+mod scripted;
 mod state;
 
 use state::{DATA_FOLDER, Shared, StorageCloseChoice};
