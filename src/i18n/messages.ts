@@ -112,7 +112,6 @@ const rows = String.raw`
 請選擇群組|Select a group|グループを選択してください
 群組變更已保存|Group changes saved|グループの変更を保存しました
 重新掃描新增素材|Scan for new assets|追加素材をスキャン
-繼續掃描|Resume scan|スキャンを再開
 儲存失敗，修改已鎖定|Save failed; changes are locked|保存に失敗しました。変更はロックされています
 儲存檢查已通過|Storage check passed|保存先の検証に成功しました
 重試儲存檢查|Retry storage check|保存先の検証を再試行
@@ -150,7 +149,7 @@ const rows = String.raw`
 處理 {0} 筆 · 注意 {1} 筆 · {2}|Processed {0} · Warnings {1} · {2}|処理済み {0} 件 · 注意 {1} 件 · {2}
 確認掃描差異|Review scan changes|スキャンの差分を確認
 掃描結果已保存|Scan results saved|スキャン結果を保存しました
-確認新增／繼續掃描|Confirm additions / resume|追加を確認／スキャンを再開
+確認新增|Confirm additions|追加を確定
 匯出圖片|Export images|画像をエクスポート
 範圍|Scope|範囲
 目前篩選範圍|Current filter|現在の絞り込み範囲
@@ -268,7 +267,8 @@ const rows = String.raw`
 調整資料夾欄寬度|Resize the folder list|フォルダー一覧の幅を調整
 拖動調整寬度，雙擊恢復預設|Drag to resize, double-click to reset|ドラッグで幅を調整、ダブルクリックで元に戻す
 重新連結|Relink|再リンク
-掃描尚未完成，暫時無法套用|Scan unfinished; applying is unavailable|スキャン未完了のため、適用できません
+第一次掃描沒有完成，請刪除專案後重新建立|The first scan did not finish. Delete the project and create it again.|最初のスキャンが完了していません。プロジェクトを削除して作り直してください。
+刪除專案…|Delete project…|プロジェクトを削除…
 有未完成的操作|Unfinished operation|未完了の操作があります
 沒有待套用|Nothing pending|適用待ちはありません
 處理未完成操作|Resolve unfinished operation|未完了の操作を処理
@@ -276,7 +276,6 @@ const rows = String.raw`
 新增（會保存）|New (will be saved)|新規（保存されます）
 既有變更（不覆寫基準）|Changed (baseline kept)|変更あり（基準は上書きしません）
 來源缺失（保留工具資料）|Missing (tool data kept)|元ファイルなし（ツールのデータは保持）
-掃描已取消，可稍後繼續|Scan cancelled; you can continue later|スキャンをキャンセルしました。後で続行できます
 勾選的素材（{0}）|Checked assets ({0})|チェックした素材（{0}）
 選用版本（無選用則原圖）|Selected version (original if none)|選択中のバージョン（なければ元画像）
 套用 {0} 張|Apply {0}|{0} 枚を適用

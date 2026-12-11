@@ -92,7 +92,7 @@ export function ApplySheet({
       )}
       {kind === 'apply' && !scanned && (
         <p role="alert" className={s.warning}>
-          {t('掃描尚未完成，請先繼續掃描；目前無法套用到遊戲')}
+          {t('第一次掃描沒有完成，請刪除專案後重新建立；目前無法套用到遊戲')}
         </p>
       )}
       {open.map((o) => (

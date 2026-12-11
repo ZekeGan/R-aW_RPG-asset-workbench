@@ -69,7 +69,9 @@ const rows = String.raw`
 部署紀錄不完整|Deployment record is incomplete|適用履歴が不完全です
 版本備份損壞|Version backup is damaged|バージョンのバックアップが破損しています
 掃描確認已過期|Scan confirmation expired|スキャン確認が期限切れです
-已保存素材與來源不一致，不能續掃；基準保持不變|Saved assets differ from the source. Cannot resume; baselines are unchanged.|保存済み素材と元データが一致しないため再開できません。基準は変更しません。
+已取消建立專案|Project creation cancelled|プロジェクトの作成をキャンセルしました
+已取消重新掃描，沒有新增素材|Rescan cancelled. No assets were added.|再スキャンをキャンセルしました。素材は追加されていません。
+這個專案的第一次掃描沒有完成，請刪除專案後重新建立|This project's first scan did not finish. Delete the project and create it again.|このプロジェクトは最初のスキャンが完了していません。プロジェクトを削除して作り直してください。
 核對來源…|Checking source…|元データを確認中…
 來源清單已變更，請重新掃描確認|Source list changed. Scan and confirm again.|元データの一覧が変更されました。再スキャンして確認してください。
 來源已變更，請重新確認：|Source changed; confirm again:|元データが変更されました。再確認してください：
@@ -115,7 +117,7 @@ const rows = String.raw`
 寫入前偵測外部變更|External change detected before writing|書き込み前に外部変更を検出しました
 寫入後驗證失敗|Post-write verification failed|書き込み後の検証に失敗しました
 操作類型無效|Invalid operation type|操作の種類が無効です
-掃描尚未完成，請先繼續掃描；目前無法套用到遊戲|Scan incomplete. Resume scanning before applying to the game.|スキャンが未完了です。ゲームに適用する前にスキャンを再開してください。
+第一次掃描沒有完成，請刪除專案後重新建立；目前無法套用到遊戲|The first scan did not finish. Delete the project and create it again; nothing can be applied to the game yet.|最初のスキャンが完了していません。プロジェクトを削除して作り直してください。現在はゲームに適用できません。
 選取的素材沒有待套用變更|A selected asset has no pending change|選択した素材に適用待ちの変更がありません
 沒有可操作項目或選擇重複|No eligible items or duplicate selection|操作できる項目がないか、選択が重複しています
 跨專案操作遭拒|Cross-project operation blocked|プロジェクトをまたぐ操作は禁止されています

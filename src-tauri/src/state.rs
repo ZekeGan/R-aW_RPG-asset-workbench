@@ -128,7 +128,7 @@ impl Shared {
     pub fn open(app: &AppHandle, data: &Path) -> Result<Arc<Shared>> {
         std::fs::create_dir_all(data)?;
         let store = Store::open(&data.join("catalog.sqlite"))?;
-        let scan = ScanState::open(&store.conn)?;
+        let scan = ScanState::open(&store.conn, data)?;
         let control = Arc::clone(&scan.control);
         let handle = app.clone();
         let batch = BatchImports::new(Box::new(move |bytes, name| {

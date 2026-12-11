@@ -218,7 +218,7 @@ impl<'a> Operations<'a> {
             bail!("專案不存在");
         };
         if kind == OperationKind::Apply && !project.status.is_complete() {
-            bail!("掃描尚未完成，請先繼續掃描；目前無法套用到遊戲");
+            bail!("第一次掃描沒有完成，請刪除專案後重新建立；目前無法套用到遊戲");
         }
         catalog::validate_game(self.conn(), project_id)?;
         let ids = match kind {

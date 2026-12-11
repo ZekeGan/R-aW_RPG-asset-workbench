@@ -606,11 +606,16 @@ export default function Workbench() {
                   disabled={locked}
                   items={[
                     ...(compact.batchInMenu ? [{ label: t('批量匯入'), run: () => setBatch(true) }] : []),
-                    {
-                      label: scanned ? t('重新掃描新增素材') : t('繼續掃描'),
-                      run: () => void prepareScan(),
-                      disabled: !availability.online,
-                    },
+                    // An unfinished first scan is not resumed: the project is deleted and created again.
+                    ...(scanned
+                      ? [
+                          {
+                            label: t('重新掃描新增素材'),
+                            run: () => void prepareScan(),
+                            disabled: !availability.online,
+                          },
+                        ]
+                      : []),
                     {
                       label: t('匯出圖片…'),
                       run: () => {
@@ -1089,8 +1094,13 @@ export default function Workbench() {
                 </button>
               </span>
             )}
-            {availability.online && !scanned && (
-              <span className={l.trayAlert}>{t('掃描尚未完成，暫時無法套用')}</span>
+            {!scanned && (
+              <span className={l.trayAlert} role="alert">
+                {t('第一次掃描沒有完成，請刪除專案後重新建立')}
+                <button disabled={locked} onClick={() => setDeleting(project)}>
+                  {t('刪除專案…')}
+                </button>
+              </span>
             )}
             <span className={`${l.dot} ${pendingIds.length ? l.dotPending : ''}`} />
             <strong>
@@ -1220,11 +1230,7 @@ export default function Workbench() {
                     setScanPlan(null);
                     await refresh();
                     await refreshData(updated.id);
-                    setMessage(
-                      updated.status === 'cancelled'
-                        ? t('掃描已取消，可稍後繼續')
-                        : t('掃描結果已保存'),
-                    );
+                    setMessage(t('掃描結果已保存'));
                   })
                   .catch((e) => {
                     showError(e);
@@ -1236,7 +1242,7 @@ export default function Workbench() {
                   });
               }}
             >
-              {busy ? t('掃描中…') : t('確認新增／繼續掃描')}
+              {busy ? t('掃描中…') : t('確認新增')}
             </button>
           </div>
         </Modal>
