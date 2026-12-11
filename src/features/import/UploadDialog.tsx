@@ -1,9 +1,9 @@
-import { t } from './i18n';
-import { api } from './tauri-bridge';
+import { t } from '../../i18n';
+import { api } from '../../shared/tauri-bridge';
 import React, { useState } from 'react';
-import type { Asset, ImportDraft, VersionState } from './contracts';
-import { Modal, value } from './ui';
-import common from './workbench.module.css';
+import type { Asset, ImportDraft, VersionState } from '../../shared/contracts';
+import { Modal, value } from '../../shared/ui';
+import common from '../../styles/common.module.css';
 export function UploadDialog({
   asset,
   draft,

@@ -1,9 +1,9 @@
-import { t } from './i18n';
+import { t } from '../../i18n';
 import React, { useState } from 'react';
-import type { Asset, Group } from './contracts';
-import { Icon } from './ui';
-import common from './workbench.module.css';
-import layout from './layout.module.css';
+import type { Asset, Group } from '../../shared/contracts';
+import { Icon } from '../../shared/ui';
+import common from '../../styles/common.module.css';
+import layout from '../../styles/layout.module.css';
 export function Sidebar({
   projectId,
   assets,

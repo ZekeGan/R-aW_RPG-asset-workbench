@@ -1,10 +1,10 @@
-import { t } from './i18n';
-import { api } from './tauri-bridge';
+import { t } from '../../i18n';
+import { api } from '../../shared/tauri-bridge';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { Asset, BatchFile, ImportDraft, Preview } from './contracts';
-import { Icon, value, ImageViewer, Modal, usePreview } from './ui';
-import common from './workbench.module.css';
-import layout from './layout.module.css';
+import type { Asset, BatchFile, ImportDraft, Preview } from '../../shared/contracts';
+import { Icon, value, ImageViewer, Modal, usePreview } from '../../shared/ui';
+import common from '../../styles/common.module.css';
+import layout from '../../styles/layout.module.css';
 
 type Tab = 'needs' | 'ready' | 'all';
 const folderOf = (path: string) => path.split('/').slice(0, -1).join('/');

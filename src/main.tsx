@@ -1,9 +1,9 @@
 import React from 'react';
-import './global.css';
+import './styles/global.css';
 import { createRoot } from 'react-dom/client';
-import Workbench from './Workbench';
+import Workbench from './app/Workbench';
 import { getLocale, t } from './i18n';
-import { api } from './tauri-bridge';
+import { api } from './shared/tauri-bridge';
 const root = createRoot(document.getElementById('root')!);
 document.documentElement.lang = getLocale();
 void api.manager

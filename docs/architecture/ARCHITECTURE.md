@@ -6,10 +6,15 @@
 
 ```
 src/                    React 介面（在 WebView2 中執行）
-  src.tsx index.html    進入點：先安裝 bridge 再繪製
-  tauri-bridge.ts       匯出 `api`（api.catalog／versions／operations／manager／shell）→ Tauri 指令；翻譯錯誤；拖放轉譯
-  contracts.ts          前端與 Rust 之間的資料型別（Rust 以 serde 對應）
-  Workbench.tsx 等      畫面元件；preview-cache.ts 縮圖快取
+  main.tsx index.html   進入點：bridge 接受語言後才繪製
+  app/                  外殼：Workbench.tsx（首頁與工作臺的狀態）、TitleBar.tsx
+  features/projects/    專案：ProjectDialogs.tsx、ProjectDrop.tsx
+  features/browse/      瀏覽：Sidebar.tsx、Inspector.tsx、Thumbnail.tsx
+  features/import/      匯入：BatchPanel.tsx（批量）、UploadDialog.tsx（單張）
+  features/apply/       套用：ApplySheet.tsx
+  shared/               共用：tauri-bridge.ts（匯出 `api`：api.catalog／versions／operations／manager／shell → Tauri 指令；翻譯錯誤；拖放轉譯）、
+                        contracts.ts（前端與 Rust 之間的資料型別，Rust 以 serde 對應）、ui.tsx、LocaleSelect.tsx、preview-cache.ts（縮圖快取）
+  styles/               global.css、common.module.css、layout.module.css
   i18n/                 四語翻譯：index.ts（t、語言）、messages.ts、error-messages.ts
 src-tauri/              Tauri 外殼（raw-app）
   src/main.rs           視窗、資料夾鎖（單一執行個體）、關閉守門
@@ -34,7 +39,7 @@ crates/raw-core/        核心程式庫，不依賴任何 UI
 
 - **資料表只在 `crates/raw-core/sql/schema_v1.sql` 定義。** 要變更結構時，追加遷移並提高 `store.rs` 的 `SCHEMA_VERSION`，不可改寫已發行的語句。`user_version` 1 是 0.5.x 起的結構，Electron 版寫的資料庫可以直接開啟；比目前更新的資料庫會被拒絕開啟。
 - **檔案寫入走 `raw-core` 的 `fs`。** 新檔一律用 `write_new`（獨佔建立並 sync）；需要讀回驗證時用 `write_new_verified`。路徑一律經過 `confined`。
-- **錯誤以繁中原文回傳。** `tauri-bridge.ts` 用 `t()` 翻譯；新訊息要加進 `src/i18n/error-messages.ts`。`tests/rust-messages.test.ts` 會檢查 Rust 裡每句中文都有翻譯。
+- **錯誤以繁中原文回傳。** `src/shared/tauri-bridge.ts` 用 `t()` 翻譯；新訊息要加進 `src/i18n/error-messages.ts`。`tests/rust-messages.test.ts` 會檢查 Rust 裡每句中文都有翻譯。
 - **寫入指令用 `try_lock`**，核心被占用時立即回「另有操作正在執行」；讀取指令則會等待。讀檔、解碼這類慢的工作盡量放在鎖外。
 - **一個資料夾只允許一個程序。** `instance.lock` 由系統檔案鎖保護，程序結束時（包括當掉）系統會自動釋放。
 - **專案永久刪除只有 `Projects::remove` 一條路徑。** `deletion_jobs` 資料表為了相容舊資料庫保留在 schema 中，但已經沒有程式讀寫。

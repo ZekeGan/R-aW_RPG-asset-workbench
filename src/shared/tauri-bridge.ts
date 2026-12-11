@@ -12,7 +12,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { getLocale, setLocale, t, type Locale } from './i18n';
+import { getLocale, setLocale, t, type Locale } from '../i18n';
 import type {
   CatalogBridge,
   ManagerBridge,

@@ -1,10 +1,15 @@
-import { t } from './i18n';
-import { api } from './tauri-bridge';
+import { t } from '../../i18n';
+import { api } from '../../shared/tauri-bridge';
 import React, { useEffect, useRef, useState } from 'react';
-import type { Asset } from './contracts';
-import { Icon } from './ui';
-import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache';
-import common from './workbench.module.css';
+import type { Asset } from '../../shared/contracts';
+import { Icon } from '../../shared/ui';
+import {
+  cachedPreview,
+  peekPreview,
+  previewKey,
+  type PreviewResult,
+} from '../../shared/preview-cache';
+import common from '../../styles/common.module.css';
 export function Thumbnail({
   asset,
   version = null,

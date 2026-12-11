@@ -1,9 +1,9 @@
-import { t } from './i18n';
-import { api } from './tauri-bridge';
+import { t } from '../../i18n';
+import { api } from '../../shared/tauri-bridge';
 import React, { useEffect, useRef, useState } from 'react';
-import type { DropCheck, ProjectDraft } from './contracts';
-import { Icon, value } from './ui';
-import layout from './layout.module.css';
+import type { DropCheck, ProjectDraft } from '../../shared/contracts';
+import { Icon, value } from '../../shared/ui';
+import layout from '../../styles/layout.module.css';
 
 type Shown = DropCheck | { kind: 'checking' } | { kind: 'busy' };
 

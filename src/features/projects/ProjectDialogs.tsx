@@ -1,10 +1,10 @@
-import { t } from './i18n';
-import { api } from './tauri-bridge';
+import { t } from '../../i18n';
+import { api } from '../../shared/tauri-bridge';
 import React, { useEffect, useState } from 'react';
-import type { Asset, CoverChoice, Preview, Project } from './contracts';
-import { Modal, value } from './ui';
-import { Thumbnail } from './Thumbnail';
-import common from './workbench.module.css';
+import type { Asset, CoverChoice, Preview, Project } from '../../shared/contracts';
+import { Modal, value } from '../../shared/ui';
+import { Thumbnail } from '../browse/Thumbnail';
+import common from '../../styles/common.module.css';
 
 export function AssetPicker({
   assets,
