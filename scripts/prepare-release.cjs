@@ -39,7 +39,7 @@ async function main() {
     ['docs/user/README.zh-CN.md', 'docs/user/README.zh-CN.md'],
     ['docs/user/README.ja.md', 'docs/user/README.ja.md'],
     ['docs/user/README.zh-TW.md', 'docs/user/README.zh-TW.md'],
-    [`docs/UPDATE_${version}.md`, `docs/UPDATE_${version}.md`],
+    [`docs/updates/UPDATE_${version}.md`, `docs/updates/UPDATE_${version}.md`],
     ['resources/icon.png', 'resources/icon.png'],
   ])
     await copy(source, path.join(documentation, name));
@@ -54,7 +54,7 @@ async function main() {
     // Development documentation is intentionally omitted from the user distribution.
     await fs.writeFile(
       target,
-      body.replace(/\s*·\s*\[[^\]]+\]\([^)]*development\/INDEX\.md\)/g, ''),
+      body.replace(/\s*·\s*\[[^\]]+\]\((?:\.\.\/|docs\/)README\.md\)/g, ''),
     );
   }
 
