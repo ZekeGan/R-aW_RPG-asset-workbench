@@ -46,7 +46,8 @@ const readmes = [
   'docs/user/README.zh-CN.md',
   'docs/user/README.ja.md',
 ];
-for (const f of ['LICENSE', ...readmes, `docs/updates/UPDATE_${version}.md`, 'resources/icon.png'])
+const guides = ['docs/user/GUIDE.en.md', 'docs/user/GUIDE.zh-TW.md', 'docs/user/GUIDE.zh-CN.md', 'docs/user/GUIDE.ja.md'];
+for (const f of ['LICENSE', ...readmes, ...guides, `docs/updates/UPDATE_${version}.md`, 'resources/icon.png'])
   await copyDoc(f);
 for (const f of readmes) {
   const body = await readFile(join(docs, f), 'utf8');
