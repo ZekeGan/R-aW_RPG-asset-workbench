@@ -11,13 +11,36 @@ import { mkdir, mkdtemp, readFile, rm, writeFile, appendFile } from 'node:fs/pro
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Page } from 'playwright-core';
-import sharp from 'sharp';
+import { crc32, deflateSync } from 'node:zlib';
 
 const exe = resolve('target/debug/RPG Asset Workbench.exe');
 const port = 9345;
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
-const image = (r: number, g: number, b: number) =>
-  sharp({ create: { width: 12, height: 8, channels: 4, background: { r, g, b, alpha: 1 } } }).png().toBuffer();
+/** A solid 12×8 RGBA PNG, encoded by hand so the test needs no image library. */
+function image(r: number, g: number, b: number) {
+  const width = 12,
+    height = 8;
+  const chunk = (type: string, data: Buffer) => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc32(body), body.length + 4);
+    return out;
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, 0], 8); // 8-bit RGBA, no interlace
+  const row = Buffer.from([0, ...Array.from({ length: width }, () => [r, g, b, 255]).flat()]);
+  const pixels = Buffer.concat(Array.from({ length: height }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(pixels)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 
 if (!existsSync(exe)) {
   console.error(`Missing ${exe}. Build it first: npm run build:debug`);
@@ -31,8 +54,8 @@ const game = join(root, 'game'),
 for (const d of ['js', 'data', 'img/pictures']) await mkdir(join(game, d), { recursive: true });
 await writeFile(join(game, 'js/rmmz_core.js'), "Utils.RPGMAKER_NAME = 'MZ';");
 await writeFile(join(game, 'data/System.json'), JSON.stringify({ gameTitle: 'UI 測試遊戲' }));
-await writeFile(join(game, 'img/pictures/a.png'), await image(255, 0, 0));
-await writeFile(replacement, await image(0, 255, 0));
+await writeFile(join(game, 'img/pictures/a.png'), image(255, 0, 0));
+await writeFile(replacement, image(0, 255, 0));
 await writeFile(answers, '');
 /** Queue the answer for the next native dialog. */
 const answer = (line: string) => appendFile(answers, line + '\n');

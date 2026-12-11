@@ -1,6 +1,6 @@
 # 開發與 AI 接手入口
 
-使用者操作見 [README（預設英文）](../README.md)，繁中／簡中／日文由該頁互連，位於 docs/user。這裡是工程文件入口，目錄分工見文末；目前程式版號 0.7.0（Tauri 版：React 介面＋Rust 核心，見 [程式架構](architecture/ARCHITECTURE.md)；驗收見 [驗收清單](releasing/TAURI_ACCEPTANCE.md)），正在準備發行，尚未發布 1.0。各版摘要見 [版本索引](CHANGELOG.md)。
+使用者操作見 [README（預設英文）](../README.md)，繁中／簡中／日文由該頁互連，位於 docs/user。這裡是工程文件入口，目錄分工見文末；目前程式版號 0.7.1（Tauri 版：React 介面＋Rust 核心，見 [程式架構](architecture/ARCHITECTURE.md)；驗收見 [驗收清單](releasing/TAURI_ACCEPTANCE.md)），正在準備發行，尚未發布 1.0。各版摘要見 [版本索引](CHANGELOG.md)。
 
 ## 快速路徑（一般開發）
 
