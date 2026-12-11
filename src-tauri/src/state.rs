@@ -35,6 +35,28 @@ pub const BUSY: &str = "另有操作正在執行，請稍候";
 /// package never orphans data; the Electron shell pins the same folder.
 pub const DATA_FOLDER: &str = "rpg-image-tool-poc";
 
+/// Shown when another copy already uses the data folder. Startup comes before the renderer
+/// sends its locale, so the text carries all four languages.
+pub const ALREADY_RUNNING: &str = "R-aW 已在執行，請使用已開啟的視窗。\nR-aW 已在运行，请使用已打开的窗口。\nR-aW is already running. Please use the open window.\nR-aW は既に起動しています。開いているウィンドウを使用してください。";
+
+/// One running copy per data folder: two copies writing the same catalog could interleave
+/// operations and backups. Returns `None` when another process holds the lock. The lock lives
+/// as long as the returned file, and the system releases it when the process ends, even after
+/// a crash, so a stale lock never blocks the next start.
+pub fn lock_data(data: &Path) -> Result<Option<std::fs::File>> {
+    std::fs::create_dir_all(data)?;
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(data.join("instance.lock"))?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(None),
+        Err(std::fs::TryLockError::Error(e)) => Err(e.into()),
+    }
+}
+
 /// A replacement image staged on the detail page, waiting for confirmation.
 pub struct Replacement {
     pub asset_id: String,
@@ -368,4 +390,20 @@ where
 
 pub fn invalid(message: &str) -> Error {
     rule(message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn data_folder_lock_admits_one_holder_and_frees_on_drop() {
+        let dir = std::env::temp_dir().join(format!("raw-lock-{}", raw_core::new_id()));
+        let first = lock_data(&dir).unwrap();
+        assert!(first.is_some());
+        assert!(lock_data(&dir).unwrap().is_none(), "a second holder is refused");
+        drop(first);
+        assert!(lock_data(&dir).unwrap().is_some(), "free again once the holder is gone");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -57,7 +57,7 @@ npm run tauri:build
 | 2 | `projects`、`groups`：資料表讀寫、`serde` 結構 | 完成（0.6.0-rust.2） |
 | 3 | `catalog`、`versions`、`operations`：掃描、版本、套用／還原與中斷恢復 | 完成（0.6.0-rust.3） |
 | 4 | `write-guard`、`project-drafts`、`batch`、`exporter` | 完成（0.6.0-rust.4） |
-| 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖 | 完成（0.6.0-rust.5）；介面操作驗收（[清單](../releasing/TAURI_ACCEPTANCE.md)）、打包、授權清單未完成 |
+| 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖 | 完成（0.6.0-rust.5）；打包（`pack:tauri`）與授權清單 0.6.0-rust.13 完成；介面操作驗收（[清單](../releasing/TAURI_ACCEPTANCE.md)）未完成 |
 
 每階段都以對應的 vitest 測試為標準答案改寫成 `cargo test`，並盡量用共用 fixture 讓兩邊對答案。
 
@@ -123,4 +123,5 @@ npx vitest run tests/rust-parity.test.ts
 - 拖放：Tauri 給的是原生路徑而不是 DOM 事件；bridge 在游標下的元素重新發出 dragenter／dragover／drop，帶上記住路徑的佔位 `File`，元件不必修改。
 - 縮圖已在框內的圖片直接用原檔，不重新編碼；超過時以 Lanczos3 縮到 1200×800 內。
 - debug 版設定 `RAW_TEST_DIALOGS` 時，原生對話框改讀腳本檔的答案（`scripted.rs`，`#[cfg(debug_assertions)]`）；release 版編譯成永遠回 `None` 的空函式。
-- 尚未移植單一執行個體鎖（需要另一個 plugin），也未移植 Electron 的導覽封鎖與權限拒絕（Tauri 預設不開放導覽到外部，CSP 限制來源）。
+- 單一執行個體：Electron 用 `requestSingleInstanceLock` 並把焦點交給已開的視窗；Tauri 版（0.6.0-rust.13）改鎖資料夾裡的 `instance.lock`（標準函式庫的檔案鎖，不加依賴），第二個程序顯示四語提示後結束，不會把焦點移過去。鎖的是資料夾而不是程式，所以測試用 `RAW_DATA_DIR` 的程序不受正式程序影響；程序結束（含當掉）系統就釋放。Electron 與 Tauri 兩版彼此不互鎖，不要同時開啟。
+- 尚未移植 Electron 的導覽封鎖與權限拒絕（Tauri 預設不開放導覽到外部，CSP 限制來源）。

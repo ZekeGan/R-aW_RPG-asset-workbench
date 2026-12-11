@@ -1,6 +1,6 @@
 {
   "name": "R-aW-rpg-asset-workbench",
-  "version": "0.6.0-rust.12",
+  "version": "0.6.0-rust.13",
   "private": true,
   "description": "R-aW — RPG Asset Workbench, an image asset manager for RPG Maker MV/MZ",
   "main": "out/main/index.js",
@@ -21,6 +21,7 @@
     "tauri:ui:build": "vite build --config vite.tauri.config.mts",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build --no-bundle",
+    "pack:tauri": "npm run tauri:build && node scripts/pack-tauri.mjs",
     "test:tauri": "node tests/tauri-ui.mts",
     "check": "tsc --noEmit && node scripts/check-layers.mjs && node scripts/check-version.mjs",
     "hooks": "git config core.hooksPath .githooks"

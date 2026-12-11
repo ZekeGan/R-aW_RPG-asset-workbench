@@ -12,6 +12,10 @@ use state::{DATA_FOLDER, Shared, StorageCloseChoice};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::{Manager, WindowEvent};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+
+/// Holds the data-folder lock (see `state::lock_data`) for the life of the app.
+struct InstanceLock(#[allow(dead_code)] std::fs::File);
 
 /// Closing never interrupts a write; a storage failure must be retried or discarded first.
 fn guard_close(shared: &Arc<Shared>, window: &tauri::Window, api: &tauri::CloseRequestApi) {
@@ -74,9 +78,22 @@ fn main() {
                 Some(dir) => std::path::PathBuf::from(dir),
                 None => app.path().data_dir()?.join(DATA_FOLDER),
             };
+            // The window starts hidden (tauri.conf.json) and is shown only once this copy owns
+            // the data folder; a second copy tells the user and quits without touching it.
+            let Some(lock) = state::lock_data(&data)? else {
+                let handle = app.handle().clone();
+                app.dialog()
+                    .message(state::ALREADY_RUNNING)
+                    .title("R-aW")
+                    .kind(MessageDialogKind::Info)
+                    .show(move |_| handle.exit(0));
+                return Ok(());
+            };
+            app.manage(InstanceLock(lock));
             let shared = Shared::open(app.handle(), &data)?;
             app.manage(Arc::clone(&shared));
             if let Some(window) = app.get_webview_window("main") {
+                window.show()?;
                 let (s, w) = (shared, window.as_ref().window());
                 window.on_window_event(move |event| {
                     if let WindowEvent::CloseRequested { api, .. } = event {

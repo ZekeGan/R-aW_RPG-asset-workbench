@@ -142,6 +142,19 @@ $env:RAW_DATA_DIR = "$env:TEMP\raw-legacy"
 | 11.2 | 開啟各專案 | 縮圖、版本、選用與部署狀態都和 Electron 版一致 | |
 | 11.3 | 對其中一個專案做一次匯入 | 正常（不必套用到遊戲） | |
 
+## 12. 打包版與單一執行個體
+
+先執行 `npm run pack:tauri`，產生 `release\R-aW_RPG-asset-workbench-<版號>-tauri-win-x64.zip` 與同名 `.sha256`。
+
+| # | 操作 | 預期 | 結果 |
+| --- | --- | --- | --- |
+| 12.1 | 用 `Get-FileHash -Algorithm SHA256 <zip>` 對照 `.sha256` | 一致 | |
+| 12.2 | 解壓到新資料夾，看 `Documentation` | 四語 README、LICENSE、當版 UPDATE、THIRD_PARTY_NOTICES.md 與 third-party 資料夾都在；README 沒有開發文件連結 | |
+| 12.3 | 用第 0 節的暫存資料夾方式啟動解壓出的 EXE | 正常開啟，可完成第 2 節 | |
+| 12.4 | 第一個還開著時再啟動一次 | 不出現第二個主視窗，只跳出四語提示「R-aW 已在執行」；按確定後第二個程序結束，第一個不受影響 | |
+| 12.5 | 用工作管理員強制結束後再啟動 | 正常開啟，不會一直顯示「已在執行」 | |
+| 12.6 | 在乾淨的 Windows（沒有開發工具）解壓並啟動 | 能開啟；若缺 WebView2，記下錯誤畫面 | |
+
 ## 目前無法手動驗收的項目
 
 以下由自動測試涵蓋，手動驗收暫不要求：
