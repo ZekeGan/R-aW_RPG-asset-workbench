@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { getLocale, isLocale, t } from './i18n';
+import { getLocale, isLocale, t } from '../i18n';
 import { api } from './tauri-bridge';
 import { Icon, value } from './ui';
-import common from './workbench.module.css';
+import common from '../styles/common.module.css';
 export function LocaleSelect() {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');

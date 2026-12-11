@@ -1,10 +1,10 @@
-import { t } from './i18n';
-import { api } from './tauri-bridge';
+import { t } from '../../i18n';
+import { api } from '../../shared/tauri-bridge';
 import React, { useEffect, useState } from 'react';
-import type { Asset, OperationRecord, Project, VersionState } from './contracts';
-import { Icon, Modal, value, usePreview } from './ui';
-import common from './workbench.module.css';
-import layout from './layout.module.css';
+import type { Asset, OperationRecord, Project, VersionState } from '../../shared/contracts';
+import { Icon, Modal, value, usePreview } from '../../shared/ui';
+import common from '../../styles/common.module.css';
+import layout from '../../styles/layout.module.css';
 
 export const operationLabels: Record<string, string> = {
   committed: t('操作完成'),

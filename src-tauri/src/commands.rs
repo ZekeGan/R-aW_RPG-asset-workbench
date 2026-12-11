@@ -1,4 +1,4 @@
-//! Tauri commands, one per bridge call of `src/tauri-bridge.ts` (the former Electron IPC channels).
+//! Tauri commands, one per bridge call of `src/shared/tauri-bridge.ts` (the former Electron IPC channels).
 //!
 //! Errors are returned as the untranslated Traditional Chinese source text; the renderer
 //! bridge translates them with `t()`.

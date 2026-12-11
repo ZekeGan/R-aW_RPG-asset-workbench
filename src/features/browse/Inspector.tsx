@@ -1,11 +1,11 @@
-import { t, getLocale } from './i18n';
-import { api } from './tauri-bridge';
+import { t, getLocale } from '../../i18n';
+import { api } from '../../shared/tauri-bridge';
 import React, { useEffect, useState } from 'react';
-import type { Asset, ImportDraft, VersionState } from './contracts';
-import { Icon, Modal, value, usePreview, type ToastState } from './ui';
+import type { Asset, ImportDraft, VersionState } from '../../shared/contracts';
+import { Icon, Modal, value, usePreview, type ToastState } from '../../shared/ui';
 import { Thumbnail } from './Thumbnail';
-import common from './workbench.module.css';
-import layout from './layout.module.css';
+import common from '../../styles/common.module.css';
+import layout from '../../styles/layout.module.css';
 
 export type Background = 'checker' | 'white' | 'black' | 'custom';
 type Mode = 'side' | 'slider' | 'flip';

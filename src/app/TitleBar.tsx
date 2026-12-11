@@ -1,9 +1,9 @@
-import { t } from './i18n';
-import { api } from './tauri-bridge';
+import { t } from '../i18n';
+import { api } from '../shared/tauri-bridge';
 import React, { useEffect, useState } from 'react';
-import { Icon } from './ui';
-import { version as appVersion } from '../package.json';
-import layout from './layout.module.css';
+import { Icon } from '../shared/ui';
+import { version as appVersion } from '../../package.json';
+import layout from '../styles/layout.module.css';
 /**
  * The frameless window's title bar. Empty space and plain text drag the window and a double
  * click maximizes it (`data-tauri-drag-region`); buttons and inputs inside do not drag. The

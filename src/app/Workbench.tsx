@@ -1,5 +1,5 @@
-import { t, getLocale } from './i18n';
-import { api } from './tauri-bridge';
+import { t, getLocale } from '../i18n';
+import { api } from '../shared/tauri-bridge';
 import React, { useEffect, useRef, useState } from 'react';
 import type {
   Asset,
@@ -13,20 +13,20 @@ import type {
   VersionState,
   ImportDraft,
   Preview,
-} from './contracts';
-import common from './workbench.module.css';
-import layout from './layout.module.css';
-import { BatchPanel } from './BatchPanel';
-import { Icon, Modal, ImageViewer, Menu, Toast, value, type ToastState } from './ui';
-import { UploadDialog } from './UploadDialog';
-import { LocaleSelect } from './LocaleSelect';
-import { Thumbnail } from './Thumbnail';
-import { AssetPicker, ProjectSettings, DeleteProject } from './ProjectDialogs';
-import { ProjectDrop } from './ProjectDrop';
-import { Sidebar } from './Sidebar';
+} from '../shared/contracts';
+import common from '../styles/common.module.css';
+import layout from '../styles/layout.module.css';
+import { BatchPanel } from '../features/import/BatchPanel';
+import { Icon, Modal, ImageViewer, Menu, Toast, value, type ToastState } from '../shared/ui';
+import { UploadDialog } from '../features/import/UploadDialog';
+import { LocaleSelect } from '../shared/LocaleSelect';
+import { Thumbnail } from '../features/browse/Thumbnail';
+import { AssetPicker, ProjectSettings, DeleteProject } from '../features/projects/ProjectDialogs';
+import { ProjectDrop } from '../features/projects/ProjectDrop';
+import { Sidebar } from '../features/browse/Sidebar';
 import { TitleBar } from './TitleBar';
-import { Inspector, type Background } from './Inspector';
-import { ApplySheet, unfinished } from './ApplySheet';
+import { Inspector, type Background } from '../features/browse/Inspector';
+import { ApplySheet, unfinished } from '../features/apply/ApplySheet';
 function ProjectCover({ project }: { project: Project }) {
   const [src, setSrc] = useState('');
   useEffect(() => {

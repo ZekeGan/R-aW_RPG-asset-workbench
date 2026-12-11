@@ -1,11 +1,11 @@
-import { t } from './i18n';
+import { t } from '../i18n';
 import { api } from './tauri-bridge';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Preview, Result } from './contracts';
 import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache';
-import common from './workbench.module.css';
-import layout from './layout.module.css';
+import common from '../styles/common.module.css';
+import layout from '../styles/layout.module.css';
 export function value<T>(r: Result<T>): T {
   if (!r.ok) throw Error(r.error);
   return r.value;

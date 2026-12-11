@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.7.21 | 2026-12-12 | src/ 依功能分資料夾（app、features、shared、styles），只搬檔案與改 import，行為不變 | [UPDATE](updates/UPDATE_0.7.21.md) |
 | 0.7.20 | 2026-12-12 | 元件裡的 CSS 模組名字 s／l 改成 common／layout，刪除沒人引用的 style.module.css；只改名字，行為不變 | [UPDATE](updates/UPDATE_0.7.20.md) |
 | 0.7.19 | 2026-12-12 | 前端呼叫後端改用 import { api }，不再掛在全域 window；只改寫法，行為不變 | [UPDATE](updates/UPDATE_0.7.19.md) |
 | 0.7.18 | 2026-12-12 | 新增 oxlint（React hooks 規則）：rules-of-hooks 違反會擋提交，其餘 18 條警告留待拆分 Workbench；只改工具設定 | [UPDATE](updates/UPDATE_0.7.18.md) |

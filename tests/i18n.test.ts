@@ -41,8 +41,9 @@ it('every translation has matching placeholder indexes and nonempty text', () =>
   }
 });
 it('all static translation calls in the shipped UI have dictionary entries', () => {
-  const files = readdirSync('src')
-    .filter((f) => /\.tsx?$/.test(f))
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' })
+    .map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => /\.tsx?$/.test(f) && !f.startsWith('i18n/'))
     .map((f) => 'src/' + f);
   const missing = new Set<string>();
   for (const file of files) {
