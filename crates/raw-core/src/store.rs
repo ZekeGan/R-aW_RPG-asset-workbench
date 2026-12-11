@@ -7,10 +7,27 @@ use crate::error::{Result, bail};
 use rusqlite::Connection;
 use std::path::Path;
 
-/// Layout version stored in `PRAGMA user_version`. The Electron version wrote 1 as well.
-pub const SCHEMA_VERSION: i64 = 1;
+/// Newest layout this build reads (`PRAGMA user_version`). The Electron version wrote 1.
+/// Opening never upgrades a file: version 2 (the "Recently deleted" table) is written only
+/// when a project is first moved there, see [`enable_trash`], so saved data stays byte-for-byte
+/// unchanged until a feature needs it, and older builds then refuse the file instead of
+/// misreading a `trashed` project.
+pub const SCHEMA_VERSION: i64 = 2;
 const SCHEMA_V1: &str = include_str!("../sql/schema_v1.sql");
+const SCHEMA_V2: &str = include_str!("../sql/schema_v2.sql");
 
+/// Create the version 2 table and mark the file as version 2. Call inside the transaction
+/// that first uses it.
+pub fn enable_trash(conn: &Connection) -> Result<()> {
+    conn.execute_batch(SCHEMA_V2)?;
+    conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
+    Ok(())
+}
+
+/// Whether a table exists (version 1 files lack the version 2 tables).
+pub fn has_table(conn: &Connection, name: &str) -> Result<bool> {
+    Ok(conn.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name=?)", [name], |r| r.get(0))?)
+}
 /// An open catalog database with verified durability settings.
 pub struct Store {
     pub conn: Connection,
@@ -62,8 +79,8 @@ impl Store {
         // dropped without `commit()`, e.g. when `?` returns early.
         let tx = self.conn.unchecked_transaction()?;
         tx.execute_batch(SCHEMA_V1)?;
-        if version < SCHEMA_VERSION {
-            tx.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION}"))?;
+        if version < 1 {
+            tx.execute_batch("PRAGMA user_version = 1")?;
         }
         tx.commit()?;
         Ok(())
@@ -89,7 +106,7 @@ mod tests {
         let path = t.0.join("catalog.sqlite");
         {
             let store = Store::open(&path).unwrap();
-            assert_eq!(store.user_version().unwrap(), SCHEMA_VERSION);
+            assert_eq!(store.user_version().unwrap(), 1);
             assert_eq!(
                 store.settings().unwrap(),
                 Settings { journal: "wal".into(), synchronous: 2, foreign_keys: 1 }
@@ -120,9 +137,12 @@ mod tests {
             .unwrap();
         let store = Store::open(&legacy).unwrap();
         assert!(tables(&store).contains(&"groups".to_string()));
+        // Opening does not upgrade: the version 2 table appears only when first used.
+        assert!(!tables(&store).contains(&"project_trash".to_string()));
+        assert_eq!(store.user_version().unwrap(), 1);
 
         let newer = t.0.join("newer.sqlite");
-        Connection::open(&newer).unwrap().execute_batch("PRAGMA user_version = 2").unwrap();
+        Connection::open(&newer).unwrap().execute_batch("PRAGMA user_version = 3").unwrap();
         let err = Store::open(&newer).err().unwrap();
         assert_eq!(err.to_string(), "資料庫版本較新，請使用相符版本的工具");
     }

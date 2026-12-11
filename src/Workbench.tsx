@@ -7,6 +7,7 @@ import type {
   Group,
   Project,
   ProjectDraft,
+  TrashedProject,
   ScanProgress,
   ScanPlan,
   VersionState,
@@ -101,7 +102,9 @@ function ScanMeter({ progress }: { progress: ScanProgress }) {
       </small>
     </div>
   );
-}/** Window width, for collapsing title-bar controls in the order DESIGN.md gives. */
+}const megabytes = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+/** Window width, for collapsing title-bar controls in the order DESIGN.md gives. */
 function useWidth() {
   const [width, setWidth] = useState(window.innerWidth);
   useEffect(() => {
@@ -118,9 +121,10 @@ const typing = (target: EventTarget | null) =>
 export default function Workbench() {
   const [large, setLarge] = useState<Preview | null>(null),
     [upload, setUpload] = useState<{ asset: Asset; draft: ImportDraft } | null>(null),
-    [deleting, setDeleting] = useState<Project | null>(null),
+    [deleting, setDeleting] = useState<Pick<Project, 'id' | 'name' | 'root'> | null>(null),
     [addingAssets, setAddingAssets] = useState(false),
-    [toast, setToast] = useState<ToastState | null>(null);
+    [toast, setToast] = useState<ToastState | null>(null),
+    [trashed, setTrashed] = useState<TrashedProject[]>([]);
   const [storage, setStorage] = useState<{ blocked: boolean; error: string | null }>({
     blocked: false,
     error: null,
@@ -236,7 +240,33 @@ export default function Workbench() {
       batchInMenu: width < 700,
     };
   async function refresh() {
-    setProjects(value(await window.catalog.projects()));
+    const [p, tr] = await Promise.all([window.catalog.projects(), window.manager.trashed()]);
+    setProjects(value(p));
+    setTrashed(value(tr));
+  }
+  /** Delete = move to "Recently deleted", undoable from the toast. */
+  async function trash(p: Project) {
+    try {
+      value(await window.manager.trashProject(p.id));
+      await refresh();
+      setToast({
+        text: t('已將「{0}」移到最近刪除', [p.name]),
+        undo: async () => {
+          value(await window.manager.restoreProject(p.id));
+          await refresh();
+        },
+      });
+    } catch (e) {
+      showError(e);
+    }
+  }
+  async function restore(id: string) {
+    try {
+      value(await window.manager.restoreProject(id));
+      await refresh();
+    } catch (e) {
+      showError(e);
+    }
   }
   async function refreshData(id = project?.id) {
     if (!id) return;
@@ -825,7 +855,7 @@ export default function Workbench() {
                   <button
                     className={s.danger}
                     disabled={busy || storage.blocked}
-                    onClick={() => setDeleting(p)}
+                    onClick={() => (p.status === 'deleting' ? setDeleting(p) : void trash(p))}
                   >
                     {p.status === 'deleting' ? t('重試刪除') : t('刪除專案')}
                   </button>
@@ -839,7 +869,39 @@ export default function Workbench() {
               <span>{t('把遊戲資料夾拖到這裡，或按「建立專案」')}</span>
             </div>
           )}
-        </main>
+          {trashed.length > 0 && (
+            <details className={l.trash}>
+              <summary>
+                <Icon name="chevronRight" size={14} />
+                {t('最近刪除（{0}）', [trashed.length])}
+              </summary>
+              <p className={l.trashNote}>{t('保留 30 天，之後自動永久刪除。遊戲不受影響。')}</p>
+              {trashed.map((p) => (
+                <div className={l.trashRow} key={p.id}>
+                  <div>
+                    <strong>{p.name}</strong>
+                    <small title={p.root}>
+                      {t('{0} 刪除 · 剩 {1} 天 · {2}', [
+                        new Date(p.deleted).toLocaleDateString(getLocale()),
+                        Math.max(0, Math.ceil((Date.parse(p.purge) - Date.now()) / 86_400_000)),
+                        megabytes(p.bytes),
+                      ])}
+                    </small>
+                  </div>
+                  <button disabled={busy || storage.blocked} onClick={() => void restore(p.id)}>
+                    {t('還原')}
+                  </button>
+                  <button
+                    className={s.danger}
+                    disabled={busy || storage.blocked}
+                    onClick={() => setDeleting(p)}
+                  >
+                    {t('永久刪除')}
+                  </button>
+                </div>
+              ))}
+            </details>
+          )}        </main>
       ) : (
         <div
           className={l.workspace}

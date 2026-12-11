@@ -145,6 +145,8 @@ impl Shared {
             replacements: HashMap::new(),
             covers: HashMap::new(),
         };
+        // Projects 30 days in "Recently deleted" are purged now; failures wait for next start.
+        core.projects().purge_expired();
         Ok(Arc::new(Shared {
             core: Mutex::new(core),
             scan: control,

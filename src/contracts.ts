@@ -45,10 +45,20 @@ export interface ProjectDraft {
 export type DropCheck =
   | { kind: 'game'; name: string; engine: 'MV' | 'MZ'; root: string }
   | { kind: 'existing'; id: string; name: string }
+  | { kind: 'trashed'; name: string }
   | { kind: 'notGame' }
   | { kind: 'images' }
   | { kind: 'many' }
   | { kind: 'unreadable'; error: string };
+/** A project in "Recently deleted" (raw-core `TrashedProject`). */
+export interface TrashedProject {
+  id: string;
+  name: string;
+  root: string;
+  deleted: string;
+  purge: string;
+  bytes: number;
+}
 export interface CatalogBridge {
   availability: (id: string) => Promise<Result<{ online: boolean; error: string | null }>>;
   scanPlan: (id: string) => Promise<Result<ScanPlan>>;
@@ -155,6 +165,10 @@ export interface ManagerBridge {
   chooseCover: (projectId: string) => Promise<Result<{ token: string; preview: Preview } | null>>;
   discardCover: () => Promise<Result<void>>;
   saveProject: (projectId: string, name: string, cover: CoverChoice) => Promise<Result<Project>>;
+  /** Move to "Recently deleted"; `restoreProject` brings it back. */
+  trashProject: (id: string) => Promise<Result<void>>;
+  restoreProject: (id: string) => Promise<Result<Project>>;
+  trashed: () => Promise<Result<TrashedProject[]>>;
   deleteProject: (
     projectId: string,
     confirmed: boolean,

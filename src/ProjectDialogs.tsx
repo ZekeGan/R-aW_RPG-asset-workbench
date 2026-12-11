@@ -260,7 +260,8 @@ export function DeleteProject({
   close,
   deleted,
 }: {
-  project: Project;
+  /** A listed project being retried, or one in "Recently deleted". */
+  project: Pick<Project, 'id' | 'name' | 'root'>;
   close: () => void;
   deleted: () => void;
 }) {

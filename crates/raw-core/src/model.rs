@@ -42,6 +42,8 @@ pub enum ProjectStatus {
     Ready,
     /// Permanent deletion started but did not finish; can be retried.
     Deleting,
+    /// In "Recently deleted" (`project_trash`): read-only until restored or purged.
+    Trashed,
 }
 
 impl ProjectStatus {
@@ -54,6 +56,7 @@ impl ProjectStatus {
             ProjectStatus::Warnings => "warnings",
             ProjectStatus::Ready => "ready",
             ProjectStatus::Deleting => "deleting",
+            ProjectStatus::Trashed => "trashed",
         }
     }
     /// A completed scan; only these projects may be applied to the game.
@@ -79,6 +82,7 @@ impl FromStr for ProjectStatus {
             "warnings" => ProjectStatus::Warnings,
             "ready" => ProjectStatus::Ready,
             "deleting" => ProjectStatus::Deleting,
+            "trashed" => ProjectStatus::Trashed,
             other => bail!("未知的專案狀態：{other}"),
         })
     }

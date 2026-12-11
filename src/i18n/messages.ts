@@ -276,6 +276,12 @@ const rows = String.raw`
 {0} / {1} 張|{0} / {1} images|{0} / {1} 枚
 正在列出圖片…|Listing images…|画像を一覧中…
 注意 {0} 張|{0} need attention|要確認 {0} 枚
+這個遊戲在最近刪除裡|This game is in Recently deleted|このゲームは「最近削除した項目」にあります
+請先在首頁還原「{0}」或永久刪除|Restore “{0}” on the project list or delete it permanently first|プロジェクト一覧で「{0}」を復元するか、完全に削除してください
+已將「{0}」移到最近刪除|Moved “{0}” to Recently deleted|「{0}」を最近削除した項目に移動しました
+最近刪除（{0}）|Recently deleted ({0})|最近削除した項目（{0}）
+保留 30 天，之後自動永久刪除。遊戲不受影響。|Kept for 30 days, then deleted permanently. Games are not affected.|30 日間保持され、その後完全に削除されます。ゲームには影響しません。
+{0} 刪除 · 剩 {1} 天 · {2}|Deleted {0} · {1} days left · {2}|{0} に削除 · 残り {1} 日 · {2}
 把遊戲資料夾拖到這裡，或按「建立專案」|Drop a game folder here, or press “Create project”|ゲームフォルダーをここにドロップするか、「プロジェクトを作成」を押してください
 重新連結|Relink|再リンク
 第一次掃描沒有完成，請刪除專案後重新建立|The first scan did not finish. Delete the project and create it again.|最初のスキャンが完了していません。プロジェクトを削除して作り直してください。

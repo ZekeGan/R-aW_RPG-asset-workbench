@@ -6,7 +6,7 @@
 
 use crate::detect::{GameInfo, NOT_A_GAME, detect_game};
 use crate::error::{Result, bail};
-use crate::model::Engine;
+use crate::model::{Engine, ProjectStatus};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -23,6 +23,8 @@ pub enum DropCheck {
     Game { name: String, engine: Engine, root: String },
     /// A game that already has a project: dropping it opens that project.
     Existing { id: String, name: String },
+    /// A game whose project is in "Recently deleted": restore or purge it first.
+    Trashed { name: String },
     NotGame,
     Images,
     Many,
@@ -64,13 +66,14 @@ pub fn check_drop(conn: &Connection, paths: &[String]) -> Result<DropCheck> {
         Err(e) => return Ok(DropCheck::Unreadable { error: e.to_string() }),
     };
     let root = game.root_string();
-    let existing: Option<(String, String)> = rusqlite::OptionalExtension::optional(conn.query_row(
-        "SELECT id, name FROM projects WHERE root_key=?",
+    let existing: Option<(String, String, ProjectStatus)> = rusqlite::OptionalExtension::optional(conn.query_row(
+        "SELECT id, name, status FROM projects WHERE root_key=?",
         [crate::scan::root_key(&root)],
-        |r| Ok((r.get(0)?, r.get(1)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     ))?;
     Ok(match existing {
-        Some((id, name)) => DropCheck::Existing { id, name },
+        Some((_, name, ProjectStatus::Trashed)) => DropCheck::Trashed { name },
+        Some((id, name, _)) => DropCheck::Existing { id, name },
         None => DropCheck::Game { name: game.name, engine: game.engine, root },
     })
 }
@@ -170,7 +173,11 @@ mod tests {
         assert_eq!(check(&w, &[&g, &other]), DropCheck::Many);
         assert!(matches!(check(&w, &[&w.dir.0.join("missing")]), DropCheck::Unreadable { .. }));
         let project = w.scanner().create(&g, "Mine", true).unwrap();
-        assert_eq!(check(&w, &[&g]), DropCheck::Existing { id: project.id, name: "Mine".into() });
+        assert_eq!(check(&w, &[&g]), DropCheck::Existing { id: project.id.clone(), name: "Mine".into() });
+        // A project in "Recently deleted" still holds its game.
+        crate::projects::Projects::new(&w.store, &w.data).trash(&project.id).unwrap();
+        assert_eq!(check(&w, &[&g]), DropCheck::Trashed { name: "Mine".into() });
+        assert!(w.scanner().create(&g, "", true).unwrap_err().to_string().contains("最近刪除"));
     }
 
     #[test]
