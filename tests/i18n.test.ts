@@ -1,7 +1,7 @@
 import { it, expect, afterEach } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { t, setLocale, messages, isLocale } from '../src/i18n';
-import { simplify } from '../src/i18n/messages';
+import { simplify, messages as uiMessages } from '../src/i18n/messages';
 afterEach(() => setLocale('zh-Hant'));
 it('translates all four locales while preserving user data in placeholders', () => {
   for (const locale of ['zh-Hant', 'zh-Hans', 'en', 'ja'] as const) {
@@ -53,6 +53,31 @@ it('all static translation calls in the shipped UI have dictionary entries', () 
     }
   }
   expect([...missing]).toEqual([]);
+});
+it('every interface translation is still used somewhere', () => {
+  // Interface texts live in messages.ts; Rust-side texts (error-messages.ts) have their own check.
+  const sources = (dir: string, ext: RegExp): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? e.name === 'i18n'
+          ? []
+          : sources(`${dir}/${e.name}`, ext)
+        : ext.test(e.name)
+          ? [readFileSync(`${dir}/${e.name}`, 'utf8')]
+          : [],
+    );
+  const code = [
+    ...sources('src', /\.tsx?$/),
+    ...sources('src-tauri/src', /\.rs$/),
+    ...sources('crates/raw-core/src', /\.rs$/),
+  ].join('\n');
+  // t() trims, so a source literal may carry spaces around the key (t(' · 遊戲中')).
+  const literal = (key: string) =>
+    key.replaceAll('\n', '\\n').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const unused = Object.keys(uiMessages).filter(
+    (key) => !new RegExp(`['"]\\s*${literal(key)}\\s*['"]`).test(code),
+  );
+  expect(unused).toEqual([]);
 });
 it('simplified terminology uses user-facing regional vocabulary', () => {
   expect(simplify('專案檔案匯入匯出記憶體')).toBe('项目文件导入导出内存');

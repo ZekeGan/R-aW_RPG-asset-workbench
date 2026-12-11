@@ -11,6 +11,7 @@
  */
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { getLocale, setLocale, t, type Locale } from './i18n';
 import type {
   CatalogBridge,
@@ -18,6 +19,7 @@ import type {
   OperationBridge,
   Result,
   VersionBridge,
+  WindowBridge,
 } from './contracts';
 
 /** Texts the Rust dialogs show; keys are the Traditional Chinese sources. */
@@ -168,7 +170,18 @@ const manager: ManagerBridge = {
   fullPreview: (id, version) => call('manager_full_preview', { id, version }),
 };
 
+// Closing goes through the same CloseRequested handler as the native button (src-tauri/src/main.rs).
+const appWindow = getCurrentWindow();
+const shell: WindowBridge = {
+  minimize: () => appWindow.minimize(),
+  toggleMaximize: () => appWindow.toggleMaximize(),
+  close: () => appWindow.close(),
+  isMaximized: () => appWindow.isMaximized(),
+  onResized: (listener) => appWindow.onResized(listener),
+};
+
 Object.assign(window, {
+  shell: Object.freeze(shell),
   catalog: Object.freeze(catalog),
   versions: Object.freeze(versions),
   operations: Object.freeze(operations),

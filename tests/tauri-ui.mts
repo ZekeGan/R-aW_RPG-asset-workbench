@@ -89,31 +89,39 @@ try {
   step('home page is empty');
   await page.getByText('尚無遊戲專案').waitFor();
 
+  step('frameless window with its own controls');
+  for (const name of ['最小化', '最大化', '關閉']) await button(name).waitFor();
+
   step('create a project from the fake game');
   await button('＋ 建立專案').click();
   await answer(game);
   await button('選擇資料夾').click();
   await page.getByText('✓ 已辨識 RPG Maker').waitFor();
-  await page.getByLabel('我確認這是未修改的遊戲來源').check();
   await button('建立專案').click();
-  await page.getByText('1 張素材', { exact: true }).waitFor({ timeout: 60000 });
+  const row = page.getByTestId('asset-list').locator('article').first();
+  await row.getByText('a.png', { exact: true }).waitFor({ timeout: 60000 });
 
-  step('upload a replacement image');
-  await button('詳細內容 →').click();
+  step('upload a replacement from the inspector');
+  await row.click();
   await answer(replacement);
   await button('↥ 上傳替換圖片').click();
-  await page.getByText('✓ 圖片規格一致').waitFor();
   await button('確認匯入').click();
-  await page.getByText('V1 · 待套用', { exact: true }).waitFor();
-  await button('← 返回列表').click();
+  await row.getByText('V1 待套用', { exact: true }).waitFor();
 
-  step('apply it to the game');
-  await button(/套用到遊戲/).click();
-  await page.getByLabel('我已確認目標遊戲、圖片差異與寫入範圍').check();
-  await button('↥ 套用全部待套用圖片').click();
-  await page.getByText('操作已完成並保存紀錄').waitFor({ timeout: 60000 });
+  step('apply it from the tray');
+  await button('檢視並套用 →').click();
+  await button('套用 1 張').click();
+  await row.getByText('遊戲中 V1', { exact: true }).waitFor({ timeout: 60000 });
   const written = await readFile(join(game, 'img/pictures/a.png'));
   if (sha(written) !== sha(await readFile(replacement))) throw Error('the game file was not replaced');
+
+  step('switching versions has no dialog and can be undone');
+  await button('換回原圖').click();
+  await row.getByText('原圖 待套用', { exact: true }).waitFor();
+  await button('復原').click();
+  await row.getByText('遊戲中 V1', { exact: true }).waitFor();
+  // RAW_UI_SHOT=<file.png> keeps a screenshot of the workbench for a visual check.
+  if (process.env.RAW_UI_SHOT) await page.screenshot({ path: process.env.RAW_UI_SHOT });
 
   step('dialogs and page errors');
   const log = await readFile(answers + '.log', 'utf8');

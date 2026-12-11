@@ -3,10 +3,12 @@ import React, { useState } from 'react';
 import type { Asset, Group } from './contracts';
 import { Icon } from './ui';
 import s from './workbench.module.css';
+import l from './layout.module.css';
 export function Sidebar({
   projectId,
   assets,
   groups,
+  pending,
   folder,
   group,
   choose,
@@ -15,6 +17,8 @@ export function Sidebar({
   projectId: string;
   assets: Asset[];
   groups: Group[];
+  /** Assets whose selection is not in the game yet, shown as a count beside each folder. */
+  pending: string[];
   folder: string;
   group: string;
   choose: (folder: string, group: string) => void;
@@ -45,6 +49,10 @@ export function Sidebar({
       }),
     ),
   ].sort();
+  const badge = (ids: string[]) => {
+    const n = ids.filter((id) => pending.includes(id)).length;
+    return n ? <span className={l.badge} title={t('{0} 張待套用', [n])}>{n}</span> : null;
+  };
   return (
     <>
       <button
@@ -60,6 +68,7 @@ export function Sidebar({
           <button className={!folder && !group ? s.active : ''} onClick={() => choose('', '')}>
             <Icon name="folder" />
             {t('全部素材')}
+            {badge(assets.map((a) => a.id))}
             <span>{assets.length}</span>
           </button>
           {folders
@@ -94,6 +103,7 @@ export function Sidebar({
                   >
                     <Icon name="folder" />
                     <span className={s.folderName}>{f.split('/').pop()}</span>
+                    {badge(assets.filter((a) => a.path.startsWith(f + '/')).map((a) => a.id))}
                     <small>{assets.filter((a) => a.path.startsWith(f + '/')).length}</small>
                   </button>
                 </div>
@@ -119,6 +129,7 @@ export function Sidebar({
               onClick={() => choose('', g.id)}
             >
               ▱ <span className={s.folderName}>{g.name}</span>
+              {badge(g.assetIds)}
               <small>{g.assetIds.length}</small>
             </button>
           ))}

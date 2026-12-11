@@ -257,7 +257,8 @@ impl BatchImports {
         Ok(Inspection { token: token.into(), checked })
     }
 
-    /// Import every confirmed pairing as one batch; the chosen list is cleared on success.
+    /// Import the confirmed pairings as one batch. On success those files leave the chosen list;
+    /// the others stay, so a partly resolved batch can be finished afterwards.
     pub fn commit(&mut self, versions: &Versions, project_id: &str, items: &[Pairing]) -> Result<()> {
         if items.is_empty() || items.len() > MAX_FILES {
             bail!("批次清單無效");
@@ -285,7 +286,9 @@ impl BatchImports {
             });
         }
         versions.import_batch(&prepared)?;
-        self.clear();
+        for i in items {
+            self.files.remove(&i.token);
+        }
         Ok(())
     }
 }
@@ -445,6 +448,24 @@ mod tests {
         fs::write(input.join(&files[0].path), "modified").unwrap();
         assert!(batch.commit(&v, &p, &pair(&files, None)).is_err());
         for a in &assets {
+            assert_eq!(v.state(&a.id).unwrap().versions.len(), 1);
+        }
+    }
+
+    #[test]
+    fn importing_part_of_a_batch_keeps_the_rest_for_later() {
+        let mut w = Workspace::new();
+        let (p, g) = twins(&mut w);
+        let input = w.dir.0.join("input");
+        copy_dir(&g.join("img"), &input.join("img"));
+        let v = w.versions();
+        let mut batch = BatchImports::default();
+        let files = batch.choose(&v, &p, &input).unwrap();
+        let pairs = pair(&files, None);
+        batch.commit(&v, &p, &pairs[..1]).unwrap();
+        assert_eq!(batch.commit(&v, &p, &pairs[..1]).unwrap_err().to_string(), "批次已過期");
+        batch.commit(&v, &p, &pairs[1..]).unwrap();
+        for a in w.assets(&p) {
             assert_eq!(v.state(&a.id).unwrap().versions.len(), 1);
         }
     }

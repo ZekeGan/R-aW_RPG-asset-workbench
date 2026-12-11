@@ -1,11 +1,23 @@
 import { t } from './i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { ManagerBridge, Preview, Result } from './contracts';
+import type {
+  ManagerBridge,
+  OperationBridge,
+  Preview,
+  Result,
+  VersionBridge,
+  WindowBridge,
+} from './contracts';
+import { cachedPreview, peekPreview, previewKey, type PreviewResult } from './preview-cache';
 import s from './workbench.module.css';
+import l from './layout.module.css';
 declare global {
   interface Window {
     manager: ManagerBridge;
+    versions: VersionBridge;
+    operations: OperationBridge;
+    shell: WindowBridge;
   }
 }
 export function value<T>(r: Result<T>): T {
@@ -173,12 +185,138 @@ export function ImageViewer({ preview, close }: { preview: Preview; close: () =>
     </Modal>
   );
 }
+/** What the toast shows; `undo` makes the action reversible from the toast or with Ctrl+Z. */
+export interface ToastState {
+  text: string;
+  undo?: () => Promise<void>;
+}
+export function Toast({ toast, close }: { toast: ToastState; close: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(close, 8000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  return (
+    <div className={l.toast} role="status">
+      <span>{toast.text}</span>
+      {toast.undo && (
+        <button
+          className={l.toastUndo}
+          onClick={() => {
+            const undo = toast.undo!;
+            close();
+            void undo();
+          }}
+        >
+          {t('復原')}
+        </button>
+      )}
+      <button className={l.toastClose} aria-label={t('關閉提示')} onClick={close}>
+        ×
+      </button>
+    </div>
+  );
+}
+/** A button that opens a small list of actions; closes on choice, Escape or a click elsewhere. */
+export function Menu({
+  label,
+  items,
+  disabled = false,
+}: {
+  label: React.ReactNode;
+  items: { label: string; run: () => void; disabled?: boolean }[];
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false),
+    ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', away);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('mousedown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  return (
+    <div className={l.menu} ref={ref}>
+      <button
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {label}
+      </button>
+      {open && (
+        <div className={l.menuList} role="menu">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              role="menuitem"
+              disabled={item.disabled}
+              onClick={() => {
+                setOpen(false);
+                item.run();
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+/** One image of an asset (null version = the fixed original), loaded once through the cache. */
+export function usePreview(assetId: string | null, version: string | null) {
+  const key = assetId ? previewKey(assetId, version) : '';
+  const [src, setSrc] = useState(() => (key ? (peekPreview(key) ?? '') : ''));
+  useEffect(() => {
+    let alive = true;
+    if (!assetId) return setSrc('');
+    setSrc(peekPreview(key) ?? '');
+    void cachedPreview(key, () =>
+      window.versions
+        .preview(assetId, version)
+        .then((r): PreviewResult => (r.ok ? { ok: true, url: r.value.dataUrl } : r)),
+    ).then((r) => {
+      if (alive) setSrc(r.ok ? r.url : '');
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return src;
+}
 export function Icon({
   name,
 }: {
-  name: 'image' | 'folder' | 'upload' | 'home' | 'check' | 'settings' | 'language';
+  name:
+    | 'image'
+    | 'folder'
+    | 'upload'
+    | 'home'
+    | 'check'
+    | 'settings'
+    | 'language'
+    | 'more'
+    | 'minimize'
+    | 'maximize'
+    | 'restore'
+    | 'close';
 }) {
   const paths = {
+    more: 'M5 12h.01 M12 12h.01 M19 12h.01',
+    minimize: 'M5 12h14',
+    maximize: 'M5 5h14v14H5z',
+    restore: 'M8 8h11v11H8z M5 16V5h11',
+    close: 'M6 6l12 12 M18 6L6 18',
     language: 'M3 5h12 M9 3v2 M12 5c-1 6-4 9-9 11 M5 8c1 3 3 5 6 7 M13 21l4-10 4 10 M15 17h4',
     image: 'M3 3h18v18H3z M3 17l6-6 4 4 3-3 5 5 M8 7h.01',
     folder: 'M3 6h7l2 2h9v12H3z',

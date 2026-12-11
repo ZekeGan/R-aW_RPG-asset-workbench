@@ -8,10 +8,13 @@ export function Thumbnail({
   asset,
   version = null,
   onOpen,
+  className = '',
 }: {
   asset: Asset;
   version?: string | null;
   onOpen?: () => void;
+  /** Extra class for the image box, to size it for where it is shown. */
+  className?: string;
 }) {
   const key = previewKey(asset.id, version),
     ref = useRef<HTMLDivElement>(null),
@@ -53,7 +56,7 @@ export function Thumbnail({
     };
   }, [key, asset.error]);
   const content = (
-    <div ref={ref} className={s.image}>
+    <div ref={ref} className={`${s.image} ${className}`}>
       {src ? (
         <img src={src} alt={asset.path} />
       ) : (

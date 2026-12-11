@@ -203,7 +203,6 @@ export function ProjectSettings({
             {t('恢復預設封面')}
           </button>
         </div>
-        <p>{t('封面另存副本，不改動遊戲圖片。支援 PNG、JPG、WebP。')}</p>
         <h3>{t('遊戲位置')}</h3>
         <p className={s.path}>{project.root}</p>
         <button
@@ -220,7 +219,6 @@ export function ProjectSettings({
         >
           {t('重新連結遊戲位置')}
         </button>
-        <p>{t('重新連結會立即保存位置並核對引擎與部署內容，保留原始備份。')}</p>
         <p role="status">{error}</p>
         <div className={s.modalActions}>
           <button disabled={busy} onClick={close}>

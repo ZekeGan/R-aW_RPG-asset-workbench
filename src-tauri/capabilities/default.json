@@ -1,7 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window may call the app's own commands and listen for its drag-and-drop events. Dialogs open only from Rust, so the dialog plugin grants nothing to the page.",
+  "description": "The main window may call the app's own commands and listen for its drag-and-drop events. It is frameless, so it may also drag, minimize, maximize and close itself from its own title bar. Dialogs open only from Rust, so the dialog plugin grants nothing to the page.",
   "windows": ["main"],
-  "permissions": ["core:event:default", "core:webview:default"]
+  "permissions": [
+    "core:event:default",
+    "core:webview:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-close"
+  ]
 }
