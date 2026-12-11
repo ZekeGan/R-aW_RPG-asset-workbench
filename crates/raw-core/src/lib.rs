@@ -1,15 +1,14 @@
 //! `raw-core`: the UI-independent core of R-aW — RPG Asset Workbench.
 //!
-//! This crate is the Rust port of `src/main/infra` and, later, `src/main/core`. It must not
-//! depend on any UI framework, so it can be tested with `cargo test` and reused by the Tauri
-//! shell (or a CLI). Error messages keep the Traditional Chinese source text used as
+//! This crate is the Rust port of `src/main/infra` and `src/main/core`. It must not depend
+//! on any UI framework, so it can be tested with `cargo test` and reused by the Tauri shell
+//! (`src-tauri`) or a CLI. Error messages keep the Traditional Chinese source text used as
 //! translation keys by the existing UI.
 //!
-//! Ported so far (stage 1):
-//! - [`codec`]: the standard RPG Maker MV/MZ image container.
-//! - [`png`]: static-PNG structure checks and strict validation decode.
-//! - [`fs`]: confined paths, stable reads, exclusive verified writes, image listing.
-//! - [`store`]: SQLite connection settings and the shared schema.
+//! - Infrastructure: [`codec`], [`png`], [`fs`], [`store`], [`time`].
+//! - Catalog: [`detect`], [`scan`], [`catalog`], [`projects`], [`groups`].
+//! - Versions and game writes: [`versions`], [`operations`].
+//! - Workflows: [`batch`], [`exporter`], [`drafts`], [`write_guard`].
 
 pub mod batch;
 pub mod catalog;

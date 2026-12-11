@@ -5,8 +5,10 @@ import Workbench from './Workbench';
 import { getLocale, t } from '../shared/i18n';
 const root = createRoot(document.getElementById('root')!);
 document.documentElement.lang = getLocale();
-void window.manager
-  .setLocale(getLocale())
+// Under Tauri there is no preload; install the equivalent bridges before anything uses them.
+const bridge = '__TAURI_INTERNALS__' in window ? import('./tauri-bridge') : Promise.resolve();
+void bridge
+  .then(() => window.manager.setLocale(getLocale()))
   .then((result) => {
     if (!result.ok) throw Error(result.error);
     root.render(<Workbench />);

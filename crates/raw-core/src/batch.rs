@@ -65,7 +65,9 @@ struct Read {
 }
 
 /// Asks the user whether an image above the regular pixel limit may be imported.
-pub type Consent = Box<dyn Fn(&[u8], &str) -> bool>;
+/// `Ok(false)` means no question was needed; an error (such as the user cancelling)
+/// becomes that file's error. `Send` so the shell can keep the core on any thread.
+pub type Consent = Box<dyn Fn(&[u8], &str) -> Result<bool> + Send>;
 
 pub struct BatchImports {
     files: HashMap<String, Chosen>,
@@ -74,7 +76,7 @@ pub struct BatchImports {
 
 impl Default for BatchImports {
     fn default() -> Self {
-        BatchImports::new(Box::new(|_, _| false))
+        BatchImports::new(Box::new(|_, _| Ok(false)))
     }
 }
 
@@ -120,7 +122,7 @@ impl BatchImports {
         let mut large_accepted = false;
         let checked = (|| -> Result<String> {
             let bytes = stable_read(&confined(root, path)?, MAX_BYTES)?;
-            large_accepted = (self.consent)(&bytes, name);
+            large_accepted = (self.consent)(&bytes, name)?;
             Ok(validate_png(&bytes, name, large_accepted)?.sha256)
         })();
         match checked {
@@ -330,14 +332,19 @@ mod tests {
         let v = w.versions();
         let denied = BatchImports::default().choose_files(&v, &p, std::slice::from_ref(&file)).unwrap();
         assert!(denied[0].error.as_ref().unwrap().contains("確認大圖"));
-        let prompts = std::rc::Rc::new(std::cell::Cell::new(0));
+        let cancelled = BatchImports::new(Box::new(|_, _| crate::error::bail!("已取消大圖處理")))
+            .choose_files(&v, &p, std::slice::from_ref(&file))
+            .unwrap();
+        assert_eq!(cancelled[0].error.as_deref(), Some("已取消大圖處理"));
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let prompts = std::sync::Arc::new(AtomicUsize::new(0));
         let counter = prompts.clone();
         let mut batch = BatchImports::new(Box::new(move |_, _| {
-            counter.set(counter.get() + 1);
-            true
+            counter.fetch_add(1, Ordering::Relaxed);
+            Ok(true)
         }));
         let row = batch.choose_files(&v, &p, &[file]).unwrap().remove(0);
-        assert_eq!((row.error, prompts.get()), (None, 1));
+        assert_eq!((row.error, prompts.load(Ordering::Relaxed)), (None, 1));
         assert_eq!(batch.inspect(&v, &row.token, &a.id).unwrap().checked.info.width, 4097);
         batch.commit(&v, &p, &[Pairing { token: row.token, asset_id: a.id.clone(), accepted: true }]).unwrap();
         let state = v.state(&a.id).unwrap();

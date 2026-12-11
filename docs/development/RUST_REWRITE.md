@@ -29,7 +29,25 @@ crates/raw-core/           純 Rust，不依賴任何 UI
   src/testing.rs           測試用暫存目錄與專案 fixture（只在 cargo test 編譯）
   tests/parity.rs          跨語言一致性
   tests/fixtures/parity/   共用測試圖片與 expected.tsv
+src-tauri/                 Tauri 外殼（取代 src/main 與 src/preload）
+  tauri.conf.json          視窗、CSP、圖示；bundle 暫時關閉
+  capabilities/default.json 頁面只拿到事件與 webview 權限；對話框只從 Rust 開
+  src/main.rs              ← src/main/index.ts（啟動、關閉保護）
+  src/state.rs             ← src/main/services.ts 與 handlers.ts 的鎖、儲存故障檢查、對話框
+  src/commands.rs          ← src/main/ipc/handlers.ts（43 個指令，一一對應）
+  src/preview.rs           縮圖（image crate）與 data URL
+src/renderer/tauri-bridge.ts ← src/preload/index.ts（在 Tauri 內安裝 window.catalog 等）
+vite.tauri.config.mts      Tauri 用的前端建置
 ```
+
+### 啟動 Tauri 版
+
+```powershell
+npm run tauri:dev
+npm run tauri:build
+```
+
+`tauri:build` 產生 `target\release\RPG Asset Workbench.exe`（`--no-bundle`，尚未做安裝包或 ZIP）。cargo 須在 PATH 上。資料夾與 Electron 版相同（`%APPDATA%\rpg-image-tool-poc`）；設定環境變數 `RAW_DATA_DIR` 可改用其他資料夾做測試。兩個版本不要同時開啟同一份資料。
 
 ## 階段
 
@@ -39,7 +57,7 @@ crates/raw-core/           純 Rust，不依賴任何 UI
 | 2 | `projects`、`groups`：資料表讀寫、`serde` 結構 | 完成（0.6.0-rust.2） |
 | 3 | `catalog`、`versions`、`operations`：掃描、版本、套用／還原與中斷恢復 | 完成（0.6.0-rust.3） |
 | 4 | `write-guard`、`project-drafts`、`batch`、`exporter` | 完成（0.6.0-rust.4） |
-| 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖、打包 | 未開始 |
+| 5 | Tauri 外殼、IPC 對應 `ipc/handlers.ts`、縮圖 | 完成（0.6.0-rust.5）；介面操作驗收、打包、授權清單未完成 |
 
 每階段都以對應的 vitest 測試為標準答案改寫成 `cargo test`，並盡量用共用 fixture 讓兩邊對答案。
 
@@ -80,3 +98,14 @@ npx vitest run tests/rust-parity.test.ts
 ## 依賴（使用者 2026-12-11 同意）
 
 `rusqlite`（bundled SQLite）、`png`、`sha2`、`thiserror`、`uuid`、`serde`，第 3 階段再加 `serde_json`（讀 `System.json`、操作紀錄），皆為 MIT 或 Apache-2.0。不使用 libvips，因此沒有 LGPL 義務。
+
+第 5 階段（使用者 2026-12-11 同意）：`tauri`、`tauri-build`、`tauri-plugin-dialog`、`image`（只開 PNG）、npm 的 `@tauri-apps/api` 與 `@tauri-apps/cli`。Tauri 的間接依賴很多，發行前須產生並核對完整的第三方授權清單。
+
+### 外殼的刻意差異
+
+- 寫入指令以 `try_lock` 取代 `taskBusy`：核心被占用時立即回「另有操作正在執行」；讀取指令改為等待。掃描進度與取消不經過鎖。
+- 錯誤由 Rust 回傳原文，前端 bridge 以 `t()` 翻譯；對話框文字由前端在 `setLocale` 時翻好送到 Rust，Rust 不另存訊息表。
+- 參數型別由 serde 檢查，型別錯誤時回 Tauri 的英文錯誤，而不是「參數無效」。
+- 拖放：Tauri 給的是原生路徑而不是 DOM 事件；bridge 在游標下的元素重新發出 dragenter／dragover／drop，帶上記住路徑的佔位 `File`，元件不必修改。
+- 縮圖已在框內的圖片直接用原檔，不重新編碼；超過時以 Lanczos3 縮到 1200×800 內。
+- 尚未移植單一執行個體鎖（需要另一個 plugin），也未移植 Electron 的導覽封鎖與權限拒絕（Tauri 預設不開放導覽到外部，CSP 限制來源）。

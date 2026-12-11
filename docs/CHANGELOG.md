@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 0.6.0-rust.5 | 2026-12-11 | （rust-rewrite 分支）Rust 第五階段：Tauri 外殼（43 個指令、對話框、縮圖、拖放、關閉保護），前端雙外殼共用；專案改名 R-aW_RPG-asset-workbench | [UPDATE_0.6.0-rust.5](UPDATE_0.6.0-rust.5.md) |
 | 0.6.0-rust.4 | 2026-12-11 | （rust-rewrite 分支）Rust 第四階段：儲存故障鎖、建立專案候選、批量配對匯入、匯出 | [UPDATE_0.6.0-rust.4](UPDATE_0.6.0-rust.4.md) |
 | 0.6.0-rust.3 | 2026-12-11 | （rust-rewrite 分支）Rust 第三階段：遊戲辨識、首次掃描／確認續掃／重新連結、版本匯入與選用、套用／還原與中斷恢復 | [UPDATE_0.6.0-rust.3](UPDATE_0.6.0-rust.3.md) |
 | 0.6.0-rust.2 | 2026-12-11 | （rust-rewrite 分支）Rust 第二階段：model、目錄查詢、groups、projects（改名、封面、永久刪除） | [UPDATE_0.6.0-rust.2](UPDATE_0.6.0-rust.2.md) |

@@ -9,3 +9,6 @@ docs/evidence/**/*.png
 
 # Rust build output
 target/
+
+# Tauri: generated on every build
+src-tauri/gen/

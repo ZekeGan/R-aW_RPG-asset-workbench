@@ -3,7 +3,7 @@ $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $releaseDir = Join-Path $projectRoot 'release'
 $sourceDir = Join-Path $releaseDir 'win-unpacked'
 $package = Get-Content -LiteralPath (Join-Path $projectRoot 'package.json') -Raw | ConvertFrom-Json
-$archive = Join-Path $releaseDir ("RPG-Asset-Workbench-{0}-win-x64.zip" -f $package.version)
+$archive = Join-Path $releaseDir ("R-aW_RPG-asset-workbench-{0}-win-x64.zip" -f $package.version)
 $checksum = "$archive.sha256"
 if (!(Test-Path -LiteralPath (Join-Path $sourceDir 'RPG Asset Workbench.exe'))) { throw 'Packaged EXE missing' }
 if (!(Test-Path -LiteralPath (Join-Path $sourceDir 'Documentation/THIRD_PARTY_NOTICES.md'))) { throw 'Release notices missing' }
