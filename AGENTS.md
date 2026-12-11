@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-- （rust-rewrite 分支）程式版號 0.6.0-rust.7，Rust 重寫進度見 [RUST_REWRITE](docs/development/RUST_REWRITE.md)；main 為 0.5.x。正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
+- （rust-rewrite 分支）程式版號 0.6.0-rust.8，Rust 重寫進度見 [RUST_REWRITE](docs/development/RUST_REWRITE.md)；main 為 0.5.x。正在準備發行，尚未發布 1.0.0。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
 - 0.5.4 `pack:zip` 的 ZIP、四語文件、12 份授權檔、版號及 SHA-256 已核對；0.5.5 補上確認掃描時的作業提示（typecheck、build、隔離 Electron 驗收通過）。
 - 乾淨 Windows／舊資料升級驗收與 LGPL 發行義務核對仍待完成，見 [發行準備](docs/development/RELEASE_PREPARATION.md)。
 - 使用者曾口頭回報手動測試「沒什麼大問題」，那是摘要回報，不補造逐項證據。
@@ -19,7 +19,7 @@
 ## 升版與提交規則（使用者 2026-11-01 指定）
 
 - **每次修改完成後都升版並 commit**，包含只改文件的批次。一個完成並驗證的修改批次為一單位，不是每次存檔；不逐檔零碎提交。
-- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 0.5.19（main）／0.6.0-rust.8（本分支）。
+- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 0.5.19（main）／0.6.0-rust.9（本分支）。
 - 同步 `package.json`、`package-lock.json`（根專案兩處）、README 與 INDEX 的版號、新增 `docs/UPDATE_<版號>.md`（打包腳本依此檔名取更新紀錄，不可改名）及 `docs/CHANGELOG.md` 一行。
 - commit 訊息簡述內容並含版號；只 commit，**不推送、不打標籤、不發布**，那些仍須使用者明確指示。
 
@@ -38,6 +38,8 @@
 
 - 沿用 npm。流程：`npm run typecheck`、`npm test`（Node ABI，先 `npm run native:node`）、`npm run build`；啟動 Electron 前 `npm run native:electron`。
 - 報告真實執行結果；Windows 或真實遊戲未測不得標 PASS，歷史 PASS 不能代替本次結果。局部修改只驗證受影響部分，通過且無新變更時不重跑。
+- 提交前 hook（`.githooks/pre-commit`，`npm run hooks` 啟用一次）自動跑 typecheck、分層檢查、版號一致與暫存區文件的連結檢查；不檢查格式。失敗就修正，不用 `--no-verify` 跳過。
+- 真實遊戲只能唯讀檢查：`cargo run -p raw-core --bin raw-detect -- <遊戲資料夾> --check`，不建立專案、不寫任何檔案。
 
 ## 效率準則
 

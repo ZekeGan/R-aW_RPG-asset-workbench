@@ -63,6 +63,14 @@ npm run tauri:build
 
 ## 驗證方式
 
+開發工具（參考 morph_media-browser）：
+
+- `raw-detect`（`crates/raw-core/src/bin/raw-detect.rs`）：`cargo run -p raw-core --bin raw-detect -- <遊戲資料夾> [--check]`。印出引擎、素材根目錄、名稱、是否加密（不印金鑰）、各 `img/` 資料夾的圖片數；`--check` 用掃描同一個 `scan::inspect_image` 檢查每張圖。只讀，可用在真實遊戲；`tests/detect_cli.rs` 確認它不寫入任何檔案。
+- `scripts/check-layers.mjs`：依 [架構](ARCHITECTURE.md) 的依賴方向擋下反向 import，renderer／shared 不得 import Electron 或 Node 模組（`import type` 不受限）。
+- `scripts/check-version.mjs`：package.json、lock 檔兩處、Cargo.toml、四語 README、INDEX、AGENTS、`UPDATE_<版號>.md` 與 CHANGELOG 的版號一致。
+- `scripts/check-docs.mjs <檔案…>`：Markdown 相對連結指向的檔案存在。
+- 上面三支腳本與 typecheck 由 `.githooks/pre-commit` 在提交前執行；`npm run check` 可手動跑 typecheck、分層與版號檢查。
+
 ```powershell
 cargo test -p raw-core
 npx vitest run tests/rust-parity.test.ts
