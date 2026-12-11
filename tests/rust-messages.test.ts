@@ -56,7 +56,8 @@ function shipped(dir: string) {
     .filter((f) => f.endsWith('.rs') && f !== 'testing.rs')
     .map((f) => {
       const code = readFileSync(join(dir, f), 'utf8');
-      const cut = code.indexOf('#[cfg(test)]\nmod tests');
+      // \r?: a Windows checkout with core.autocrlf has CRLF line endings.
+      const cut = code.search(/#\[cfg\(test\)\]\r?\nmod tests/);
       return { file: join(dir, f), code: cut === -1 ? code : code.slice(0, cut) };
     });
 }
