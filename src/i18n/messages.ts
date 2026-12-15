@@ -280,6 +280,10 @@ const rows = String.raw`
 請先在首頁還原「{0}」或永久刪除|Restore “{0}” on the project list or delete it permanently first|プロジェクト一覧で「{0}」を復元するか、完全に削除してください
 已將「{0}」移到最近刪除|Moved “{0}” to Recently deleted|「{0}」を最近削除した項目に移動しました
 最近刪除（{0}）|Recently deleted ({0})|最近削除した項目（{0}）
+全部永久刪除|Delete all permanently|すべて完全に削除
+永久刪除最近刪除裡的 {0} 個專案？|Permanently delete the {0} projects in Recently deleted?|最近削除した項目の {0} 件のプロジェクトを完全に削除しますか？
+遊戲資料夾不會被刪除，已套用的圖片將維持現狀。刪除後，無法再透過這些專案還原原圖。尚未套用的變更將一併刪除。|The game folders are not deleted. Applied images remain unchanged. You will lose these projects' ability to restore originals. Pending changes are also deleted.|ゲームフォルダーは削除しません。適用済み画像は現状を保持します。これらのプロジェクトから元画像に戻せなくなり、未適用の変更も削除されます。
+{0} 有未完成恢復；我確認放棄恢復，遊戲可能處於部分套用狀態|Recovery is incomplete for {0}. I agree to abandon it; the games may be only partially modified|{0} の復旧が未完了です。ゲームが一部のみ適用された状態のまま、復旧を放棄することを確認します
 保留 30 天，之後自動永久刪除。遊戲不受影響。|Kept for 30 days, then deleted permanently. Games are not affected.|30 日間保持され、その後完全に削除されます。ゲームには影響しません。
 {0} 刪除 · 剩 {1} 天 · {2}|Deleted {0} · {1} days left · {2}|{0} に削除 · 残り {1} 日 · {2}
 把遊戲資料夾拖到這裡，或按「建立專案」|Drop a game folder here, or press “Create project”|ゲームフォルダーをここにドロップするか、「プロジェクトを作成」を押してください

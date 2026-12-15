@@ -83,6 +83,12 @@
   font-size: 12px;
   color: #84938f;
 }
+.trashHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .trashRow {
   display: flex;
   align-items: center;

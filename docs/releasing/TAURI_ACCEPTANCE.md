@@ -133,7 +133,8 @@
 先複製正式資料夾，再讓 Tauri 版開啟**複本**：
 
 ```powershell
-Copy-Item "$env:APPDATA\rpg-image-tool-poc" "$env:TEMP\raw-legacy" -Recurse
+# 0.8.0-beta.2 起的位置；更早的版本是 rpg-image-tool-poc
+Copy-Item "$env:APPDATA\R-aW RPG Asset Workbench" "$env:TEMP\raw-legacy" -Recurse
 $env:RAW_DATA_DIR = "$env:TEMP\raw-legacy"
 & ".\target\release\RPG Asset Workbench.exe"
 ```

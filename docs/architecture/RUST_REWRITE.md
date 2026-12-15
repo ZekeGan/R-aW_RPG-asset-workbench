@@ -49,7 +49,7 @@ npm run dev
 npm run build
 ```
 
-`build` 產生 `target\release\RPG Asset Workbench.exe`（`--no-bundle`）；`npm run pack` 再做成 ZIP。cargo 須在 PATH 上。資料夾與舊 Electron 版相同（`%APPDATA%\rpg-image-tool-poc`），舊資料直接沿用；設定環境變數 `RAW_DATA_DIR` 可改用其他資料夾做測試。
+`build` 產生 `target\release\RPG Asset Workbench.exe`（`--no-bundle`）；`npm run pack` 再做成 ZIP。cargo 須在 PATH 上。資料夾是 `%APPDATA%\R-aW RPG Asset Workbench`；0.8.0-beta.1 以前（含 Electron 版）的 `%APPDATA%\rpg-image-tool-poc` 在啟動時自動改名沿用；設定環境變數 `RAW_DATA_DIR` 可改用其他資料夾做測試。
 
 ## 階段
 

@@ -1,14 +1,14 @@
 import { t } from '../i18n'
 import { api } from '../shared/tauri-bridge'
 import React, { useEffect, useEffectEvent, useState } from 'react'
-import type { Project, ProjectDraft } from '../shared/contracts'
+import type { Project, ProjectDraft, TrashedProject } from '../shared/contracts'
 import { Toast, value, type ToastState } from '../shared/ui'
 import { LocaleSelect } from '../shared/LocaleSelect'
 import { useScanProgress } from '../shared/ScanMeter'
 import { ProjectDrop } from '../features/projects/ProjectDrop'
 import { ProjectList, statusLabels } from '../features/projects/ProjectList'
 import { CreateProjectPage } from '../features/projects/CreateProjectPage'
-import { DeleteProject } from '../features/projects/ProjectDialogs'
+import { DeleteAllTrashed, DeleteProject } from '../features/projects/ProjectDialogs'
 import { useProjects } from '../features/projects/useProjects'
 import { TitleBar } from './TitleBar'
 import { useStorageHealth } from './useStorageHealth'
@@ -36,6 +36,8 @@ export default function Workbench() {
   const projectList = useProjects({ showError, notify: setToast })
   const [project, setProject] = useState<Project | null>(null)
   const [deleting, setDeleting] = useState<Pick<Project, 'id' | 'name' | 'root'> | null>(null)
+  /** What "delete all" in Recently deleted asks about. */
+  const [deletingAll, setDeletingAll] = useState<TrashedProject[] | null>(null)
 
   // The create page: the detected game and the name typed for it.
   const [creating, setCreating] = useState(false)
@@ -155,6 +157,7 @@ export default function Workbench() {
         open={(p) => void workspace.open(p)}
         trash={(p) => void projectList.trash(p)}
         remove={setDeleting}
+        removeAll={() => setDeletingAll(projectList.trashed)}
         restore={(id) => void projectList.restore(id)}
       />
     )
@@ -214,6 +217,20 @@ export default function Workbench() {
           }}
           deleted={() => {
             setDeleting(null)
+            void projectList.refresh()
+            setMessage(t('專案及工具保存的相關資料已刪除；遊戲維持現狀'))
+          }}
+        />
+      )}
+      {deletingAll && (
+        <DeleteAllTrashed
+          projects={deletingAll}
+          close={() => {
+            setDeletingAll(null)
+            void projectList.refresh()
+          }}
+          deleted={() => {
+            setDeletingAll(null)
             void projectList.refresh()
             setMessage(t('專案及工具保存的相關資料已刪除；遊戲維持現狀'))
           }}
