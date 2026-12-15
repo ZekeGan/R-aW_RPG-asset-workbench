@@ -17,10 +17,11 @@ export const statusLabels: Record<string, string> = {
   scanning: t('掃描中'),
 }
 
-const megabytes = (bytes: number) =>
-  bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+function fileSize(bytes: number) {
+  const mb = bytes / 1024 / 1024
+  if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return mb < 1024 ? `${mb.toFixed(1)} MB` : `${(mb / 1024).toFixed(1)} GB`
+}
 
 function ProjectCover({ project }: { project: Project }) {
   const [src, setSrc] = useState('')
@@ -53,6 +54,7 @@ export function ProjectList({
   open,
   trash,
   remove,
+  removeAll,
   restore,
 }: {
   projects: Project[]
@@ -68,6 +70,8 @@ export function ProjectList({
   trash: (project: Project) => void
   /** Ask before deleting for good (also retries a deletion that did not finish). */
   remove: (project: Pick<Project, 'id' | 'name' | 'root'>) => void
+  /** Ask before deleting everything in "Recently deleted" for good. */
+  removeAll: () => void
   restore: (id: string) => void
 }) {
   return (
@@ -119,9 +123,17 @@ export function ProjectList({
         <details className={styles.trash}>
           <summary>
             <Icon name="chevronRight" size={14} />
-            {t('最近刪除（{0}）', [trashed.length])}
+            {t('最近刪除（{0}）', [trashed.length])} ·{' '}
+            {fileSize(trashed.reduce((sum, p) => sum + p.bytes, 0))}
           </summary>
-          <p className={styles.trashNote}>{t('保留 30 天，之後自動永久刪除。遊戲不受影響。')}</p>
+          <div className={styles.trashHead}>
+            <p className={styles.trashNote}>{t('保留 30 天，之後自動永久刪除。遊戲不受影響。')}</p>
+            {trashed.length > 1 && (
+              <button className={common.danger} disabled={busy || blocked} onClick={removeAll}>
+                {t('全部永久刪除')}
+              </button>
+            )}
+          </div>
           {trashed.map((p) => (
             <div className={styles.trashRow} key={p.id}>
               <div>
@@ -130,7 +142,7 @@ export function ProjectList({
                   {t('{0} 刪除 · 剩 {1} 天 · {2}', [
                     new Date(p.deleted).toLocaleDateString(getLocale()),
                     Math.max(0, Math.ceil((Date.parse(p.purge) - now) / 86_400_000)),
-                    megabytes(p.bytes),
+                    fileSize(p.bytes),
                   ])}
                 </small>
               </div>

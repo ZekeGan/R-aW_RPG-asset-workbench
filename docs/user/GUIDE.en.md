@@ -26,6 +26,7 @@ The home-screen language control switches between English, Traditional Chinese, 
 - Tool data is stored in the Windows user's application data directory, not entirely beside the EXE. Moving or deleting the extracted application folder does not move or erase managed project data.
 - Before upgrading, close R-aW and back up both the game and the complete tool data directory. Extract the new version into a separate folder. If existing projects are missing after an upgrade, stop and report the issue instead of recreating or deleting them.
 - **Deleting a project moves it to "Recently deleted" below the project list, where it can be restored for 30 days; after that it is deleted permanently.** Permanently deleting a project removes its tool-managed original backups, replacement versions, and recovery history. Game files stay in their current state; deletion does not restore them. Restore and verify originals first if that is your intent.
+- **Projects in "Recently deleted" still use disk space**; the total is shown next to the heading. To free it now, use "Delete permanently" or "Delete all permanently". The tool keeps its data in `%APPDATA%\R-aW RPG Asset Workbench`; do not rename that folder or delete files in it by hand.
 - Removing a custom group or a member only removes classification links. Cancelling a pending change is different from deleting a version. Originals and deployed versions cannot be deleted individually.
 
 ## Image formats and limits

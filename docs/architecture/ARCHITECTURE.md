@@ -25,7 +25,8 @@ src/                    React 介面（在 WebView2 中執行）
                         只屬於一個元件的樣式放在元件旁的同名 `*.module.css`
   i18n/                 四語翻譯：index.ts（t、語言）、messages.ts、error-messages.ts
 src-tauri/              Tauri 外殼（raw-app）
-  src/main.rs           視窗、資料夾鎖（單一執行個體）、關閉守門
+  src/main.rs           視窗、單一執行個體、關閉守門
+  src/data_folder.rs    資料夾位置與鎖、舊資料夾改名、清理 Electron 快取
   src/state.rs          Core 與鎖、原生對話框、寫入／讀取的執行方式
   src/commands.rs       每個 bridge 呼叫一個指令
   src/preview.rs        縮圖與完整預覽、平行數上限

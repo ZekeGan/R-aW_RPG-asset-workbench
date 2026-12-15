@@ -1,7 +1,7 @@
 import { t } from '../../i18n'
 import { api } from '../../shared/tauri-bridge'
 import React, { useEffect, useState } from 'react'
-import type { Asset, CoverChoice, Preview, Project } from '../../shared/contracts'
+import type { Asset, CoverChoice, Preview, Project, TrashedProject } from '../../shared/contracts'
 import { Modal, value } from '../../shared/ui'
 import { Thumbnail } from '../browse/Thumbnail'
 import common from '../../styles/common.module.css'
@@ -255,6 +255,20 @@ export function ProjectSettings({
   )
 }
 
+/** Whether a project has an operation that was cut off and still needs recovery. */
+async function needsRecovery(id: string) {
+  return value(await api.operations.list(id)).some(
+    (o) => !['committed', 'recovered', 'cancelled'].includes(o.status),
+  )
+}
+
+async function deleteForGood(id: string, confirmed: boolean, abandon: boolean) {
+  value(await api.manager.deleteProject(id, confirmed, abandon))
+  try {
+    localStorage.removeItem(`sidebar:${id}`)
+  } catch {}
+}
+
 export function DeleteProject({
   project,
   close,
@@ -271,13 +285,8 @@ export function DeleteProject({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
-    void api.operations
-      .list(project.id)
-      .then((r) =>
-        setPending(
-          value(r).some((o) => !['committed', 'recovered', 'cancelled'].includes(o.status)),
-        ),
-      )
+    void needsRecovery(project.id)
+      .then(setPending)
       .catch((e) => setError(t(String(e))))
   }, [project.id])
   return (
@@ -322,20 +331,113 @@ export function DeleteProject({
           disabled={busy || pending === null || !confirmed || (!!pending && !abandon)}
           onClick={() => {
             setBusy(true)
-            void api.manager
-              .deleteProject(project.id, confirmed, abandon)
-              .then((r) => {
-                value(r)
-                try {
-                  localStorage.removeItem(`sidebar:${project.id}`)
-                } catch {}
-                deleted()
-              })
+            void deleteForGood(project.id, confirmed, abandon)
+              .then(deleted)
               .catch((e) => setError(t('清理未完成，可重試：{0}', [String(e)])))
               .finally(() => setBusy(false))
           }}
         >
           {busy ? t('清理中…') : t('永久刪除')}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+/** Delete every project in "Recently deleted" for good, one after another. */
+export function DeleteAllTrashed({
+  projects,
+  close,
+  deleted,
+}: {
+  /** The list when the dialog opened; only these are deleted. */
+  projects: TrashedProject[]
+  close: () => void
+  deleted: () => void
+}) {
+  const [confirmed, setConfirmed] = useState(false)
+  const [abandon, setAbandon] = useState(false)
+  /** Projects still to delete: a retry skips the finished ones. */
+  const [left, setLeft] = useState(projects)
+  /** Ids of projects with an unfinished recovery; null while checking. */
+  const [pending, setPending] = useState<string[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    void Promise.all(projects.map(async (p) => ((await needsRecovery(p.id)) ? [p.id] : [])))
+      .then((ids) => setPending(ids.flat()))
+      .catch((e) => setError(t(String(e))))
+  }, [projects])
+  const unfinished = left.filter((p) => pending?.includes(p.id))
+
+  async function removeAll() {
+    setBusy(true)
+    setError('')
+    const failed: TrashedProject[] = []
+    let reason = ''
+    for (const p of left) {
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- one at a time: a second write is refused as busy
+        await deleteForGood(p.id, confirmed, abandon && !!pending?.includes(p.id))
+      } catch (e) {
+        failed.push(p)
+        reason ||= `${p.name}: ${t(String(e))}`
+      }
+    }
+    setBusy(false)
+    if (!failed.length) return deleted()
+    setLeft(failed)
+    setError(t('清理未完成，可重試：{0}', [reason]))
+  }
+
+  return (
+    <Modal title={t('永久刪除最近刪除裡的 {0} 個專案？', [left.length])} close={close} busy={busy}>
+      <ul className={styles.deleteList}>
+        {left.map((p) => (
+          <li key={p.id} title={p.root}>
+            {p.name}
+          </li>
+        ))}
+      </ul>
+      <p>{t('將刪除此工具保存的原圖備份、替換版本、封面、群組與操作歷史，且無法復原。')}</p>
+      <p>
+        {t(
+          '遊戲資料夾不會被刪除，已套用的圖片將維持現狀。刪除後，無法再透過這些專案還原原圖。尚未套用的變更將一併刪除。',
+        )}
+      </p>
+      <label className={common.checkLabel}>
+        <input
+          type="checkbox"
+          checked={confirmed}
+          disabled={busy}
+          onChange={(e) => setConfirmed(e.target.checked)}
+        />
+        {t('我了解將失去原圖備份與還原能力')}
+      </label>
+      {unfinished.length > 0 && (
+        <label className={`${common.checkLabel} ${common.warning}`}>
+          <input
+            type="checkbox"
+            disabled={busy}
+            checked={abandon}
+            onChange={(e) => setAbandon(e.target.checked)}
+          />
+          {t('{0} 有未完成恢復；我確認放棄恢復，遊戲可能處於部分套用狀態', [
+            unfinished.map((p) => p.name).join(', '),
+          ])}
+        </label>
+      )}
+      <p role="alert">{error}</p>
+      <div className={common.modalActions}>
+        <button disabled={busy} onClick={close}>
+          {t('取消')}
+        </button>
+        <button
+          className={common.danger}
+          disabled={busy || !pending || !confirmed || (unfinished.length > 0 && !abandon)}
+          onClick={() => void removeAll()}
+        >
+          {busy ? t('清理中…') : t('全部永久刪除')}
         </button>
       </div>
     </Modal>

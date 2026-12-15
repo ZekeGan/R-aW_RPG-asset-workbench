@@ -7,7 +7,7 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rm, writeFile, appendFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile, appendFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve as resolvePath } from 'node:path'
 import { chromium, type Page } from 'playwright-core'
@@ -219,6 +219,43 @@ try {
   await page.getByText('尚無遊戲專案').waitFor()
   if (sha(await readFile(join(game, 'img/pictures/a.png'))) !== sha(await readFile(replacement))) {
     throw Error('deleting the project changed the game')
+  }
+
+  step('Recently deleted shows its total size and can be emptied at once')
+  for (const name of ['one', 'two']) {
+    const other = join(root, name)
+    for (const d of ['js', 'data', 'img/pictures']) await mkdir(join(other, d), { recursive: true })
+    await writeFile(join(other, 'js/rmmz_core.js'), "Utils.RPGMAKER_NAME = 'MZ';")
+    await writeFile(join(other, 'data/System.json'), JSON.stringify({ gameTitle: name }))
+    await writeFile(join(other, 'img/pictures/a.png'), image(255, 0, 0))
+    await button('建立專案').click()
+    await answer(other)
+    await button('選擇資料夾').click()
+    await page.getByText('已辨識 RPG Maker').waitFor()
+    await button('建立專案').click()
+    await row.getByText('a.png', { exact: true }).waitFor({ timeout: 60000 })
+    await button('回到專案首頁').click()
+    await button('刪除專案').click()
+    await page.getByText('尚無遊戲專案').waitFor()
+  }
+  await page.getByText(/最近刪除（2） · \d+ KB/).click()
+  await button('全部永久刪除').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByText('永久刪除最近刪除裡的 2 個專案？').waitFor()
+  if (process.env.RAW_UI_SHOT) {
+    await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-trash-all.png') })
+  }
+  const deleteAll = dialog.getByRole('button', { name: '全部永久刪除' })
+  if (await deleteAll.isEnabled()) throw Error('delete all does not wait for the confirmation')
+  await dialog.getByLabel('我了解將失去原圖備份與還原能力').check()
+  await deleteAll.click()
+  await dialog.waitFor({ state: 'detached' })
+  await page.getByText(/最近刪除（/).waitFor({ state: 'detached' })
+  for (const name of ['one', 'two']) {
+    if (!existsSync(join(root, name, 'img/pictures/a.png'))) throw Error('a game file is gone')
+  }
+  if ((await readdir(join(root, 'data/projects'))).length) {
+    throw Error('project files are left in the data folder')
   }
 
   step('dialogs and page errors')

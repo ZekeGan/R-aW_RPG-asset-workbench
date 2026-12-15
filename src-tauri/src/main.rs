@@ -4,17 +4,18 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod commands;
+mod data_folder;
 mod preview;
 mod scripted;
 mod state;
 
-use state::{DATA_FOLDER, Shared, StorageCloseChoice};
+use state::{Shared, StorageCloseChoice};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use tauri::{Manager, WindowEvent};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
-/// Holds the data-folder lock (see `state::lock_data`) for the life of the app.
+/// Holds the data-folder lock (see `data_folder::lock_data`) for the life of the app.
 struct InstanceLock(#[allow(dead_code)] std::fs::File);
 
 /// Closing never interrupts a write; a storage failure must be retried or discarded first.
@@ -72,15 +73,16 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            // Same folder as the Electron build (`%APPDATA%\rpg-image-tool-poc`).
             // `RAW_DATA_DIR` points tests and acceptance runs at a separate folder.
-            let data = match std::env::var_os("RAW_DATA_DIR") {
-                Some(dir) => std::path::PathBuf::from(dir),
-                None => app.path().data_dir()?.join(DATA_FOLDER),
+            let custom = std::env::var_os("RAW_DATA_DIR").map(std::path::PathBuf::from);
+            let default_folder = custom.is_none();
+            let opened = match custom {
+                Some(dir) => data_folder::lock_data(&dir)?.map(|lock| (dir, lock)),
+                None => data_folder::open_data(&app.path().data_dir()?)?,
             };
             // The window starts hidden (tauri.conf.json) and is shown only once this copy owns
             // the data folder; a second copy tells the user and quits without touching it.
-            let Some(lock) = state::lock_data(&data)? else {
+            let Some((data, lock)) = opened else {
                 let handle = app.handle().clone();
                 app.dialog()
                     .message(state::ALREADY_RUNNING)
@@ -90,6 +92,10 @@ fn main() {
                 return Ok(());
             };
             app.manage(InstanceLock(lock));
+            if default_folder {
+                let data = data.clone();
+                std::thread::spawn(move || data_folder::clear_electron_caches(&data));
+            }
             let shared = Shared::open(app.handle(), &data)?;
             app.manage(Arc::clone(&shared));
             if let Some(window) = app.get_webview_window("main") {
