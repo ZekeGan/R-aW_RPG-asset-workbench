@@ -1,6 +1,6 @@
 # 1.0 發行準備狀態
 
-0.7.0 起只剩 Tauri 版。這份文件記錄的是發行準備，不代表已升到 1.0、已打標籤或已發布。Electron 時期的準備紀錄（0.5.x 的 ZIP、hash、LGPL 待辦）原文保存在 [歷史存檔](../history/RELEASE_PREPARATION_ELECTRON.md)。
+0.7.0 起只剩 Tauri 版。這份文件記錄的是發行準備；1.0.0 已於 2026-12-19 在 GitHub Release 發布（見下方最後一項）。Electron 時期的準備紀錄（0.5.x 的 ZIP、hash、LGPL 待辦）原文保存在 [歷史存檔](../history/RELEASE_PREPARATION_ELECTRON.md)。
 
 ## 目前狀態
 
@@ -30,10 +30,10 @@ Beta 發布前仍須由使用者確認：
 使用者 2026-12-19 指示開始準備 1.0：版號已升為 1.0.0，Release 說明見 [RELEASE_NOTES_1.0.0](RELEASE_NOTES_1.0.0.md)，itch.io 與社群文案見 [PROMOTION](PROMOTION.md)。以下未勾的項目要使用者進行或決定。
 
 - [ ] 介面依 [DESIGN](../architecture/DESIGN.md) 改版（0.7.6），[Tauri 驗收清單](TAURI_ACCEPTANCE.md) 中涉及詳細頁、套用頁、批量配對的步驟需要用新介面重新走一次（清單本身是 0.6.0-rust.13 的紀錄，不改寫）。
-- [ ] 用最終版號（1.0.0）重新打包並驗收該成品，記下 SHA-256、Windows 版本和結果。
+- [x] 用最終版號（1.0.0）重新打包並驗收該成品：使用者 2026-12-19 摘要回報「跑過一輪，沒什麼問題」，沒有逐項紀錄，Windows 版本未記。SHA-256 `ce1334bedf26e9e1ac81f5b33bb94cd8074727b65c49883dd5f58003299ac75d`。上一項詳細頁、套用、批量配對的新介面步驟也以這次摘要回報為準。
 - [ ] 乾淨 Windows x64 驗收（驗收清單 12.6）；如果缺 WebView2，決定是改做安裝程式，還是在說明中註明。
 - [ ] 人工檢視 `THIRD_PARTY_NOTICES.md` 一次，特別是沒有附授權檔的 5 個套件。
 - [x] 更新四語 README 的版本與發布狀態（1.0.0，拿掉「測試版」）。回報入口寫在 Release 說明與 itch 頁面，README 不另設一節。
 - [ ] 簽章：沒有簽章時，Windows 可能顯示「未驗證的發行者」，說明中不應要求使用者停用安全防護。
 - [x] 升到 1.0.0、製作 Release 說明。
-- [ ] Git tag、推送與發布由使用者操作。
+- [x] Git tag、推送與發布：使用者 2026-12-19 打了 `v1.0.0`（指向 3491b91）並推送；同日依使用者指示以 GitHub CLI 建立 Release「RPG Asset Workbench 1.0.0」（Latest，附 ZIP 與 `.sha256`），重新下載的 ZIP 雜湊與上面一致。
