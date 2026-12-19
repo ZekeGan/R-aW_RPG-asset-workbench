@@ -79,6 +79,11 @@ export function WorkspaceView({ workspace }: { workspace: Workspace }) {
       ) : (
         <AssetList
           assets={filter.filtered}
+          visible={filter.visible}
+          sections={filter.sections}
+          closed={filter.closed}
+          toggleSection={filter.toggleSection}
+          foldAll={filter.foldAll}
           limit={workspace.limit}
           showMore={workspace.showMore}
           states={workspace.states}
@@ -88,6 +93,7 @@ export function WorkspaceView({ workspace }: { workspace: Workspace }) {
           setSelected={workspace.setSelected}
           folder={filter.folder}
           group={filter.group}
+          choose={filter.choose}
           currentGroup={filter.currentGroup}
           hasGroups={workspace.groups.length > 0}
           locked={locked}

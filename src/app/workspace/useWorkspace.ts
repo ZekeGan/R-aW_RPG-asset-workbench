@@ -436,7 +436,8 @@ export function useWorkspace(host: WorkspaceHost) {
   // Keyboard: ↑↓ move, Space enlarges, Ctrl+F searches, Ctrl+Z undoes, Escape folds the drawer.
   useEffect(() => {
     if (!project || batch) return
-    const { filtered } = filter
+    // ↑↓ skip the folded sections of the list.
+    const { visible: filtered } = filter
     const key = (e: KeyboardEvent) => {
       if (document.querySelector('[role="dialog"]')) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {

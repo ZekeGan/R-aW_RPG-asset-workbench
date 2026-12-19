@@ -90,43 +90,52 @@ export function Sidebar({
             {t('全部素材')}
             {counts(assets.map((a) => a.id))}
           </button>
-          {folders
-            .filter(
-              (f) =>
-                !folders.some((parent) => f.startsWith(`${parent}/`) && closed.includes(parent)),
-            )
-            .map((f) => {
-              const children = folders.some((x) => x.startsWith(`${f}/`))
-              return (
-                <div
-                  className={styles.folderBranch}
-                  key={f}
-                  style={{ paddingLeft: Math.min(3, f.split('/').length - 1) * 10 }}
-                >
-                  {children ? (
-                    <button
-                      className={styles.treeToggle}
-                      aria-label={t('展開收合 {0}', [f])}
-                      aria-expanded={!closed.includes(f)}
-                      onClick={() => toggle(f)}
-                    >
-                      {arrow(!closed.includes(f))}
-                    </button>
-                  ) : (
-                    <span className={styles.treeSpacer} />
-                  )}
-                  <button
-                    title={f}
-                    className={folder === f ? common.active : ''}
-                    onClick={() => choose(f, '')}
-                  >
-                    <Icon name="folder" />
-                    <span className={styles.folderName}>{f.split('/').pop()}</span>
-                    {counts(assets.filter((a) => a.path.startsWith(`${f}/`)).map((a) => a.id))}
-                  </button>
-                </div>
+          <div className={styles.tree}>
+            {folders
+              .filter(
+                (f) =>
+                  !folders.some((parent) => f.startsWith(`${parent}/`) && closed.includes(parent)),
               )
-            })}
+              .map((f) => {
+                const children = folders.some((x) => x.startsWith(`${f}/`))
+                const parts = f.split('/')
+                return (
+                  <div className={styles.folderBranch} key={f}>
+                    {/* One indent line per ancestor, under its arrow; the chosen folder's is brighter. */}
+                    {parts.slice(0, -1).map((_, i) => {
+                      const ancestor = parts.slice(0, i + 1).join('/')
+                      return (
+                        <span
+                          key={ancestor}
+                          className={`${styles.guide} ${ancestor === folder ? styles.guideActive : ''}`}
+                        />
+                      )
+                    })}
+                    {children ? (
+                      <button
+                        className={styles.treeToggle}
+                        aria-label={t('展開收合 {0}', [f])}
+                        aria-expanded={!closed.includes(f)}
+                        onClick={() => toggle(f)}
+                      >
+                        {arrow(!closed.includes(f))}
+                      </button>
+                    ) : (
+                      <span className={styles.treeSpacer} />
+                    )}
+                    <button
+                      title={f}
+                      className={folder === f ? common.active : ''}
+                      onClick={() => choose(f, '')}
+                    >
+                      <Icon name="folder" />
+                      <span className={styles.folderName}>{f.split('/').pop()}</span>
+                      {counts(assets.filter((a) => a.path.startsWith(`${f}/`)).map((a) => a.id))}
+                    </button>
+                  </div>
+                )
+              })}
+          </div>
         </>
       )}
       <hr />

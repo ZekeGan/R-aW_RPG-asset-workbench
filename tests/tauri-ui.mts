@@ -52,10 +52,12 @@ const root = await mkdtemp(join(tmpdir(), 'raw-tauri-ui-'))
 const game = join(root, 'game')
 const answers = join(root, 'dialogs.txt')
 const replacement = join(root, 'green.png')
-for (const d of ['js', 'data', 'img/pictures']) await mkdir(join(game, d), { recursive: true })
+for (const d of ['js', 'data', 'img/pictures/cg']) await mkdir(join(game, d), { recursive: true })
 await writeFile(join(game, 'js/rmmz_core.js'), "Utils.RPGMAKER_NAME = 'MZ';")
 await writeFile(join(game, 'data/System.json'), JSON.stringify({ gameTitle: 'UI 測試遊戲' }))
 await writeFile(join(game, 'img/pictures/a.png'), image(255, 0, 0))
+// A subfolder, so the asset list splits a folder into sections.
+await writeFile(join(game, 'img/pictures/cg/c.png'), image(255, 0, 255))
 // With RAW_UI_SHOT the game gets enough extra images for the scan progress to be captured.
 if (process.env.RAW_UI_SHOT) {
   for (let i = 0; i < 1500; i++) {
@@ -176,6 +178,32 @@ try {
     await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-narrow.png') })
     if (size) await page.setViewportSize(size)
   }
+
+  step('a folder with a subfolder lists its images in sections')
+  await page.getByTitle('img/pictures', { exact: true }).click()
+  await button(/^本資料夾 /).waitFor()
+  if (process.env.RAW_UI_SHOT) {
+    await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-folders.png') })
+  }
+  step('folding a section hides its rows; the arrow shows only that folder')
+  const list = page.getByTestId('asset-list')
+  // The inspector drawer covers the list in a narrow window; Escape folds it.
+  await page.keyboard.press('Escape')
+  await button(/^本資料夾 /).click()
+  await list.getByText('a.png', { exact: true }).waitFor({ state: 'detached' })
+  await list.getByText('c.png', { exact: true }).waitFor()
+  if (process.env.RAW_UI_SHOT) {
+    await page.screenshot({ path: process.env.RAW_UI_SHOT.replace(/\.png$/, '-folded.png') })
+  }
+  await button('全部展開').waitFor({ state: 'detached' })
+  await list.getByRole('button', { name: /^cg / }).click()
+  await button('全部展開').click()
+  await list.getByText('a.png', { exact: true }).waitFor()
+  await button('全部收合').click()
+  await list.getByText('c.png', { exact: true }).waitFor({ state: 'detached' })
+  await button('只看這個資料夾').click()
+  await page.getByRole('heading', { name: 'pictures/cg' }).waitFor()
+  await button(/^全部素材/).click()
 
   step('batch import checks every row by itself, none stays on "Checking…"')
   await button('批量匯入').click()

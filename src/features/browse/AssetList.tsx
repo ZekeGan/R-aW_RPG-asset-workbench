@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react'
 import type { Asset, Group, VersionState } from '../../shared/contracts'
 import { Icon } from '../../shared/ui'
 import { Thumbnail } from './Thumbnail'
+import { dirOf } from './useAssetFilter'
 import type { Background } from './Inspector'
 import common from '../../styles/common.module.css'
 import layout from '../../styles/layout.module.css'
@@ -122,6 +123,11 @@ function AssetRow({
  */
 export function AssetList({
   assets: filtered,
+  visible,
+  sections,
+  closed,
+  toggleSection,
+  foldAll,
   limit,
   showMore,
   states,
@@ -131,6 +137,7 @@ export function AssetList({
   setSelected,
   folder,
   group,
+  choose,
   currentGroup,
   hasGroups,
   locked,
@@ -149,6 +156,14 @@ export function AssetList({
 }: {
   /** The assets in view (after the sidebar, search and status filters). */
   assets: Asset[]
+  /** The same without the folded sections: what the rows show. */
+  visible: Asset[]
+  /** Images per folder section, in list order, or null when the list has no sections. */
+  sections: Map<string, number> | null
+  /** Folded sections. */
+  closed: string[]
+  toggleSection: (dir: string) => void
+  foldAll: (fold: boolean) => void
   /** How many rows render now. */
   limit: number
   showMore: () => void
@@ -160,6 +175,8 @@ export function AssetList({
   setSelected: React.Dispatch<React.SetStateAction<string[]>>
   folder: string
   group: string
+  /** Choose a folder in the sidebar, as a section's arrow button does. */
+  choose: (folder: string, group: string) => void
   currentGroup: Group | undefined
   hasGroups: boolean
   locked: boolean
@@ -177,8 +194,8 @@ export function AssetList({
   openImage: (asset: Asset, version: string | null) => void
   dropReplacement: (e: React.DragEvent, asset: Asset) => void
 }) {
-  const shown = filtered.slice(0, limit)
-  const eligible = filtered.filter((a) => !a.error)
+  // Select all takes only what is visible: a folded section is one the user is not looking at.
+  const eligible = visible.filter((a) => !a.error)
   const allSelected = eligible.length > 0 && eligible.every((a) => selected.includes(a.id))
   // File names shared by more than one asset in view get their folder shown.
   const sameName = (() => {
@@ -190,6 +207,66 @@ export function AssetList({
     }
     return twice
   })()
+  const row = (a: Asset) => (
+    <AssetRow
+      key={a.id}
+      asset={a}
+      state={states[a.id]}
+      current={a.id === current}
+      selected={selected.includes(a.id)}
+      showFolder={sameName.has(fileName(a.path))}
+      select={() => select(a.id)}
+      setChecked={(checked) =>
+        setSelected((ids) => (checked ? [...ids, a.id] : ids.filter((id) => id !== a.id)))
+      }
+      openImage={(version) => openImage(a, version)}
+      dropReplacement={(e) => dropReplacement(e, a)}
+    />
+  )
+  // Rows render up to `limit`; a section heading shows once the rows before it have rendered.
+  const body: React.ReactNode[] = []
+  let rendered = 0
+  if (sections) {
+    const byDir = new Map<string, Asset[]>()
+    for (const a of visible) byDir.set(dirOf(a.path), [...(byDir.get(dirOf(a.path)) ?? []), a])
+    for (const [dir, count] of sections) {
+      if (rendered >= limit) break
+      const open = !closed.includes(dir)
+      body.push(
+        <div key={`section:${dir}`} className={styles.section}>
+          <button
+            className={styles.sectionToggle}
+            aria-expanded={open}
+            onClick={() => toggleSection(dir)}
+          >
+            <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} />
+            <Icon name="folder" size={14} />
+            <span>{dir === folder ? t('本資料夾') : dir.slice(folder.length + 1)}</span>
+            <small>{t('{0} 張', [count])}</small>
+          </button>
+          {dir !== folder && (
+            <button
+              className={layout.iconButton}
+              title={t('只看這個資料夾')}
+              aria-label={t('只看這個資料夾')}
+              onClick={() => choose(dir, '')}
+            >
+              <Icon name="arrowRight" size={14} />
+            </button>
+          )}
+        </div>,
+      )
+      if (!open) continue
+      const rows = (byDir.get(dir) ?? []).slice(0, limit - rendered)
+      rendered += rows.length
+      body.push(...rows.map(row))
+    }
+  } else {
+    const rows = visible.slice(0, limit)
+    rendered = rows.length
+    body.push(...rows.map(row))
+  }
+  const allFolded = !!sections && [...sections.keys()].every((dir) => closed.includes(dir))
   const more = useRef<HTMLDivElement>(null)
   // Continuous scrolling: more rows render as the end of the list comes into view.
   useEffect(() => {
@@ -203,7 +280,7 @@ export function AssetList({
     )
     observer.observe(end)
     return () => observer.disconnect()
-  }, [shown.length, filtered.length, showMore, listRef])
+  }, [rendered, visible.length, showMore, listRef])
   return (
     <main className={styles.work}>
       <div className={styles.listHead}>
@@ -219,6 +296,13 @@ export function AssetList({
           {currentGroup?.name || folder.replace(/^img\//, '') || t('全部素材')}
           <span>{t('{0} 張', [filtered.length])}</span>
         </h1>
+        {sections && selected.length === 0 && (
+          <div className={styles.selectionActions}>
+            <button onClick={() => foldAll(!allFolded)}>
+              {allFolded ? t('全部展開') : t('全部收合')}
+            </button>
+          </div>
+        )}
         {selected.length > 0 ? (
           <div className={styles.selectionActions}>
             <span>{t('已選 {0} 張', [selected.length])}</span>
@@ -265,24 +349,9 @@ export function AssetList({
         data-bg={background}
         style={{ '--preview-color': color } as React.CSSProperties}
       >
-        {shown.map((a) => (
-          <AssetRow
-            key={a.id}
-            asset={a}
-            state={states[a.id]}
-            current={a.id === current}
-            selected={selected.includes(a.id)}
-            showFolder={sameName.has(fileName(a.path))}
-            select={() => select(a.id)}
-            setChecked={(checked) =>
-              setSelected((ids) => (checked ? [...ids, a.id] : ids.filter((id) => id !== a.id)))
-            }
-            openImage={(version) => openImage(a, version)}
-            dropReplacement={(e) => dropReplacement(e, a)}
-          />
-        ))}
-        {!shown.length && <div className={common.blank}>{t('目前範圍沒有素材')}</div>}
-        {shown.length < filtered.length && <div ref={more} className={styles.more} />}
+        {body}
+        {!filtered.length && <div className={common.blank}>{t('目前範圍沒有素材')}</div>}
+        {rendered < visible.length && <div ref={more} className={styles.more} />}
       </div>
     </main>
   )

@@ -43,6 +43,47 @@
   overflow: auto;
   border-top: 1px solid #394147;
 }
+/* Section heading per folder; it stays at the top while its rows scroll under it. */
+.section {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 8px;
+  border-bottom: 1px solid #2c3439;
+  background: #1c2125;
+}
+.sectionToggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-start;
+  padding: 6px 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  color: #c9d1d6;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.sectionToggle:hover {
+  color: #fff;
+}
+.sectionToggle > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sectionToggle > small {
+  margin-left: auto;
+  font-weight: 400;
+  color: #84938f;
+}
 .row {
   display: grid;
   grid-template-columns: 28px 76px minmax(0, 1fr) 76px 128px;

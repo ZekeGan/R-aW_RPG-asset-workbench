@@ -8,27 +8,29 @@ English · [繁體中文](docs/user/README.zh-TW.md) · [简体中文](docs/user
 
 [![Support development on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20development-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zekegan)
 
-A Windows tool for RPG Maker MV/MZ images. Drop in a new image, check it, and the game gets it; every original image is saved automatically.
+R-aW is an image replacement tool for RPG Maker MV/MZ games, running on Windows. Drop in a new image, check that it looks right, and the game uses it. The original is saved automatically, so you can always switch back.
 
-## Features
+## What it does
 
-- **Drag and drop replacement**: drop an image on an asset's replacement slot. PNG, JPG and WebP are accepted; the game always receives PNG.
-- **Compare old and new**: side by side, slider or flip. You are warned when size or transparency differs.
-- **Batch import**: drop a whole folder. Files are matched by name, and only the ones that need your decision are listed first.
+Drop an image on an asset's replacement slot to import it. PNG, JPG and WebP all work; the game always gets PNG.
+
+Before you replace anything, you can compare old and new side by side, with a slider, or by flipping between them. If the size or transparency differs from the original, R-aW tells you.
+
+Got a lot of images? Drop the whole folder. Files are matched by name, and anything that needs your decision is listed first.
 
 ## See it in action
 
-The demos use the English interface; the language can be switched on the home screen.
+The demos use the English interface; you can switch languages on the home screen.
 
 ### Drop in an image, import and apply
 
-Drop on the slot → compare → review and apply.
+Drop the image on the slot, compare old and new, then press "Review and apply".
 
 ![Drop an image on the replacement slot, check the differences, compare old and new, then review and apply to the game](docs/user/images/replace-image.gif)
 
 ### Drop in a game folder to create a project
 
-Drop the game folder → game detected → scan and save the originals.
+Drop the game folder on the home screen. Once R-aW recognizes the game, it scans it and saves the originals.
 
 ![Drop a game folder on the home screen; R-aW detects the game, then scans it and creates the project](docs/user/images/create-project.gif)
 
@@ -43,42 +45,28 @@ Drop the game folder → game detected → scan and save the originals.
 
 ## Getting started
 
-1. Download the Windows x64 ZIP from **Releases** (there is no download until the first release), extract the **entire ZIP**, and open `RPG Asset Workbench.exe`.
-2. Drag your game folder into the window (or press "Create project"). R-aW scans every image and saves the originals.
-3. Click an asset, drop in a new image, then press "Review and apply" at the bottom.
+1. Download the Windows x64 ZIP from **Releases**, extract all of it, and open `RPG Asset Workbench.exe`.
+2. Drag your game folder into the window, or press "Create project" and pick it. Once you confirm, R-aW scans every image in the game and saves the originals.
+3. Click an asset, drop in the new image, and press "Review and apply" at the bottom.
 
-For details, data location, upgrading and deleting projects, see the [user guide](docs/user/GUIDE.en.md).
+More on using it, where data is kept, upgrading and deleting projects: see the [user guide](docs/user/GUIDE.en.md).
 
-## Three promises
+## Your game files are safe
 
-1. **Originals are never overwritten.** The originals saved when the project is created are the basis for restoring.
-2. **Importing is not writing.** The game is only touched when you press Apply or Restore.
-3. **Writes stop if another program changed the game files.** R-aW will not overwrite changes you do not know about.
+Originals are never overwritten, so you can always switch back. Importing doesn't touch the game; nothing is written until you press "Apply". If another program has changed the game files, R-aW stops instead of overwriting those changes.
 
 ## What is supported
 
-- RPG Maker MV/MZ with unencrypted or standard encrypted images. Custom encryption or modified engines are not guaranteed.
+- RPG Maker MV/MZ, with unencrypted or standard encrypted images. Custom encryption or modified engines may not work.
 - Windows x64.
-- Static images only: GIF, APNG and animated WebP are not supported.
+- Static images only; GIF, APNG and animated WebP are not supported.
 
 ## License
 
-[MIT License with the Commons Clause](LICENSE), Copyright © 2026 Zeke Gan.
-
-- ✅ Free to use and modify.
-- ✅ You may use R-aW to make and sell commercial games.
-- ❌ You may not sell R-aW, or a paid product or service whose main value is R-aW; renaming it or changing the logo does not change that.
-
-Versions through 0.5.11 remain under plain MIT. Third-party components and game assets keep their own licenses.
-
-R-aW is free; sponsoring ([Ko-fi](https://ko-fi.com/zekegan)) unlocks nothing and does not change the license.
-
-## Reporting problems
-
-Please use this repository's [Issues](https://github.com/ZekeGan/R-aW_RPG-asset-workbench/issues). Include the R-aW, Windows and RPG Maker versions, reproduction steps and screenshots. Redact personal paths, and do not upload private games, encryption keys or assets you are not authorized to share.
+Free to use and modify, and you can sell games made with it, but you can't sell the tool itself. See the [LICENSE](LICENSE).
 
 ## Project status
 
-The current source version is **0.8.0-beta.2**, a Beta test release: it is meant for trying out and reporting problems, and Version 1.0 has not been released. Back up your game before using it, the build is unsigned so Windows may show an unverified-publisher prompt, and it needs Microsoft Edge WebView2 (built into Windows 11). Humans lead the direction, requirements and acceptance; AI handles software development.
+This is **0.8.0-beta.3**, a Beta release, so back up your game before using it. The build is unsigned, so Windows may warn about an unverified publisher. Humans set the direction and do the acceptance testing; AI writes the code.
 
-[Version notes](docs/updates/UPDATE_0.8.0-beta.2.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_0.8.0-beta.3.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
