@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 1.0.0 | 2026-12-19 | 版號升為 1.0.0，四語 README 拿掉「測試版」；補齊簡中介面缺的 15 個繁轉簡字；新增四語 Release 說明與推廣文案草稿 | [UPDATE](updates/UPDATE_1.0.0.md) |
 | 0.8.0-beta.3 | 2026-12-19 | 四語 README 與使用說明改寫成各語言的口語、精簡；左側資料夾樹加縮排線、箭頭常顯；選資料夾時清單依子資料夾分段，可收合、可「只看這個資料夾」 | [UPDATE](updates/UPDATE_0.8.0-beta.3.md) |
 | 0.8.0-beta.2 | 2026-12-15 | 資料夾自動改名為 `%APPDATA%\R-aW RPG Asset Workbench`；清掉 Electron 版留下的快取；「最近刪除」顯示總大小並可全部永久刪除 | [UPDATE](updates/UPDATE_0.8.0-beta.2.md) |
 | 0.8.0-beta.1 | 2026-12-12 | 第一個 Beta 測試版：版號改為 0.8.0-beta.1，四語 README 標明 Beta，新增 Beta 版 Release 說明草稿；程式碼與 0.7.27 相同 | [UPDATE](updates/UPDATE_0.8.0-beta.1.md) |

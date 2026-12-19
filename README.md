@@ -67,6 +67,6 @@ Free to use and modify, and you can sell games made with it, but you can't sell 
 
 ## Project status
 
-This is **0.8.0-beta.3**, a Beta release, so back up your game before using it. The build is unsigned, so Windows may warn about an unverified publisher. Humans set the direction and do the acceptance testing; AI writes the code.
+This is **1.0.0**. Back up your game before using it. The build is unsigned, so Windows may warn about an unverified publisher. Humans set the direction and do the acceptance testing; AI writes the code.
 
-[Version notes](docs/updates/UPDATE_0.8.0-beta.3.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_1.0.0.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
