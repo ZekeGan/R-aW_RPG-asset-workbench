@@ -126,6 +126,6 @@ X 一篇最多 140 個全形字，貼之前算一下長度；放不下就拿掉�
 
 ## 發布前還缺的素材
 
-- [ ] 用新介面重拍 `shot-workbench.png` 等截圖（左側有縮排線、清單有分段）。
-- [ ] 30 秒內的示範 GIF 或影片：拖進來 → 比對 → 套用 → 還原。
+- [x] 用新介面重拍 `shot-workbench.png`、`shot-batch.png`（1.0.1，示範遊戲 Moonlit Archive，英文介面）。
+- [x] 示範 GIF：`create-project.gif`（拖進資料夾 → 辨識 → 建立專案）與 `replace-image.gif`（拖進替換格 → 確認匯入 → 比對 → 套用），都改用示範遊戲。「還原」這一步沒有錄。
 - [ ] itch 頁面網址出來後，回頭換掉本文的 `<itch 網址>`。
