@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import type { Asset, Group, VersionState } from '../../shared/contracts'
 
+/** The folder an asset is directly in. */
+export const dirOf = (path: string) => path.slice(0, path.lastIndexOf('/'))
+
 /** The status tabs above the asset list. */
 export type StatusFilter = 'all' | 'pending' | 'deployed' | 'warnings'
 
@@ -29,7 +32,7 @@ export function useAssetFilter(
       (a) => !a.error && states[a.id]?.deployed && states[a.id].active === states[a.id].deployed,
     )
     .map((a) => a.id)
-  const filtered = assets.filter((a) => {
+  const matching = assets.filter((a) => {
     const st = states[a.id]
     const active = st?.versions.find((v) => v.id === st.active)
     const warning = !!a.error || (!!active && active.differences !== '[]')
@@ -43,10 +46,41 @@ export function useAssetFilter(
         (status === 'deployed' && !!st?.deployed))
     )
   })
+  // Within a folder, its own images come first, then each subfolder in path order (the list shows
+  // them in sections). The sort is stable, so each folder keeps its own order.
+  const dirKey = (path: string) => {
+    const dir = dirOf(path)
+    return dir === folder ? '' : dir
+  }
+  const filtered = folder
+    ? matching.toSorted((a, b) => {
+        const x = dirKey(a.path)
+        const y = dirKey(b.path)
+        if (x === y) return 0
+        return x < y ? -1 : 1
+      })
+    : matching
+  /**
+   * How many images in view sit directly in each folder, in list order, when the list shows a
+   * section per folder: a folder is chosen and its images are not all directly in it. Else null.
+   */
+  const perFolder = new Map<string, number>()
+  if (folder) {
+    for (const a of filtered) perFolder.set(dirOf(a.path), (perFolder.get(dirOf(a.path)) ?? 0) + 1)
+  }
+  const sections = perFolder.size > 1 || (perFolder.size === 1 && !perFolder.has(folder))
+  /** Folded sections. Not remembered: another folder or project starts with all of them open. */
+  const [closed, setClosed] = useState<string[]>([])
+  const visible = sections ? filtered.filter((a) => !closed.includes(dirOf(a.path))) : filtered
+  const toggleSection = (dir: string) =>
+    setClosed((old) => (old.includes(dir) ? old.filter((d) => d !== dir) : [...old, dir]))
+  /** Fold every section, or open them all. */
+  const foldAll = (fold: boolean) => setClosed(fold ? [...perFolder.keys()] : [])
   /** Sidebar choice: a folder, or a group (the other is empty). */
   const choose = (nextFolder: string, nextGroup: string) => {
     setFolder(nextFolder)
     setGroup(nextGroup)
+    setClosed([])
   }
   /** Back to everything, as when a project opens. */
   const reset = () => {
@@ -54,6 +88,7 @@ export function useAssetFilter(
     setGroup('')
     setSearch('')
     setStatus('all')
+    setClosed([])
   }
   return {
     search,
@@ -68,6 +103,14 @@ export function useAssetFilter(
     currentGroup,
     pendingIds,
     liveIds,
+    /** Everything the folder, group, search and tab let through (counts and export use it). */
     filtered,
+    /** What the list shows: `filtered` without the folded sections. */
+    visible,
+    /** Images per folder section, in order, or null when the list has no sections. */
+    sections: sections ? perFolder : null,
+    closed,
+    toggleSection,
+    foldAll,
   }
 }

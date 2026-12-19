@@ -55,21 +55,48 @@
   color: #84938f;
   padding: 10px 10px 4px;
 }
-/* Expand arrows show only while the sidebar is hovered or focused. */
-.sidebar .sectionToggle svg,
-.sidebar .treeToggle svg {
+/* Section arrows show only while the sidebar is hovered or focused; folder arrows always show. */
+.sidebar .sectionToggle svg {
   opacity: 0;
   transition: opacity 0.12s;
 }
 .sidebar:hover .sectionToggle svg,
-.sidebar:hover .treeToggle svg,
 .sidebar :focus-visible svg {
   opacity: 1;
+}
+.sidebar .treeToggle {
+  color: #84938f;
+}
+/* No gap between folder rows, so the indent lines run on unbroken; the padding keeps the
+   sidebar's 5px spacing. */
+.tree {
+  display: flex;
+  flex-direction: column;
 }
 .folderBranch {
   display: flex;
   align-items: center;
   min-width: 0;
+  padding: 2.5px 0;
+}
+/* One per level, as wide as the indent, with its line under the parent's arrow (20px wide). */
+.guide {
+  position: relative;
+  flex: none;
+  width: 14px;
+  align-self: stretch;
+  margin: -2.5px 0;
+}
+.guide::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9.5px;
+  border-left: 1px solid rgb(132 147 143 / 22%);
+}
+.guideActive::before {
+  border-left-color: rgb(132 147 143 / 70%);
 }
 .folderBranch > button:last-child {
   min-width: 0;

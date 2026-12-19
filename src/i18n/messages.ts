@@ -79,6 +79,10 @@ const rows = String.raw`
 清理中…|Cleaning up…|削除処理中…
 永久刪除|Delete permanently|完全に削除
 全部素材|All assets|すべての素材
+本資料夾|This folder|このフォルダー
+只看這個資料夾|Show only this folder|このフォルダーだけを表示
+全部收合|Collapse all|すべて折りたたむ
+全部展開|Expand all|すべて展開
 展開收合 {0}|Expand/collapse {0}|{0} を展開／折りたたむ
 自訂群組|Custom groups|カスタムグループ
 處理中…|Processing…|処理中…

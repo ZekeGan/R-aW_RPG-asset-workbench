@@ -4,35 +4,30 @@
 
 ## Download and run
 
-When a package is available, download the Windows x64 ZIP from this repository's **Releases** page. GitHub's "Source code" ZIP is not a runnable application. If no release asset is listed, a download package is not yet available.
+Download the Windows x64 ZIP from this repository's **Releases** page (not the "Source code" one). Extract all of it and open `RPG Asset Workbench.exe`; don't take the EXE out on its own.
 
-Extract the **entire ZIP** into a writable folder and open `RPG Asset Workbench.exe`. Keep all accompanying files; do not move only the EXE or run it inside the ZIP. The packaged application does not require a separate Node.js installation.
+## Replacing images
 
-## The replacement workflow
+1. Back up the game yourself first. Press "Create project" and choose the game folder, or drag the folder onto the home screen.
+2. Wait for the first scan to finish; the images it finds become the originals. If you cancel or it fails, just create the project again.
+3. Click an asset in the workbench. The inspector on the right lets you compare old and new, upload, switch versions and export.
+4. Drop a single image on the asset's replacement slot. For several, drop them all at once or use "Batch import", and R-aW pairs them up.
+5. A replaced image is pending at first, and "Undo" takes it back if you got it wrong. When you're ready, press "Review and apply" at the bottom and untick anything you don't want written.
+6. To put an image that is already in the game back to its original, press "Restore this one to the original" in the inspector, or choose "Restore game…" in the ⋯ menu.
 
-1. Back up the game independently and create the project from a trusted, unmodified copy: press "Create project" and choose the folder, or drag the game folder onto the home page. While you drag, a hint says what dropping will do; dropping `Game.exe` or any file inside the game also finds the game.
-2. Let the first scan finish. That scan becomes the fixed original baseline; cancelling (or a failed scan) creates no project at all, so you can simply start again.
-3. Browse or search the workbench. Click an asset to open it in the inspector on the right: compare (side by side, slider or flip), upload, switch versions and export. Click a preview to see it full size.
-4. Drop one image onto an asset's replacement slot, or drop several (or use **Batch import**): files are paired automatically and only the ones that need a decision are listed first.
-5. Switching versions only stages the change, and the notice that follows can undo it. The tray at the bottom counts pending changes; **Review and apply** lists them, lets you untick any, and writes only what you apply.
-6. Choosing the original also stages a change. To put an asset already in the game back to its original, use **Restore this one to the original** in the inspector or **Restore game…** in the ⋯ menu.
+When you click a folder that has subfolders, the list is split into a section per folder. Click a section heading to collapse it and see only what you need; the arrow at the right of a heading shows just that folder.
 
-The numbers next to each folder in the left column: yellow is pending, green is in the game, grey is the total.
+The numbers next to folders in the left column: yellow is pending, green is in the game, grey is the total.
 
-The home-screen language control switches between English, Traditional Chinese, Simplified Chinese, and Japanese. Project settings provide naming, cover images, and location relinking. Custom groups can be renamed and their memberships changed without deleting image data.
+## Data, upgrades and deletion
 
-## Data, upgrades, and deletion
-
-- Tool data is stored in the Windows user's application data directory, not entirely beside the EXE. Moving or deleting the extracted application folder does not move or erase managed project data.
-- Before upgrading, close R-aW and back up both the game and the complete tool data directory. Extract the new version into a separate folder. If existing projects are missing after an upgrade, stop and report the issue instead of recreating or deleting them.
-- **Deleting a project moves it to "Recently deleted" below the project list, where it can be restored for 30 days; after that it is deleted permanently.** Permanently deleting a project removes its tool-managed original backups, replacement versions, and recovery history. Game files stay in their current state; deletion does not restore them. Restore and verify originals first if that is your intent.
-- **Projects in "Recently deleted" still use disk space**; the total is shown next to the heading. To free it now, use "Delete permanently" or "Delete all permanently". The tool keeps its data in `%APPDATA%\R-aW RPG Asset Workbench`; do not rename that folder or delete files in it by hand.
-- Removing a custom group or a member only removes classification links. Cancelling a pending change is different from deleting a version. Originals and deployed versions cannot be deleted individually.
+- Tool data is kept in `%APPDATA%\R-aW RPG Asset Workbench`, not in the program folder. Please don't change files in there by hand.
+- Before upgrading, close R-aW, back up the game and the tool data, and extract the new version into a separate folder. If your projects are missing after an upgrade, don't recreate or delete them; report the problem.
+- Deleted projects go to "Recently deleted" below the project list and can be restored for 30 days. Deleting a project doesn't put the original images back in the game; if you want the originals, restore first, then delete.
+- Projects in "Recently deleted" still take up disk space. To clear them now, press "Delete permanently".
 
 ## Image formats and limits
 
-- The game only receives static PNG. JPG and WebP imports are converted to PNG (EXIF rotation applied; JPG has no transparency, shown as a difference to accept). GIF, APNG, animated WebP and files whose content does not match the extension are rejected. Maximum file size: 32 MiB.
-- Normal image limit: 16,777,216 pixels. Replacement and batch imports may continue after confirmation up to 33,554,432 pixels; original scans and project covers keep the normal limit.
-- Saved project data remains viewable when the game is offline, but writes are disabled until the location is valid again.
-- Windows x64 is the current target. The minimum supported Windows version and ARM64 have not been validated.
-- After a failed operation, follow the recovery prompt and retain backups and error details.
+- The game only ever gets static PNG; JPG and WebP are converted to PNG automatically. GIF, APNG and animated WebP are not supported.
+- Files can be up to 32 MiB, and images up to about 16.8 million pixels (about 33.5 million when replacing, after you confirm).
+- If the game location can't be reached, you can still view your data, but nothing can be written until it's back.
