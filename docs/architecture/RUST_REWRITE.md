@@ -1,6 +1,6 @@
 # Rust 重寫紀錄
 
-**已完成。** 0.7.0（2026-12-11）移除 Electron，現行結構見 [程式架構](ARCHITECTURE.md)。本頁保留重寫的過程、驗證方式與刻意的行為差異。下方「結構」一節的 `←` 標示對應的原 TypeScript 檔案，這些檔案已刪除，留在 git 歷史中（commit `0de8b74`）。
+**已完成。** 0.7.0（2026-12-11）移除 Electron，現行結構見 [程式架構](ARCHITECTURE.md)。本頁保留重寫的過程、驗證方式與刻意的行為差異。下方「結構」一節的 `←` 標示對應的原 TypeScript 檔案，這些檔案已刪除，留在 git 歷史中（commit `c301b49`）。
 
 重寫原在 `rust-rewrite` 分支開發，2026-12-11 合併進 `main`（0.6.0-rust.9），與 Electron 版並存到驗收通過。目標是把後端改成純 Rust 程式庫 `crates/raw-core`，再以 Tauri 外殼取代 Electron，React 介面沿用。
 

@@ -67,6 +67,6 @@ R-aW 是給 RPG Maker MV／MZ 用的圖片替換工具，在 Windows 上執行�
 
 ## 專案狀態
 
-目前是 **1.0.3** 版，使用前請先備份遊戲。程式沒有簽章，Windows 可能會跳出「未驗證的發行者」。專案方向與驗收由人決定，程式由 AI 開發。
+目前是 **1.0.4** 版，使用前請先備份遊戲。程式沒有簽章，Windows 可能會跳出「未驗證的發行者」。專案方向與驗收由人決定，程式由 AI 開發。
 
-[版本更新](../updates/UPDATE_1.0.3.md) · [使用說明](GUIDE.zh-TW.md) · [開發與 AI 文件](../README.md)
+[版本更新](../updates/UPDATE_1.0.4.md) · [使用說明](GUIDE.zh-TW.md) · [開發與 AI 文件](../README.md)

@@ -36,4 +36,4 @@ Beta 發布前仍須由使用者確認：
 - [x] 更新四語 README 的版本與發布狀態（1.0.0，拿掉「測試版」）。回報入口寫在 Release 說明與 itch 頁面，README 不另設一節。
 - [ ] 簽章：沒有簽章時，Windows 可能顯示「未驗證的發行者」，說明中不應要求使用者停用安全防護。
 - [x] 升到 1.0.0、製作 Release 說明。
-- [x] Git tag、推送與發布：使用者 2026-12-19 打了 `v1.0.0`（指向 3491b91）並推送；同日依使用者指示以 GitHub CLI 建立 Release「RPG Asset Workbench 1.0.0」（Latest，附 ZIP 與 `.sha256`），重新下載的 ZIP 雜湊與上面一致。
+- [x] Git tag、推送與發布：使用者 2026-12-19 打了 `v1.0.0`（指向 35cd2b6）並推送；同日依使用者指示以 GitHub CLI 建立 Release「RPG Asset Workbench 1.0.0」（Latest，附 ZIP 與 `.sha256`），重新下載的 ZIP 雜湊與上面一致。

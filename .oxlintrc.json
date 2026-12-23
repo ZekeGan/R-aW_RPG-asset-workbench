@@ -78,5 +78,5 @@
       "rules": { "vitest/valid-expect": ["error", { "maxArgs": 2 }] }
     }
   ],
-  "ignorePatterns": ["node_modules", "out", "release", "target", "docs", ".claude"]
+  "ignorePatterns": ["node_modules", "out", "release", "target", "docs"]
 }

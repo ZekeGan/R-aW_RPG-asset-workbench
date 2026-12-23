@@ -1,6 +1,6 @@
 # 程式架構（現行）
 
-本頁說明 0.7.0 起的程式結構：只有 Tauri 版，沒有 Electron。0.5.x 的 Electron 架構保存在 git 歷史中，可在 0.6.0-rust.13（commit `0de8b74`）的本檔找到。重寫的過程與刻意的行為差異見 [Rust 重寫](RUST_REWRITE.md)。
+本頁說明 0.7.0 起的程式結構：只有 Tauri 版，沒有 Electron。0.5.x 的 Electron 架構保存在 git 歷史中，可在 0.6.0-rust.13（commit `c301b49`）的本檔找到。重寫的過程與刻意的行為差異見 [Rust 重寫](RUST_REWRITE.md)。
 
 ## 分層
 

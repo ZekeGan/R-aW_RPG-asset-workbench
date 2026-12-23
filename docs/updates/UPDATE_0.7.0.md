@@ -20,7 +20,7 @@
 
 - `crates/raw-core/tests/fixtures/parity/`（含 `expected.tsv`）與 `tests/compat/0.5.18/`（含 `expected.json`）是 TS 版留下的答案。`cargo test` 繼續拿 Rust 和它們比對。
 - 產生這些答案的 TS 程式已刪除，所以答案不能再重新產生。日後資料格式若改變，需要另寫 Rust 版的樣本產生器。
-- Rust 模組註解中「Port of `src/main/...`」寫的是原始檔名，已在 `raw-core/src/lib.rs` 統一說明。原始檔留在 git 歷史中（commit `0de8b74`）。
+- Rust 模組註解中「Port of `src/main/...`」寫的是原始檔名，已在 `raw-core/src/lib.rs` 統一說明。原始檔留在 git 歷史中（commit `c301b49`）。
 
 ## 結構
 

@@ -6,7 +6,7 @@
 //!
 //! The crate began as a port of the Electron (TypeScript) back end. Module comments that say
 //! "Port of `src/main/...`" name those original files; they were removed in 0.7.0 and remain in
-//! the git history (for example at commit `0de8b74`, version 0.6.0-rust.13).
+//! the git history (for example at commit `c301b49`, version 0.6.0-rust.13).
 //!
 //! - Infrastructure: [`codec`], [`png`], [`fs`], [`store`], [`time`].
 //! - Catalog: [`detect`], [`scan`], [`catalog`], [`projects`], [`groups`].
