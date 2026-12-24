@@ -6,6 +6,7 @@
 
 - **打包**：`npm run pack` 產出免安裝 ZIP 和同名 `.sha256`。ZIP 內含 EXE、四語 README、LICENSE、當版 UPDATE，以及第三方授權（`Documentation/THIRD_PARTY_NOTICES.md` 與 `third-party/`）。
 - **授權**：
+  - R-aW 自 1.0.5 起為 GPL-3.0-or-later。
   - 清單由 `cargo metadata` 列出實際編進 EXE 的 Rust crate，加上打包進畫面的 npm 套件。0.6.0-rust.13 時為 247 個 crate、4 個 npm 套件。
   - 沒有 GPL／LGPL。Electron 版因 sharp 內含 libvips 而有 LGPL 義務待核對，移除 Electron 後這項不再適用。
   - 5 個 MPL-2.0 套件都未經修改，已附上原始碼連結。

@@ -34,7 +34,7 @@
 >
 > **Requirements:** Windows x64 with Microsoft Edge WebView2 (Windows 11 has it). Back up your game first. The build is unsigned, so Windows may show an "unverified publisher" warning.
 >
-> **Free.** You can sell games you make with it; you just can't sell the tool itself.
+> **Free and open source** (GPL-3.0). You can sell games you make with it. Official builds are published only here and on GitHub.
 >
 > Source code and bug reports: https://github.com/ZekeGan/R-aW_RPG-asset-workbench
 >

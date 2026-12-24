@@ -63,10 +63,14 @@ Originals are never overwritten, so you can always switch back. Importing doesn'
 
 ## License
 
-Free to use and modify, and you can sell games made with it, but you can't sell the tool itself. See the [LICENSE](LICENSE).
+[GNU GPL v3 or later](LICENSE), Copyright © 2026 Zeke Gan.
+
+You can use, modify and share R-aW. If you distribute a modified version, you must publish its source code under the same license. Games you make with R-aW are yours to sell.
+
+Official builds are free and published only on [GitHub](https://github.com/ZekeGan/R-aW_RPG-asset-workbench/releases) and [itch.io](https://zeke-gan.itch.io/r-aw-rpg-asset-workbench). The R-aW name and logo are not covered by the license, so give a modified version its own name and logo.
 
 ## Project status
 
-This is **1.0.4**. Back up your game before using it. The build is unsigned, so Windows may warn about an unverified publisher. Humans set the direction and do the acceptance testing; AI writes the code.
+This is **1.0.5**. Back up your game before using it. The build is unsigned, so Windows may warn about an unverified publisher. Humans set the direction and do the acceptance testing; AI writes the code.
 
-[Version notes](docs/updates/UPDATE_1.0.4.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_1.0.5.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)

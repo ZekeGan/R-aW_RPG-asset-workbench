@@ -63,10 +63,14 @@ R-aW 是給 RPG Maker MV／MZ 用的圖片替換工具，在 Windows 上執行�
 
 ## 授權
 
-可以免費使用和修改，用它做的遊戲也可以拿去賣，但不能販售這個工具本身。詳見 [LICENSE](../../LICENSE)。
+[GNU GPL v3 或更新版本](../../LICENSE)，Copyright © 2026 Zeke Gan。
+
+可以使用、修改和分享。散布修改版時，必須用相同的授權公開原始碼。用 R-aW 做的遊戲可以拿去賣。
+
+官方版本免費，只在 [GitHub](https://github.com/ZekeGan/R-aW_RPG-asset-workbench/releases) 和 [itch.io](https://zeke-gan.itch.io/r-aw-rpg-asset-workbench) 發布。R-aW 的名稱和 logo 不包含在授權內，修改版請換成自己的名稱和 logo。
 
 ## 專案狀態
 
-目前是 **1.0.4** 版，使用前請先備份遊戲。程式沒有簽章，Windows 可能會跳出「未驗證的發行者」。專案方向與驗收由人決定，程式由 AI 開發。
+目前是 **1.0.5** 版，使用前請先備份遊戲。程式沒有簽章，Windows 可能會跳出「未驗證的發行者」。專案方向與驗收由人決定，程式由 AI 開發。
 
-[版本更新](../updates/UPDATE_1.0.4.md) · [使用說明](GUIDE.zh-TW.md) · [開發與 AI 文件](../README.md)
+[版本更新](../updates/UPDATE_1.0.5.md) · [使用說明](GUIDE.zh-TW.md) · [開發與 AI 文件](../README.md)

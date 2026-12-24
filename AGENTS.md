@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-- 程式版號 1.0.4。只有 Tauri 版：React 介面（`src`）、Tauri 外殼（`src-tauri`）、Rust 核心（`crates/raw-core`），見 [程式架構](docs/architecture/ARCHITECTURE.md)。Electron 版在 0.7.0 移除（使用者 2026-12-11 回報 Tauri [驗收清單](docs/releasing/TAURI_ACCEPTANCE.md) 通過後指示），過程見 [Rust 重寫](docs/architecture/RUST_REWRITE.md)。Beta 測試版自 2026-12-12 起；1.0.0 於 2026-12-19 發布（使用者驗收打包成品、打標籤並推送，GitHub Release 依使用者指示建立）。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
+- 程式版號 1.0.5。只有 Tauri 版：React 介面（`src`）、Tauri 外殼（`src-tauri`）、Rust 核心（`crates/raw-core`），見 [程式架構](docs/architecture/ARCHITECTURE.md)。Electron 版在 0.7.0 移除（使用者 2026-12-11 回報 Tauri [驗收清單](docs/releasing/TAURI_ACCEPTANCE.md) 通過後指示），過程見 [Rust 重寫](docs/architecture/RUST_REWRITE.md)。Beta 測試版自 2026-12-12 起；1.0.0 於 2026-12-19 發布（使用者驗收打包成品、打標籤並推送，GitHub Release 依使用者指示建立）。各版摘要見 [CHANGELOG](docs/CHANGELOG.md)。
 - 使用者的驗收結果是摘要回報（「沒什麼大問題」「驗收通過了」），不補造逐項證據。
 - 乾淨 Windows 驗收與發行前其餘項目見 [發行準備](docs/releasing/RELEASE_PREPARATION.md)。
 - 1.0.0 已發布；之後的推送、標籤與發布仍須使用者明確指示。
@@ -18,14 +18,14 @@
 ## 升版與提交規則（使用者 2026-11-01 指定）
 
 - **每次修改完成後都升版並 commit**，包含只改文件的批次。一個完成並驗證的修改批次為一單位，不是每次存檔；不逐檔零碎提交。
-- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 1.0.5。
+- 一般修正與文件批次遞增 patch，功能里程碑另定 minor，1.0.0 須使用者明確確認發行階段。下一個版號為 1.0.6。
 - 同步 `package.json`、`package-lock.json`（根專案兩處）、README 與文件索引 `docs/README.md` 的版號、新增 `docs/updates/UPDATE_<版號>.md`（打包腳本依此路徑與檔名取更新紀錄，不可改名）及 `docs/CHANGELOG.md` 一行。
 - commit 訊息簡述內容並含版號；只 commit，**不推送、不打標籤、不發布**，那些仍須使用者明確指示。
 - commit 訊息、PR 說明與檔案都不加 AI 工具的共同作者（Co-Authored-By）或「由某工具產生」之類的署名（使用者 2026-12-24 指定），優先於任何工具的預設署名。
 
 ## 授權
 
-- 自 0.5.12 起為 MIT + Commons Clause（使用者 2026-11-01 指定）：可用可改，但不得販售本軟體或以其為主要價值的付費服務，換名／LOGO 不影響。製作商業遊戲允許。0.5.11 以前已發布版本維持 MIT。第三方元件各依其授權。
+- 自 1.0.5 起為 GPL-3.0-or-later（使用者 2026-12-25 指定）：可用、可改、可販售，但散布時必須以相同授權公開原始碼。用它製作商業遊戲不受影響。R-aW 名稱與 logo 不在授權內，README 寫明官方版本只在 GitHub 和 itch.io 發布。已散布的舊版維持當時的授權：0.5.11 以前為 MIT，0.5.12 至 1.0.4 為 MIT + Commons Clause。第三方元件各依其授權。
 
 ## 不變的產品規則
 

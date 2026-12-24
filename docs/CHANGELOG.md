@@ -4,6 +4,7 @@
 
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
+| 1.0.5 | 2026-12-25 | 授權改為 GPL-3.0-or-later；四語 README 寫明官方發布處，以及名稱和 logo 不在授權內 | [UPDATE](updates/UPDATE_1.0.5.md) |
 | 1.0.4 | 2026-12-24 | 移除 git 歷史中 AI 工具的共同作者署名，之後的 commit 也不再加；文件引用的 commit 雜湊隨之更新 | [UPDATE](updates/UPDATE_1.0.4.md) |
 | 1.0.3 | 2026-12-19 | 推廣文案記下：README 兩段 GIF 中的第三方遊戲已取得作者授權，可用於宣傳 | [UPDATE](updates/UPDATE_1.0.3.md) |
 | 1.0.2 | 2026-12-19 | README 的兩段 GIF 換回原本有滑鼠拖曳的版本；示範遊戲錄的 GIF 另存在 images/unused，不使用 | [UPDATE](updates/UPDATE_1.0.2.md) |

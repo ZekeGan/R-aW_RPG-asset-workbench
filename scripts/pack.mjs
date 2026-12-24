@@ -141,7 +141,7 @@ for (const pkg of BUNDLED_NPM) {
 const notice = [
   '# Third-party notices',
   '',
-  'R-aW is licensed under the MIT License with the Commons Clause (no selling the software); see LICENSE in this folder.',
+  'R-aW is licensed under the GNU General Public License, version 3 or later; see LICENSE in this folder.',
   'The components below are compiled into RPG Asset Workbench.exe or bundled into its interface. License texts, as each package publishes them, are under third-party/.',
   'The page is shown by Microsoft Edge WebView2, which is part of Windows and is not distributed with this package.',
   '',
