@@ -1,0 +1,18 @@
+name: Suggestion / 功能建議 / 功能建议 / 機能の提案
+description: Something you'd like R-aW to do. / 希望 R-aW 能做到的事。 / 希望 R-aW 能做到的事。 / R-aW にほしい機能。
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Write in English, 中文 or 日本語, whichever you prefer.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do? / 你想做什麼？ / 你想做什么？ / 何をしたいですか？
+      description: Describe the situation, not only the feature. / 請描述你遇到的情況，不只是想要的功能。 / 请描述你遇到的情况，不只是想要的功能。 / ほしい機能だけでなく、どんな場面で必要かも教えてください。
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How would you like it to work? / 你希望怎麼運作？ / 你希望怎么运作？ / どのように動くとよいですか？

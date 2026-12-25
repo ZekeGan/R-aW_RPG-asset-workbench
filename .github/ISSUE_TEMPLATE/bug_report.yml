@@ -1,0 +1,67 @@
+name: Bug report / 問題回報 / 问题反馈 / 不具合の報告
+description: Something doesn't work. / 有東西不能正常運作。 / 有功能不能正常使用。 / うまく動かないとき。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write in English, 中文 or 日本語, whichever you prefer.
+
+        Issues are public. Please don't upload game files, encryption keys or anything private, and check screenshots for personal folder names.
+        這裡是公開的，請不要上傳遊戲檔案、加密金鑰或私人資料，截圖也請留意有沒有個人資料夾名稱。
+        这里是公开的，请不要上传游戏文件、加密密钥或私人资料，截图也请留意有没有个人文件夹名称。
+        ここは公開の場です。ゲームのファイル、暗号化キー、個人情報は載せず、スクリーンショットに個人のフォルダー名が写っていないかもご確認ください。
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened? / 發生了什麼事？ / 发生了什么？ / 何が起きましたか？
+      description: Include the exact error message if there is one. / 如果有錯誤訊息，請照原文貼上。 / 如果有错误消息，请照原文粘贴。 / エラーが出た場合は、そのまま貼り付けてください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do before it happened? / 發生之前你做了什麼？ / 发生之前你做了什么？ / その前に何をしましたか？
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: R-aW version / 版本 / バージョン
+      description: Hover over the logo at the top left to see it. / 把滑鼠移到左上角的 logo 就會顯示。 / 把鼠标移到左上角的 logo 就会显示。 / 左上のロゴにマウスを重ねると表示されます。
+      placeholder: 1.0.6
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version / 版本 / バージョン
+      placeholder: Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: RPG Maker version / 版本 / バージョン
+      options:
+        - MV
+        - MZ
+        - Not sure / 不確定 / 不确定 / わからない
+    validations:
+      required: true
+  - type: dropdown
+    id: encryption
+    attributes:
+      label: Are the game's images encrypted? / 遊戲圖片有加密嗎？ / 游戏图片有加密吗？ / ゲームの画像は暗号化されていますか？
+      options:
+        - 'No / 沒有 / 没有 / いいえ'
+        - 'Yes / 有 / はい'
+        - Not sure / 不確定 / 不确定 / わからない
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots or anything else / 截圖或其他補充 / 截图或其他补充 / スクリーンショットや補足
