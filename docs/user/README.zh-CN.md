@@ -8,72 +8,75 @@
 
 [![在 Ko-fi 支持开发](https://img.shields.io/badge/Ko--fi-%E6%94%AF%E6%8C%81%E5%BC%80%E5%8F%91-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zekegan)
 
-R-aW 是给 RPG Maker MV／MZ 用的图片替换工具，在 Windows 上运行。把新图拖进来，和原图对比过、点击应用，游戏里的图就换好了。原图会自动备份，之后想换回来也可以。
+想在游戏里试试新图，又怕把旧图弄丢，所以我做了 R-aW。
+
+它会先把游戏的原图全部备份好。你把新图拖进来，跟旧图对比一下，满意了再应用。支持 RPG Maker MV 和 MZ，在 Windows 上使用。
 
 ## 能做什么
 
-想换哪张图，就把新图拖到那张图的“拖入替换图”格子里。PNG、JPG、WebP 都可以用，R-aW 会自动转成游戏需要的 PNG。
-
-换之前可以先对比新旧两张图：并排、用滑块拉，或来回切换。如果新图的尺寸或透明度和原图不同，R-aW 也会提醒你。
-
-如果要换的图很多，可以把整个文件夹一起拖进来，R-aW 会按文件名自动配对。配不上或需要你决定的图，会另外列出来让你处理。
+- 换图直接拖就行，PNG、JPG、WebP 都可以，会自动转成游戏要用的 PNG。
+- 新旧两张图可以并排看、拉滑块看，也可以来回切换。尺寸或透明度跟原图对不上时会提醒你。
+- 要换一大批图，就把整个文件夹拖进来，按文件名自动配对，配不上的再自己选。
+- 换完后悔了，可以只还原一张，也可以把整个游戏一起还原。
 
 ## 操作演示
 
-演示用的是英文界面，你可以在首页切换成简体中文。
+演示用的是英文界面，在首页可以切换成简体中文。
 
-### 换一张图
+### 换图
 
-把新图拖进格子，对比新旧之后，点“查看并应用”。
+把新图拖进格子，看着没问题，就点“查看并应用”。
 
-![把新图拖进格子，确认差异、对比新旧，再查看并应用到游戏](images/replace-image.gif)
+![把新图拖进格子，对比新旧，再应用到游戏](images/replace-image.gif)
 
-### 加入一款游戏
+### 添加游戏
 
-把游戏文件夹拖进首页。R-aW 认出游戏后，会扫描里面的图片，并把原图备份起来。
+把游戏文件夹拖进首页，R-aW 会扫描一遍，顺便把原图备份好。
 
-![把游戏文件夹拖进首页，识别游戏并扫描创建项目](images/create-project.gif)
+![把游戏文件夹拖进首页，扫描后创建项目](images/create-project.gif)
 
-## 画面一览
+## 界面
 
 <table>
 <tr>
-<td width="50%"><img src="images/shot-workbench.png" alt="工作台：按文件夹浏览素材"><br><sub><b>工作台</b></sub></td>
-<td width="50%"><img src="images/shot-batch.png" alt="批量导入：自动按文件名配对"><br><sub><b>批量导入</b></sub></td>
+<td width="50%"><img src="images/shot-workbench.png" alt="工作台：按文件夹浏览图片"><br><sub><b>工作台</b></sub></td>
+<td width="50%"><img src="images/shot-batch.png" alt="批量导入：按文件名自动配对"><br><sub><b>批量导入</b></sub></td>
 </tr>
 </table>
 
 ## 开始使用
 
-1. 到 **Releases** 下载 Windows x64 的 ZIP，全部解压后，打开 `RPG Asset Workbench.exe`。
-2. 把游戏文件夹拖进窗口，或者点“创建项目”选择文件夹。确认之后，R-aW 会扫描游戏里的图片，并备份原图。
-3. 找到想换的图，把新图拖进它的格子，确认导入后，再点底部的“查看并应用”。
+1. 到 [Releases](https://github.com/ZekeGan/R-aW_RPG-asset-workbench/releases) 下载 Windows x64 的 ZIP，解压后打开 `RPG Asset Workbench.exe`。
+2. 把游戏文件夹拖进窗口，确认没选错，等它扫描完。
+3. 找到要换的图，把新图拖进旁边的格子，导入后点底部的“查看并应用”。
 
-想知道更详细的操作方法、数据存放的位置，或者怎么升级和删除项目，请看[使用说明](GUIDE.zh-CN.md)。
+其他功能怎么用，都写在[使用说明](GUIDE.zh-CN.md)里。
 
-## 你的游戏文件是安全的
+## 会不会把游戏弄坏？
 
-在你点击“应用”之前，游戏文件都不会有任何变动。R-aW 备份的原图也不会被覆盖，所以随时都能换回来。
+点“应用”之前，游戏里的文件一个都不会动。备份的原图也不会被覆盖，应用之后想反悔，照样换得回来。
 
-如果 R-aW 发现游戏里的图片被其他程序改过，会先停下来，不会直接覆盖。
+要是游戏里的图被别的程序改过，R-aW 会停下来告诉你，不会直接覆盖。
+
+不过它只备份图片，不会备份整个游戏。第一次用之前，最好还是自己先备份一份。
 
 ## 支持范围
 
-- 支持 RPG Maker MV／MZ 游戏，图片没有加密或使用标准加密都可以。如果游戏用了自定义加密，或者改过引擎，就不一定能用。
-- 只有 Windows x64 版本。
-- 只能替换静态图片，不支持 GIF、APNG 和动态 WebP。
+- RPG Maker MV、MZ。图片没加密，或者用的是 RPG Maker 自带的加密，都没问题。用了其他加密方式，或者改过引擎的游戏，就不一定能用了。
+- 目前只有 Windows x64 版。
+- 只能换静态图片，GIF、APNG 和动态 WebP 都不行。
 
-## 许可
+## 许可证
 
-[GNU GPL v3 或更新版本](../../LICENSE)，Copyright © 2026 Zeke Gan。
+R-aW 采用 [GNU GPL v3 或更新版本](../../LICENSE)，Copyright © 2026 Zeke Gan。
 
-你可以自由使用、修改和分享 R-aW。如果要分发修改过的版本，必须以相同的许可公开源代码。用 R-aW 做的游戏不受影响，可以拿去销售。
+你可以随意使用、修改、分享。要是把改过的版本发给别人用，源代码也得用同样的许可证公开。用 R-aW 换过图的游戏不受影响，拿去卖也没问题。
 
-官方版本完全免费，只在 [GitHub](https://github.com/ZekeGan/R-aW_RPG-asset-workbench/releases) 和 [itch.io](https://zeke-gan.itch.io/r-aw-rpg-asset-workbench) 发布。R-aW 的名称和 logo 不在许可范围内，所以修改过的版本请换上你自己的名称和 logo。
+官方版本免费，只发布在 [GitHub](https://github.com/ZekeGan/R-aW_RPG-asset-workbench/releases) 和 [itch.io](https://zeke-gan.itch.io/r-aw-rpg-asset-workbench)。R-aW 这个名字和 logo 不在许可范围内，改过的版本请另外起名、换掉 logo。
 
 ## 项目状态
 
-目前的版本是 **1.0.6**，使用前请先备份游戏。因为程序没有签名，打开时 Windows 可能会显示“未知发布者”。
+当前版本是 **1.0.6**。程序没有签名，打开时 Windows 可能会提示“未知发布者”。
 
 方向和验收由我决定，代码由 AI 写。
 
