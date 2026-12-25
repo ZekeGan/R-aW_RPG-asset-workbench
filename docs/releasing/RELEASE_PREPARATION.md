@@ -38,3 +38,9 @@ Beta 發布前仍須由使用者確認：
 - [ ] 簽章：沒有簽章時，Windows 可能顯示「未驗證的發行者」，說明中不應要求使用者停用安全防護。
 - [x] 升到 1.0.0、製作 Release 說明。
 - [x] Git tag、推送與發布：使用者 2026-12-19 打了 `v1.0.0`（指向 35cd2b6）並推送；同日依使用者指示以 GitHub CLI 建立 Release「RPG Asset Workbench 1.0.0」（Latest，附 ZIP 與 `.sha256`），重新下載的 ZIP 雜湊與上面一致。
+
+## 1.0.6（2026-12-25 發布）
+
+- 依使用者指示推送 `main`、打 `v1.0.6`（指向 c5a009b）並建立 GitHub Release（Latest，附 ZIP 與 `.sha256`）。說明見 [RELEASE_NOTES_1.0.6](RELEASE_NOTES_1.0.6.md)。
+- SHA-256 `7e21b906a7cffc7308a7e63c36ccc6012b8dc8a3a42d55e1f2070f0f4fc35985`；從 GitHub 重新下載的 ZIP 與本機成品相同。程式功能與 1.0.0 相同，這是第一份附 GPL 授權的成品。
+- 沒有另外記錄這份 EXE 的驗收結果，也沒有跑 `npm run test:tauri`。上方 1.0.0 未勾的項目（乾淨 Windows、人工檢視第三方清單、簽章）仍未完成。

@@ -57,7 +57,7 @@ for (const f of [
   ...readmes,
   ...guides,
   `docs/updates/UPDATE_${version}.md`,
-  'resources/icon.png',
+  'docs/user/images/itch-banner.png', // shown at the top of every README
 ]) {
   await copyDoc(f)
 }

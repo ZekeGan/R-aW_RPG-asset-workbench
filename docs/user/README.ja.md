@@ -1,6 +1,6 @@
-# RPG Asset Workbench（R-aW）
+<img src="images/itch-banner.png" alt="R-aW：RPGツクールMV／MZ の画像差し替えツール" width="100%" />
 
-<img src="../../resources/icon.png" alt="R-aW" width="96" height="96" />
+# RPG Asset Workbench（R-aW）
 
 [English](../../README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · 日本語
 

@@ -2,6 +2,15 @@
 
 每個版本一行摘要，細節在各自的 `updates/UPDATE_<版號>.md`（打包腳本依此檔名收錄更新紀錄，檔案不合併、不改名）。驗證結果以 [測試報告](releasing/TEST_REPORT.md) 為準；歷史 PASS 不代表新版通過。
 
+## 未發布
+
+- 四語 README 最上方改放橫幅，取代小圖示；打包時一併收進 ZIP。
+- 升版規則改為只有要發布時才升版。
+
+## 已完成的版本
+
+1.0.6 以前每個修改批次都會升版，所以下表有些版本沒有對外發布；對外發布的版本以 [GitHub Releases](https://github.com/ZekeGan/R-aW_RPG-asset-workbench/releases) 為準。
+
 | 版本 | 日期 | 摘要 | 細節 |
 | --- | --- | --- | --- |
 | 1.0.6 | 2026-12-25 | 四語 README 和使用說明改寫得更通順，使用說明改為依情境分段 | [UPDATE](updates/UPDATE_1.0.6.md) |

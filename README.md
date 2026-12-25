@@ -1,6 +1,6 @@
-# RPG Asset Workbench (R-aW)
+<img src="docs/user/images/itch-banner.png" alt="R-aW, RPG Asset Workbench for RPG Maker MV and MZ" width="100%" />
 
-<img src="resources/icon.png" alt="R-aW" width="96" height="96" />
+# RPG Asset Workbench (R-aW)
 
 English · [繁體中文](docs/user/README.zh-TW.md) · [简体中文](docs/user/README.zh-CN.md) · [日本語](docs/user/README.ja.md)
 

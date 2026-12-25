@@ -35,7 +35,7 @@ npm run dev
 
 上列是新環境完整流程，局部修改只跑相關驗證。介面主流程：`npm run build:debug` 後 `npm run test:tauri`。
 
-打包：`npm run pack`，產出 `release/R-aW_RPG-asset-workbench-<版號>-win-x64.zip`、同名 `.sha256` 與解壓前的資料夾。內含 EXE、四語說明、LICENSE、當版 UPDATE，以及由 `cargo metadata` 列出、實際編進 EXE 的 Rust crate 與打包進畫面的 npm 套件授權（`Documentation/THIRD_PARTY_NOTICES.md`）。發行前完成 [發行準備](releasing/RELEASE_PREPARATION.md)；每個完成的修改批次依 AGENTS 升版並 commit，不自行推送或發布。
+打包：`npm run pack`，產出 `release/R-aW_RPG-asset-workbench-<版號>-win-x64.zip`、同名 `.sha256` 與解壓前的資料夾。內含 EXE、四語說明、LICENSE、當版 UPDATE，以及由 `cargo metadata` 列出、實際編進 EXE 的 Rust crate 與打包進畫面的 npm 套件授權（`Documentation/THIRD_PARTY_NOTICES.md`）。發行前完成 [發行準備](releasing/RELEASE_PREPARATION.md)；完成的修改批次直接 commit，要發布時才依 AGENTS 升版，不自行推送或發布。
 
 ## 目錄分工
 
