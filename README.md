@@ -4,7 +4,7 @@
 
 English · [繁體中文](docs/user/README.zh-TW.md) · [简体中文](docs/user/README.zh-CN.md) · [日本語](docs/user/README.ja.md)
 
-**Replace images in RPG Maker games, and switch back to the originals anytime.**
+**Swap it in. Swap it back.**
 
 [![Support development on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20development-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zekegan)
 

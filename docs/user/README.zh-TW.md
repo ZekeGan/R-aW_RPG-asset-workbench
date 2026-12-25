@@ -4,7 +4,7 @@
 
 [English](../../README.md) · 繁體中文 · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-**幫 RPG Maker 遊戲換圖片，不滿意隨時能換回原圖。**
+**想換就換，想回就回。**
 
 [![在 Ko-fi 支持開發](https://img.shields.io/badge/Ko--fi-%E6%94%AF%E6%8C%81%E9%96%8B%E7%99%BC-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zekegan)
 

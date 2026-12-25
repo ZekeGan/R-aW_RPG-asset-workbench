@@ -4,7 +4,7 @@
 
 [English](../../README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · 日本語
 
-**RPGツクールのゲーム画像を差し替えるツール。いつでも元の画像に戻せます。**
+**気軽に差し替え、いつでも元どおり。**
 
 [![Ko-fi で開発を支援](https://img.shields.io/badge/Ko--fi-%E9%96%8B%E7%99%BA%E3%82%92%E6%94%AF%E6%8F%B4-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zekegan)
 
