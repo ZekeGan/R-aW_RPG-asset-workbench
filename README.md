@@ -4,11 +4,11 @@
 
 English · [繁體中文](docs/user/README.zh-TW.md) · [简体中文](docs/user/README.zh-CN.md) · [日本語](docs/user/README.ja.md)
 
-**Replace RPG Maker game images, and keep the originals.**
+**Replace images in RPG Maker games, and switch back to the originals anytime.**
 
 [![Support development on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20development-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/zekegan)
 
-R-aW is an image replacement tool for RPG Maker MV/MZ games, running on Windows. Drop in a new image, check that it looks right, and the game uses it. The original is saved automatically, so you can always switch back.
+R-aW is an image replacement tool for RPG Maker MV/MZ games, running on Windows. Drop in a new image, check that it looks right, and the game uses it. The original is saved automatically.
 
 ## What it does
 
@@ -71,6 +71,6 @@ Official builds are free and published only on [GitHub](https://github.com/ZekeG
 
 ## Project status
 
-This is **1.0.5**. Back up your game before using it. The build is unsigned, so Windows may warn about an unverified publisher. Humans set the direction and do the acceptance testing; AI writes the code.
+This is **1.0.6**. Back up your game before using it. The build is unsigned, so Windows may warn about an unverified publisher. I set the direction and do the acceptance testing; AI writes the code.
 
-[Version notes](docs/updates/UPDATE_1.0.5.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
+[Version notes](docs/updates/UPDATE_1.0.6.md) · [User guide](docs/user/GUIDE.en.md) · [Developer and AI documentation](docs/README.md)
