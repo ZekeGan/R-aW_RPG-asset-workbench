@@ -2,32 +2,54 @@
 
 [Back to README](../../README.md)
 
-## Download and run
+## Download
 
-Download the Windows x64 ZIP from this repository's **Releases** page (not the "Source code" one). Extract all of it and open `RPG Asset Workbench.exe`; don't take the EXE out on its own.
+Download the Windows x64 ZIP from this repository's **Releases** page.
 
-## Replacing images
+## First-time setup
 
-1. Back up the game yourself first. Press "Create project" and choose the game folder, or drag the folder onto the home screen.
-2. Wait for the first scan to finish; the images it finds become the originals. If you cancel or it fails, just create the project again.
-3. Click an asset in the workbench. The inspector on the right lets you compare old and new, upload, switch versions and export.
-4. Drop a single image on the asset's replacement slot. For several, drop them all at once or use "Batch import", and R-aW pairs them up.
-5. A replaced image is pending at first, and "Undo" takes it back if you got it wrong. When you're ready, press "Review and apply" at the bottom and untick anything you don't want written.
-6. To put an image that is already in the game back to its original, press "Restore this one to the original" in the inspector, or choose "Restore game…" in the ⋯ menu.
+1. Make your own backup of the game.
+2. Drag the game folder onto the home screen, or press "Create project" and choose the folder.
+3. Once you confirm, R-aW scans the game and backs up every image in it. This backup is what you go back to when you want an original again. If you cancel or the scan fails, just create the project again.
 
-When you click a folder that has subfolders, the list is split into a section per folder. Click a section heading to collapse it and see only what you need; the arrow at the right of a heading shows just that folder.
+## Replace one image
 
-The numbers next to folders in the left column: yellow is pending, green is in the game, grey is the total.
+1. Find the image in the list and drop the new one on its "Drop replacement" slot. You can also click the image and press "Upload replacement" in the inspector on the right to choose a file. When you confirm the import, R-aW asks you to accept any differences in size or format first.
+2. The image is now marked "Pending", and the game hasn't changed yet. Click the image to compare old and new in the inspector. If you picked the wrong file, press "Undo".
+3. When everything is ready, press "Review and apply" at the bottom. Untick anything you don't want to change yet, then press "Apply N" to write the new images to the game.
 
-## Data, upgrades and deletion
+You can import several versions of the same image and switch between them in the inspector. You can also export images from there.
 
-- Tool data is kept in `%APPDATA%\R-aW RPG Asset Workbench`, not in the program folder. Please don't change files in there by hand.
-- Before upgrading, close R-aW, back up the game and the tool data, and extract the new version into a separate folder. If your projects are missing after an upgrade, don't recreate or delete them; report the problem.
-- Deleted projects go to "Recently deleted" below the project list and can be restored for 30 days. Deleting a project doesn't put the original images back in the game; if you want the originals, restore first, then delete.
-- Projects in "Recently deleted" still take up disk space. To clear them now, press "Delete permanently".
+## Replace many images at once
+
+Drop all the new images in together, or press "Batch import" and choose the image folder. Files with the same name as an image in the game are matched automatically. If there is no match, or several images in the game share that name and R-aW can't tell which one you mean, you choose the image yourself.
+
+You can import the matched images first; the rest stay in the list for you to finish. As with a single image, nothing is written to the game until you press "Review and apply".
+
+## Go back to the originals
+
+Click the image and press "Restore this one to the original" in the inspector. To restore many images at once, choose "Restore game…" in the ⋯ menu.
+
+## Browse folders
+
+Click a folder on the left to see the images in it. If it has subfolders, the list is split into sections: click a heading to collapse that section, or the arrow to its right to show only that folder.
+
+The numbers next to a folder count its images: yellow is pending, green is already in the game, and grey is the total.
+
+## Delete a project
+
+Deleting a project leaves the game's images as they are now. If you want the originals back, restore them first, then delete the project.
+
+Deleted projects move to "Recently deleted" at the bottom of the home screen. You can restore them for 30 days; after that they are permanently deleted. Until then they still take up disk space, so press "Delete permanently" if you want to clear them right away. That also removes the originals R-aW backed up, and they can't be recovered.
+
+## Data and upgrades
+
+R-aW keeps its data in `%APPDATA%\R-aW RPG Asset Workbench`, separate from the program folder. Please don't change the files in there yourself.
+
+Before upgrading, close R-aW and back up both the game and that data folder, then extract the new version into a different folder. If your projects are missing after an upgrade, don't recreate or delete anything; report the problem.
 
 ## Image formats and limits
 
-- The game only ever gets static PNG; JPG and WebP are converted to PNG automatically. GIF, APNG and animated WebP are not supported.
-- Files can be up to 32 MiB, and images up to about 16.8 million pixels (about 33.5 million when replacing, after you confirm).
-- If the game location can't be reached, you can still view your data, but nothing can be written until it's back.
+- You can import PNG, JPG and WebP. Images are always written to the game as PNG. GIF, APNG and animated WebP are not supported.
+- Files can be up to 32 MiB, and images up to about 16.8 million pixels. A replacement image can go up to about 33.5 million pixels if you confirm it.
+- If the game folder can't be found (for example, an external drive is unplugged), you can still view the project, but you can't apply or restore until the folder is back.
