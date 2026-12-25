@@ -77,4 +77,21 @@ it('every interface translation is still used somewhere', () => {
 })
 it('simplified terminology uses user-facing regional vocabulary', () => {
   expect(simplify('專案檔案匯入匯出記憶體')).toBe('项目文件导入导出内存')
+  expect(simplify('檢視並套用')).toBe('查看并应用')
+  expect(simplify('復原')).toBe('撤销')
+  expect(simplify('圖片與上傳紀錄會被刪除，且無法復原。')).toBe(
+    '图片与上传记录会被删除，且无法恢复。',
+  )
+  expect(simplify('放棄未儲存變更並關閉')).toBe('放弃未保存的更改并关闭')
+  expect(simplify('把遊戲資料夾拖到這裡，或按「建立專案」')).toBe(
+    '把游戏文件夹拖到这里，或点击“创建项目”',
+  )
+})
+it('simplified texts keep no Traditional-only wording', () => {
+  const leftover =
+    /[\u6a94「」?]|档名|搜寻|储存|预设|视窗|复原|检视|滑杆|金钥|副档|开启|载入|支援|连结|群组/
+  const bad = Object.keys(messages)
+    .map(simplify)
+    .filter((text) => leftover.test(text))
+  expect(bad).toEqual([])
 })

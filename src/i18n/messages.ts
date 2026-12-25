@@ -1,26 +1,92 @@
 // Source-language keys remain stable; placeholders never translate user-supplied names or paths.
 import simplifiedCharacters from './simplified-characters.json'
 const chars = new Map(Object.entries(simplifiedCharacters))
+// Simplified Chinese is derived from the source text: regional vocabulary first, in this order, then
+// single characters. Each line is `source|simplified`; the README and guide quote these labels.
+const vocabulary = String.raw`
+// Whole phrases first: a word inside them would otherwise be replaced on its own.
+檢視並套用|查看并应用
+檢視面板|详情面板
+展開收合|展开或折叠
+未儲存變更|未保存的更改
+儲存變更|保存更改
+尚未保存的暫存輸入|尚未保存的临时输入
+儲存檢查|存储检查
+儲存故障|存储故障
+無法復原|无法恢复
+新增素材至群組|添加素材到分组
+檔案非一般檔案|不是普通文件
+不是一般檔案|不是普通文件
+同名檔案|同名文件
+同名檔|同名文件
+保留原檔|保留原文件
+不可連結到|不能关联到
+重新連結|重新关联
+偵測外部變更|检测到外部变更
+適合畫面|适合窗口
+按一下切換|点击切换
+或按「|或点击「
+配對遭拒|配对被拒绝
+操作遭拒|操作被拒绝
+// Words.
+資料夾|文件夹
+資料|数据
+副檔名|扩展名
+檔案|文件
+檔名|文件名
+自訂|自定义
+專案|项目
+匯入|导入
+匯出|导出
+套用|应用
+程式|程序
+滑鼠|鼠标
+滑桿|滑块
+重新整理|刷新
+重新命名|重命名
+記憶體|内存
+資訊|信息
+訊息|消息
+搜尋|搜索
+設定|设置
+預設|默认
+儲存|保存
+復原|撤销
+視窗|窗口
+群組|分组
+建立|创建
+開啟|打开
+放開|松开
+載入|加载
+辨識|识别
+紀錄|记录
+清單|列表
+收合|折叠
+選取|选择
+捨棄|放弃
+比對|对比
+拖曳|拖动
+透過|通过
+支援|支持
+金鑰|密钥
+標頭|文件头
+區塊|数据块
+損毀|损坏
+現況|现状
+目前|当前
+等候|等待
+接合點|联接点
+連結|链接
+「|“
+」|”
+`
+  .trim()
+  .split('\n')
+  .filter((line) => !line.startsWith('//'))
+  .map((line) => line.split('|') as [string, string])
 export function simplify(text: string) {
-  return text
-    .replaceAll('資料夾', '文件夹')
-    .replaceAll('資料', '数据')
-    .replaceAll('自訂', '自定义')
-    .replaceAll('專案', '项目')
-    .replaceAll('檔案', '文件')
-    .replaceAll('匯入', '导入')
-    .replaceAll('匯出', '导出')
-    .replaceAll('套用', '应用')
-    .replaceAll('程式', '程序')
-    .replaceAll('滑鼠', '鼠标')
-    .replaceAll('透明通道', '透明通道')
-    .replaceAll('重新整理', '刷新')
-    .replaceAll('記憶體', '内存')
-    .replaceAll('資訊', '信息')
-    .replaceAll('訊息', '消息')
-    .split('')
-    .map((c) => chars.get(c) ?? c)
-    .join('')
+  const words = vocabulary.reduce((s, [from, to]) => s.replaceAll(from, to), text)
+  return [...words].map((c) => chars.get(c) ?? c).join('')
 }
 const rows = String.raw`
 選擇圖片資料夾|Choose image folder|画像フォルダーを選択
